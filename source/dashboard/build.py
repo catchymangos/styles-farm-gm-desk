@@ -189,13 +189,16 @@ def push_pages(as_of: str) -> str:
             repo = home / "styles-farm-gm-desk"
             subprocess.run(["git", "clone", "--depth", "1", PAGES_REPO, str(repo)], check=True, capture_output=True, text=True, timeout=600)
         git = lambda *a: subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True, text=True, timeout=300)
-        git("pull", "--ff-only", "origin", "main")
+        # Session clones sit on a claude/* working branch, so build the commit on top of origin/main and
+        # push that commit to main explicitly (a plain "push origin main" sends a stale local main and fails).
+        git("fetch", "origin", "main")
+        git("checkout", "-q", "-B", "pages-publish", "origin/main")
         shutil.copy(HERE / "site" / "index.html", repo / "index.html")
-        if not git("status", "--porcelain").stdout.strip():
+        if not git("status", "--porcelain", "index.html").stdout.strip():
             return "GitHub Pages: no change"
         git("add", "index.html")
         git("-c", "user.name=Claude", "-c", "user.email=noreply@anthropic.com", "commit", "-q", "-m", f"Daily refresh {as_of}")
-        git("-c", "push.negotiate=true", "push", "origin", "main")
+        git("-c", "push.negotiate=true", "push", "origin", "HEAD:refs/heads/main")
         return "GitHub Pages: pushed (https://catchymangos.github.io/styles-farm-gm-desk/)"
     except Exception as e:  # noqa: BLE001
         err = getattr(e, "stderr", "") or str(e)
