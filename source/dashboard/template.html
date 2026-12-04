@@ -1,0 +1,700 @@
+<title>Styles Farm GM Desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one column read top to bottom, styled like an arena scoreboard and a team's lineup card.
+   Hard edges, thick ink rules, offset block shadows. Scoreboard, moves, lineup check, then full tables. */
+:root {
+  --bg: #eef1f3; --panel: #ffffff; --ink: #0c1620; --muted: #4f5f6c; --line: #0c1620; --hair: #c9d3db;
+  --boards: #0c1620; --boards-ink: #f4f7f9; --led: #ffcf3a; --accent: #d1102b; --ice: #dfe8ef;
+  --good: #137a43; --good-bg: #d9f1e3; --warn: #a86400; --warn-bg: #fdefd2; --bad: #c01d14; --bad-bg: #fde0dc;
+  --shadow: #0c1620;
+  --display: "Big Shoulders Display", "Arial Narrow", Impact, system-ui, sans-serif;
+  --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0a1117; --panel: #121c25; --ink: #eef3f6; --muted: #9db0be; --line: #eef3f6; --hair: #2a3a47;
+  --boards: #000000; --boards-ink: #f4f7f9; --led: #ffd447; --accent: #ff4458; --ice: #1a2833;
+  --good: #4fd98a; --good-bg: #0f3220; --warn: #ffb648; --warn-bg: #36270b; --bad: #ff6b60; --bad-bg: #3d1411;
+  --shadow: #000000; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0a1117; --panel: #121c25; --ink: #eef3f6; --muted: #9db0be; --line: #eef3f6; --hair: #2a3a47;
+  --boards: #000000; --boards-ink: #f4f7f9; --led: #ffd447; --accent: #ff4458; --ice: #1a2833;
+  --good: #4fd98a; --good-bg: #0f3220; --warn: #ffb648; --warn-bg: #36270b; --bad: #ff6b60; --bad-bg: #3d1411;
+  --shadow: #000000; color-scheme: dark }
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.5; }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 20px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 36px; }
+.wrap.wide { max-width: 1180px; }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; text-transform: uppercase; }
+h2 { font-size: 34px; font-weight: 900; line-height: 1; letter-spacing: .01em; display: flex; align-items: center; gap: 12px; }
+h2::after { content: ""; flex: 1; height: 4px; background: var(--ink); }
+p { margin: 0; }
+b { font-weight: 700; }
+.muted { color: var(--muted); }
+.section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.section > .intro { color: var(--muted); max-width: 60ch; }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 16px; flex-wrap: wrap; border-bottom: 4px solid var(--ink); padding-bottom: 8px; }
+.top h1 { font-size: 24px; font-weight: 900; letter-spacing: .08em; }
+.top h1 span { color: var(--accent); }
+.stamp { font: 600 13px var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+
+/* Scoreboard */
+.score { background: var(--boards); color: var(--boards-ink); border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--accent);
+  padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+.score .lab { font: 800 17px var(--display); text-transform: uppercase; letter-spacing: .14em; color: var(--led); }
+.score .teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 10px; }
+.score .side { display: flex; flex-direction: column; min-width: 0; gap: 4px; }
+.score .side.r { text-align: right; }
+.score .tname { font: 800 18px var(--display); text-transform: uppercase; letter-spacing: .06em; opacity: .85; overflow-wrap: anywhere; }
+.score .pts { font-family: var(--mono); font-weight: 600; font-size: 56px; line-height: 1; font-variant-numeric: tabular-nums;
+  color: var(--led); background: #000; border: 2px solid #2b3742; padding: 8px 10px; align-self: flex-start; }
+.score .side.r .pts { align-self: flex-end; color: var(--boards-ink); }
+.score .dash { font: 900 30px var(--display); opacity: .5; padding-bottom: 14px; }
+.score .verdict { font-size: 19px; line-height: 1.45; border-top: 2px solid #2b3742; padding-top: 14px; }
+.chip { display: inline-block; font: 900 18px var(--display); text-transform: uppercase; letter-spacing: .08em; padding: 2px 10px; margin-right: 8px; vertical-align: 1px; }
+.chip.behind { background: var(--accent); color: #fff; }
+.chip.ahead { background: var(--good); color: #fff; }
+
+/* Moves */
+.move { background: var(--panel); border: 3px solid var(--line); box-shadow: 5px 5px 0 var(--shadow); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.move.lead { box-shadow: 7px 7px 0 var(--good); }
+.move .eyebrow { font: 800 15px var(--display); text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
+.move .what { font: 900 36px var(--display); text-transform: uppercase; line-height: .98; letter-spacing: .01em; }
+.move.small .what { font-size: 28px; }
+.move .what .add { color: var(--good); }
+.move .what .drop { color: var(--bad); }
+.move .why { font-size: 18px; max-width: 60ch; }
+.cmp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 3px solid var(--line); }
+.cmp .card { padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cmp .card + .card { border-left: 3px solid var(--line); }
+.cmp .tag { font: 900 15px var(--display); text-transform: uppercase; letter-spacing: .14em; }
+.cmp .tag.add { color: var(--good); } .cmp .tag.drop { color: var(--bad); }
+.cmp .pname { font-weight: 700; font-size: 18px; line-height: 1.2; }
+.cmp .pmeta { font-size: 14px; color: var(--muted); }
+.cmp .big { font-family: var(--mono); font-size: 34px; font-weight: 600; line-height: 1.1; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.cmp .unit { font-size: 14px; color: var(--muted); line-height: 1.3; }
+.gainline { font: 800 20px var(--display); text-transform: uppercase; letter-spacing: .06em; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.gainline b { font-family: var(--mono); font-weight: 600; background: var(--good); color: #fff; padding: 1px 8px; letter-spacing: 0; }
+.empty { background: var(--panel); border: 3px dashed var(--line); padding: 18px; font-weight: 600; }
+
+/* Alerts and notes */
+.alerts { display: flex; flex-direction: column; gap: 10px; }
+.alert { background: var(--panel); border: 2px solid var(--line); border-left-width: 10px; border-left-color: var(--warn); padding: 12px 16px; display: flex; flex-direction: column; gap: 3px; }
+.alert.bad { border-left-color: var(--bad); }
+.alert.info { border-left-color: var(--muted); }
+.alert.good { border-left-color: var(--good); }
+.alert b.t { font: 800 22px var(--display); text-transform: uppercase; letter-spacing: .02em; line-height: 1.1; }
+.alert span { color: var(--muted); font-size: 16px; }
+details.more { background: var(--panel); border: 2px solid var(--line); }
+details.more > summary { cursor: pointer; padding: 12px 16px; font: 800 19px var(--display); text-transform: uppercase; letter-spacing: .04em; }
+details.more > div { padding: 0 16px 14px; display: flex; flex-direction: column; gap: 10px; }
+details.more .row { border-top: 2px solid var(--hair); padding-top: 10px; }
+details.more .row b { font-weight: 700; }
+details.more .row span { display: block; color: var(--muted); font-size: 16px; }
+.note { font-size: 15px; color: var(--muted); max-width: 70ch; }
+
+/* Full tables */
+.detail { padding-top: 8px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 2px solid var(--line); background: var(--panel); }
+.seg button { font: 800 16px var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--ink); background: transparent; border: 0; padding: 7px 12px; cursor: pointer; }
+.seg button + button { border-left: 2px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ctl-label { font: 700 13px var(--body); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-right: 6px; }
+input[type="search"] { font: 16px var(--body); padding: 7px 10px; border: 2px solid var(--line); border-radius: 0; background: var(--panel); color: var(--ink); width: 200px; max-width: 100%; }
+label.check { font-weight: 600; display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.tabs { display: flex; flex-wrap: wrap; border: 3px solid var(--line); background: var(--panel); }
+.tabs button { flex: 1 1 auto; font: 900 19px var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--ink);
+  background: none; border: 0; padding: 9px 12px; cursor: pointer; }
+.tabs button + button { border-left: 3px solid var(--line); }
+.tabs button[aria-selected="true"] { background: var(--accent); color: #fff; }
+.tbl { overflow-x: auto; border: 3px solid var(--line); background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--hair); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--panel); z-index: 1; border-right: 2px solid var(--hair); }
+thead th { background: var(--ink); color: var(--bg); font: 800 14px var(--display); text-transform: uppercase; letter-spacing: .06em; white-space: normal; vertical-align: bottom; min-width: 66px; line-height: 1.1; }
+thead th:first-child { background: var(--ink); z-index: 2; min-width: 160px; }
+th button { all: unset; cursor: pointer; }
+th button[data-dir]::after { content: attr(data-dir); margin-left: 3px; color: var(--led); }
+td { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 14px; }
+td:first-child { font-family: var(--body); font-size: 15px; }
+tr.group td { background: var(--ice); font: 900 17px var(--display); text-transform: uppercase; letter-spacing: .1em; color: var(--ink); text-align: left; border-bottom: 2px solid var(--line); }
+tr.weak td:first-child { box-shadow: inset 6px 0 0 var(--warn); }
+.tname-cell b { font-weight: 700; }
+.tname-cell small { font-size: 12px; color: var(--muted); margin-left: 5px; font-weight: 600; }
+.pill { display: inline-block; font: 800 12px var(--display); text-transform: uppercase; letter-spacing: .08em; padding: 1px 6px; margin-left: 5px; vertical-align: 1px; border: 1.5px solid currentColor; }
+.pill.inj { color: var(--bad); background: var(--bad-bg); }
+.pill.dtd { color: var(--warn); background: var(--warn-bg); }
+.pill.slot { color: var(--muted); }
+.pill.up { color: var(--good); background: var(--good-bg); }
+.pill.down { color: var(--bad); background: var(--bad-bg); }
+.na { color: var(--muted); }
+.pos-txt { color: var(--good); } .neg-txt { color: var(--bad); }
+.gain { font-family: var(--mono); font-weight: 600; padding: 1px 7px; }
+.gain.pos { background: var(--good-bg); color: var(--good); }
+.gain.neg { background: var(--bad-bg); color: var(--bad); }
+.gain.flat { color: var(--muted); }
+.trade { background: var(--panel); border: 2px solid var(--line); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.prose { display: flex; flex-direction: column; gap: 12px; max-width: 68ch; font-size: 16px; }
+.prose b { color: var(--ink); }
+
+/* Today's lineup */
+.lu-head { font-size: 18px; }
+.lu-slot { background: var(--panel); border: 3px solid var(--line); box-shadow: 5px 5px 0 var(--shadow); }
+.lu-slot h3 { background: var(--ink); color: var(--bg); font-size: 18px; font-weight: 900; letter-spacing: .1em; padding: 6px 12px; display: flex; justify-content: space-between; }
+.lu-slot h3 span { font-family: var(--body); font-size: 13px; font-weight: 600; letter-spacing: .04em; opacity: .8; text-transform: none; align-self: center; }
+.lu-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 9px 12px; border-top: 1px solid var(--hair); align-items: center; }
+.lu-row:first-of-type { border-top: 0; }
+.lu-row .nm { font-weight: 700; font-size: 17px; line-height: 1.2; }
+.lu-row .nm small { font-weight: 600; font-size: 13px; color: var(--muted); margin-left: 6px; }
+.lu-row .mt { grid-column: 1; font-size: 14px; color: var(--muted); }
+.lu-row .pt { grid-row: 1 / span 2; grid-column: 2; text-align: right; font-family: var(--mono); font-weight: 600; font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
+.lu-row .pt small { display: block; font-family: var(--body); font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; margin-top: 3px; }
+.lu-row.emptyslot .nm { color: var(--muted); font-weight: 600; font-style: italic; }
+.lu-row.change { box-shadow: inset 6px 0 0 var(--good); }
+.lu-list { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 16px; }
+.lu-list span { white-space: nowrap; }
+.lu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+
+/* Top navigation: one job per view */
+.viewnav { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--panel); border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--shadow); margin-top: -12px; }
+.viewnav button { font: 900 19px var(--display); text-transform: uppercase; letter-spacing: .05em; color: var(--ink); background: none;
+  border: 0; padding: 12px 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+.viewnav button + button { border-left: 3px solid var(--line); }
+.viewnav button[aria-current="page"] { background: var(--ink); color: var(--bg); }
+.viewnav button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viewnav i { font: 600 13px var(--mono); font-style: normal; background: var(--accent); color: #fff; min-width: 22px; padding: 1px 6px; border-radius: 11px; }
+.view { display: flex; flex-direction: column; gap: 36px; }
+details.hu { background: var(--panel); border: 2px solid var(--line); border-left: 10px solid var(--warn); }
+details.hu.info { border-left-color: var(--muted); }
+details.hu > summary { cursor: pointer; padding: 12px 16px; font: 800 20px var(--display); text-transform: uppercase; letter-spacing: .02em; line-height: 1.15; }
+details.hu > summary small { display: block; font: 600 15px var(--body); text-transform: none; letter-spacing: 0; color: var(--muted); margin-top: 3px; }
+details.hu > p { padding: 0 16px 14px; color: var(--muted); font-size: 16px; }
+@media (max-width: 520px) {
+  .viewnav button { font-size: 15px; padding: 11px 2px; letter-spacing: .02em; }
+  .viewnav i { font-size: 11px; min-width: 18px; padding: 1px 4px; }
+  body { font-size: 16px; }
+  h2 { font-size: 28px; }
+  .score .pts { font-size: 34px; padding: 4px 8px; }
+  .score { padding: 12px 14px 14px; gap: 10px; }
+  .score .verdict { font-size: 16px; padding-top: 10px; }
+  .score .tname { font-size: 15px; }
+  .move .what { font-size: 30px; }
+  .move.small .what { font-size: 24px; }
+  .cmp .big { font-size: 28px; }
+  .tabs button { font-size: 16px; padding: 8px; }
+}
+@media (prefers-reduced-motion: no-preference) { .seg button, .tabs button { transition: background .12s, color .12s; } }
+</style>
+
+<div class="wrap" id="wrap">
+  <header class="top">
+    <h1>Styles Farm <span>GM Desk</span></h1>
+    <p class="stamp" id="stamp"></p>
+  </header>
+
+  <section class="score" id="score" aria-label="This week's matchup"></section>
+
+  <nav class="viewnav" id="viewnav" aria-label="Sections">
+    <button type="button" data-view="lineup" aria-current="page"><span>Lineup</span><i id="badge-lineup" hidden></i></button>
+    <button type="button" data-view="moves"><span>Moves</span><i id="badge-moves" hidden></i></button>
+    <button type="button" data-view="health"><span>News</span><i id="badge-health" hidden></i></button>
+    <button type="button" data-view="players"><span>Players</span></button>
+  </nav>
+
+  <div class="view" data-view="lineup">
+  <section class="section" aria-labelledby="h-lineup">
+    <h2 id="h-lineup">Today's lineup</h2>
+    <div class="controls" id="lu-days-wrap"><span class="ctl-label">Day</span><span class="seg" id="lu-days" role="group" aria-label="Day"></span></div>
+    <div id="lineup" class="section"></div>
+  </section>
+
+  </div>
+
+  <div class="view" data-view="moves" hidden>
+  <section class="section" aria-labelledby="h-moves">
+    <h2 id="h-moves">Moves to make</h2>
+    <div id="moves" class="section"></div>
+  </section>
+
+  </div>
+
+  <div class="view" data-view="health" hidden>
+  <section class="section" aria-labelledby="h-alerts">
+    <h2 id="h-alerts">Injury check</h2>
+    <div class="alerts" id="alerts"></div>
+  </section>
+
+  <section class="section" aria-labelledby="h-know">
+    <h2 id="h-know">Worth knowing</h2>
+    <p class="intro">Players on your team whose results so far may not hold up, or whose ice time has changed.</p>
+    <div class="alerts" id="signals"></div>
+  </section>
+
+  </div>
+
+  <div class="view" data-view="players" hidden>
+  <section class="section detail" aria-labelledby="h-detail">
+    <h2 id="h-detail">Players</h2>
+    <p class="intro"><b>Season pts/gm</b> is what a player has actually scored per game this season under your league's scoring. <b>Model pts/gm</b> is what the projection model expects from here on.</p>
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="roster" aria-selected="true">My roster</button>
+      <button type="button" role="tab" data-tab="fa" aria-selected="false">Free agents</button>
+      <button type="button" role="tab" data-tab="trades" aria-selected="false">Trades</button>
+      <button type="button" role="tab" data-tab="about" aria-selected="false">How it works</button>
+    </nav>
+    <div class="controls" id="controls">
+      <div id="horizon-wrap"><span class="ctl-label">Compare by</span>
+        <span class="seg" id="horizon" role="group" aria-label="Compare by">
+          <button type="button" data-h="ros" aria-pressed="true">Rest of season</button>
+          <button type="button" data-h="next" aria-pressed="false">Next week</button>
+          <button type="button" data-h="week" aria-pressed="false">This week</button>
+          <button type="button" data-h="rate" aria-pressed="false">Per game</button>
+        </span></div>
+      <div><span class="ctl-label">Position</span>
+        <span class="seg" id="posf" role="group" aria-label="Position">
+          <button type="button" data-k="all" aria-pressed="true">All</button>
+          <button type="button" data-k="F" aria-pressed="false">F</button>
+          <button type="button" data-k="D" aria-pressed="false">D</button>
+          <button type="button" data-k="G" aria-pressed="false">G</button>
+        </span></div>
+      <input type="search" id="q" placeholder="Find a player" aria-label="Find a player">
+      <label class="check"><input type="checkbox" id="adv"> Advanced stats</label>
+    </div>
+
+    <div id="tab-roster" class="section">
+      <p class="note">The amber edge marks your weakest healthy player at each position by rest-of-season projection. That is who a free agent has to beat.</p>
+      <div class="tbl"><table id="t-roster"></table></div>
+    </div>
+    <div id="tab-fa" class="section" hidden>
+      <p class="note" id="fa-note"></p>
+      <div class="tbl"><table id="t-fa"></table></div>
+    </div>
+    <div id="tab-trades" class="section" hidden>
+      <p class="note">Deals that improve your best lineup without hurting the other team's, searched against every other ESPN roster in the league.</p>
+      <div id="trades" class="alerts"></div>
+    </div>
+    <div id="tab-about" class="section" hidden>
+      <div class="prose muted">
+        <p><b>Your scoring.</b> Skaters: goal 2, assist 1, power-play point 0.5, shorthanded point 0.5, shot 0.1, hit 0.1, block 0.5. Goalies: win 4, goal against −2, save 0.2, shutout 3, OT loss 1. Season pts/gm applies those weights to ESPN's own season totals.</p>
+        <p><b>Model pts/gm.</b> The projection model's estimate of a player's true scoring rate. It uses every NHL game since 2023-24, gives recent games more weight, and does not expect hot shooting streaks to last. In backtests it beats season average and last-10 games, and only slightly beats last season's average.</p>
+        <p><b>Projections.</b> Rest of season, next week and this week multiply the model rate by real team games left and by how often the player has been dressing. ESPN injury status is not in the model, so a newly hurt player is still projected as healthy.</p>
+        <p><b>How moves are picked.</b> The best healthy free agent at each position is compared with your weakest healthy player there over the rest of the season, and must gain at least 10 points. A move is skipped if the free agent is scoring over 0.25 pts/gm less this season, if either player has fewer than 10 games (5 starts for goalies), or if your player's projection is low only because he missed games and is now healthy.</p>
+        <p><b>Goalies.</b> Goalie projections tested close to noise. Treat goalie moves as a lean and check confirmed starters.</p>
+        <p><b>Advanced stats.</b> TOI and TOI change come from NHL game logs. Power-play TOI, expected goals (xG) per 60, goals minus xG and on-ice xG share come from MoneyPuck.</p>
+        <p><b>Free agents</b> come from ESPN for your league: the top 100 by ownership plus deeper D and G pools.</p>
+      </div>
+    </div>
+  </section>
+  </div>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const S = { h: "ros", k: "all", q: "", tab: "roster", adv: false, sortR: null, sortF: { key: "gain", dir: -1 } };
+const H = { ros: { key: "proj_ros", unit: "pts rest of season", d: 0, min: 2 },
+            next: { key: "proj_next", unit: "pts next week", d: 1, min: 0.3 },
+            week: { key: "proj_week", unit: "pts this week", d: 1, min: 0.3 },
+            rate: { key: "rate", unit: "pts/gm", d: 2, min: 0.05 } };
+const OUT = /^(IR|Out|O|Suspension|SSPD)$/i;
+const ACTIVE_SLOTS = new Set(["F", "D", "G", "UTIL", "C", "LW", "RW"]);
+const fmt = (v, d = 2) => (v === null || v === undefined || Number.isNaN(v)) ? "–" : Number(v).toFixed(d);
+const sgn = (v, d) => (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toFixed(d);
+const val = (p, h = S.h) => { const v = p[H[h].key]; return v === null || v === undefined ? null : v; };
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else e.setAttribute(k, v); }
+  for (const c of kids) if (c !== null && c !== undefined && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); return e; };
+const healthy = p => !OUT.test(p.injury || "") && p.slot !== "IR";
+const hurt = p => p.injury && p.injury !== "Active";
+const unitOf = p => p.kind === "G" ? "pts/start" : "pts/gm";
+const gpWord = p => p.kind === "G" ? "starts" : "games";
+const last = n => n.split(" ").slice(1).join(" ") || n;
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const dayName = iso => { const d = new Date(iso + "T12:00:00"); return `${DAYS[d.getDay()]} ${d.toLocaleString("en-US", { month: "short" })} ${d.getDate()}`; };
+const modelRate = p => p.kind === "G" ? p.proj_fp_start : p.rate;
+
+function weakest(kind) {
+  // Drop line is always set by rest-of-season value: a good player with an off week is benched, not cut.
+  const pool = DATA.mine.filter(p => p.kind === kind && p.model && healthy(p) && p.proj_ros !== null && p.proj_ros !== undefined);
+  return pool.sort((a, b) => a.proj_ros - b.proj_ros);
+}
+
+// Guardrails. Each returns a plain-language reason a move is not recommended, or "".
+const ROS_TOL = 3, ESPN_TOL = 0.25, MIN_GP = { F: 10, D: 10, G: 5 }, MIN_GAIN = 10;
+function dropProblem(drop) {
+  if ((drop.espn_gp ?? 0) < MIN_GP[drop.kind])
+    return `${drop.name} has only ${drop.espn_gp ?? 0} ${gpWord(drop)} this season, so his low projection mostly reflects missed games, not how he plays`;
+  if (drop.kind !== "G" && drop.avail !== null && drop.avail !== undefined && drop.avail < 0.8 && !hurt(drop))
+    return `${drop.name}'s projection is low because he missed games earlier (dressed for ${Math.round(drop.avail * 100)}% recently), and he is healthy now`;
+  return "";
+}
+function pairProblem(add, drop) {
+  if ((add.espn_gp ?? 0) < MIN_GP[add.kind]) return `${add.name} has only ${add.espn_gp ?? 0} ${gpWord(add)} this season, too few to trust`;
+  if ((add.proj_ros ?? -1e9) < (drop.proj_ros ?? 0) - ROS_TOL) return `it loses about ${Math.round(drop.proj_ros - add.proj_ros)} points over the rest of the season`;
+  if (add.espn_ppg !== null && drop.espn_ppg !== null && add.espn_ppg < drop.espn_ppg - ESPN_TOL)
+    return `${add.name} is scoring less this season (${fmt(add.espn_ppg)} vs ${fmt(drop.espn_ppg)} ${unitOf(add)})`;
+  return "";
+}
+function bestMoves(h = "ros", minGain = MIN_GAIN) {
+  const out = [], held = [];
+  for (const kind of ["F", "D", "G"]) {
+    const adds = DATA.free_agents.filter(p => p.kind === kind && p.model && !OUT.test(p.injury || "") && val(p, h) !== null)
+      .sort((a, b) => val(b, h) - val(a, h));
+    const used = new Set(); let tried = 0;
+    for (const drop of weakest(kind)) {
+      if (tried >= 3) break;
+      const top = adds.find(a => !used.has(a.name));
+      if (!top) break;
+      const dp = dropProblem(drop);
+      if (dp) { if (val(top, h) - val(drop, h) >= minGain) held.push({ kind, add: top, drop, gain: val(top, h) - val(drop, h), why: dp }); continue; }
+      tried++;
+      for (const add of adds) {
+        if (used.has(add.name)) continue;
+        const gain = val(add, h) - val(drop, h);
+        if (gain < minGain) break;
+        const why = pairProblem(add, drop);
+        if (why) { if (held.length < 8 && !held.some(x => x.add.name === add.name)) held.push({ kind, add, drop, gain, why }); continue; }
+        // Projections within ROS_TOL pts are a tie: take whoever is actually scoring more this season.
+        const pick = adds.filter(a => !used.has(a.name) && val(a, h) >= val(add, h) - ROS_TOL && !pairProblem(a, drop))
+          .sort((a, b) => (b.espn_ppg ?? -9) - (a.espn_ppg ?? -9))[0] || add;
+        used.add(pick.name); out.push({ kind, add: pick, drop, gain: val(pick, h) - val(drop, h) }); break;
+      }
+    }
+  }
+  out.sort((a, b) => b.gain - a.gain);
+  out.held = held;
+  return out;
+}
+
+
+// ---------- Today's lineup ----------
+const LU = { day: null };
+const TIER_PILL = { confirmed: ["Confirmed", "up"], likely: ["Likely", "up"], projected: ["Not confirmed", "dtd"], unknown: ["Not announced", "dtd"],
+  backup: ["Projected backup", "down"], not_starting: ["Not starting", "inj"], no_game: ["No game", "slot"] };
+function luRow(q, changed) {
+  const goalie = q.kind === "G";
+  const meta = q.plays ? `${q.vs} · ${q.start}${q.locked ? " · locked" : ""}` : "No game";
+  const r = el("div", { class: "lu-row" + (changed ? " change" : "") },
+    el("span", { class: "nm" }, q.name, el("small", { text: `${q.team} ${q.pos}` })),
+    el("span", { class: "pt" }, fmt(q.value), el("small", { text: goalie ? "pts/start" : "pts/gm" })),
+    el("span", { class: "mt" }, meta));
+  const nm = r.querySelector(".nm");
+  if (goalie && q.tier) { const [t, c] = TIER_PILL[q.tier] || [q.tier, "slot"]; nm.append(el("span", { class: "pill " + c, text: t })); }
+  if (q.dtd) nm.append(el("span", { class: "pill dtd", text: q.injury }));
+  if (changed) nm.append(el("span", { class: "pill up", text: "Move in" }));
+  return r;
+}
+const SLOT_INFO = { F: ["Forwards", 9], D: ["Defence", 5], UTIL: ["Utility (any skater)", 1], G: ["Goalies", 2] };
+function renderLineup() {
+  const L = DATA.lineup, box = document.getElementById("lineup"), seg = document.getElementById("lu-days");
+  box.textContent = ""; seg.textContent = "";
+  if (!L || !L.days || !L.days.length) { box.append(el("p", { class: "empty", text: "Lineup advice could not be built this time (live sources unreachable). Use the Injury check below." })); document.getElementById("lu-days-wrap").hidden = true; return; }
+  if (!LU.day) { const live = L.days.find(d => d.games.some(g => !g.locked)); LU.day = (live || L.days[0]).date; }
+  for (const d of L.days) { const b = el("button", { type: "button", "aria-pressed": String(d.date === LU.day), text: `${d.label} · ${d.day}` });
+    b.addEventListener("click", () => { LU.day = d.date; renderLineup(); }); seg.append(b); }
+  const d = L.days.find(x => x.date === LU.day) || L.days[0];
+  const nGames = d.games.length, left = d.games.filter(g => !g.locked);
+  if (!nGames) { box.append(el("p", { class: "empty", text: `No NHL games on ${d.day}. Nothing to set.` })); return; }
+  box.append(el("p", { class: "lu-head" }, el("b", { text: `${d.day}: ${nGames} NHL game${nGames > 1 ? "s" : ""}` }),
+    left.length ? `, first at ${left[0].start} Toronto time. ` : ". All games have started, so lineups are locked. ",
+    el("b", { text: `${d.playing} of your players play.` })));
+
+  // 1. What to change
+  const ch = el("div", { class: "alerts" }), moves = d.changes.filter(c => c.action !== "note");
+  const t = { start: ["good", "Start "], bench: ["bad", "Bench "], activate: ["", "Activate "] };
+  for (const c of moves) ch.append(el("div", { class: "alert " + t[c.action][0] }, el("b", { class: "t", text: t[c.action][1] + c.name }), el("span", { text: c.why })));
+  if (!moves.length) ch.append(el("div", { class: "alert good" }, el("b", { class: "t", text: "Your ESPN lineup is already right" }), el("span", { text: "Everyone who plays and is healthy is in an active slot." })));
+  for (const c of d.changes.filter(c => c.action === "note")) ch.append(el("div", { class: "alert info" }, el("b", { class: "t", text: c.name }), el("span", { text: c.why })));
+  box.append(el("p", { class: "ctl-label", text: "What to change in ESPN (compared with your lineup right now)" }), ch);
+
+  // 3. The lineup itself
+  const moved = new Set(d.changes.filter(c => c.action === "start").map(c => c.name));
+  const grid = el("div", { class: "lu-grid" });
+  for (const k of ["F", "D", "UTIL", "G"]) {
+    const [title, n] = SLOT_INFO[k], rows = d.lineup[k] || [];
+    const card = el("div", { class: "lu-slot" }, el("h3", {}, title, el("span", { text: `${rows.length} of ${n} filled` })));
+    for (const q of rows) card.append(luRow(q, moved.has(q.name)));
+    if (d.open_slots[k] > 0) card.append(el("div", { class: "lu-row emptyslot" }, el("span", { class: "nm", text:
+      `${d.open_slots[k]} slot${d.open_slots[k] > 1 ? "s" : ""} with nobody playing. ` + (k === "G" ? "None of your other goalies is set to start." : "No other healthy player of yours plays, so it doesn't matter who sits here.") })));
+    grid.append(card);
+  }
+  box.append(grid);
+
+  // 2. Conflicts and close calls: title + one-line answer, tap for the numbers
+  const SHORT = { goalie_vs_skaters: "Short answer: start them all. Tap for the numbers.", goalies_face_off: "Short answer: start both if both are confirmed.",
+    same_team_goalies: "Short answer: only the one who starts scores." };
+  if (d.conflicts.length || d.close.length) {
+    const cf = el("div", { class: "alerts" });
+    const hu = (cls, title, short, text) => cf.append(el("details", { class: "hu " + cls }, el("summary", {}, title, el("small", { text: short })), el("p", { text: text })));
+    for (const c of d.conflicts) hu("", c.title, SHORT[c.kind] || "Tap for details.", c.text);
+    for (const c of d.close) hu("info", `Close call: ${c.a} or ${c.b}`, "Toss-up. Either is fine. Tap for the numbers.", c.text);
+    box.append(el("p", { class: "ctl-label", text: "Heads up" }), cf);
+  }
+
+  // 3. Everyone else, folded away
+  const rest = el("div", { class: "alerts" });
+  if (d.sits.length) rest.append(el("p", { class: "row" }, el("b", { text: "Play tonight but sit (no room): " }),
+    d.sits.map(q => `${q.name} (${fmt(q.value)} ${q.kind === "G" ? "pts/start, " + (TIER_PILL[q.tier] || [""])[0].toLowerCase() : "pts/gm"})`).join(", ")));
+  if (d.idle.length) rest.append(el("p", { class: "row" }, el("b", { text: "No game or not starting: " }),
+    d.idle.map(q => q.plays ? `${q.name} (${q.gstatus})` : q.name).join(", ")));
+  if (d.hurt.length) rest.append(el("p", { class: "row" }, el("b", { text: "Hurt: " }),
+    d.hurt.map(q => `${q.name} (${q.injury}${q.slot === "IR" ? ", on IR" : ""})`).join(", ")));
+  const nRest = d.sits.length + d.idle.length + d.hurt.length;
+  if (nRest) box.append(el("details", { class: "more" }, el("summary", { text: `Everyone else (${nRest})` }), rest));
+
+  const errs = [...new Set([...d.errors, ...DATA.lineup.errors])];
+  box.append(el("details", { class: "more" }, el("summary", { text: "How this works" }), el("div", {},
+    el("p", { class: "row", text: "The number next to each name is what the projection model expects him to score in one game under your league's scoring (goalies: per start, if he starts). Higher is better." }),
+    el("p", { class: "row", text: "Skaters are picked by that number. Goalies are picked by who is most likely to start, then by that number." }),
+    el("p", { class: "row", text: "If you use ESPN's auto-set lineup, it ranks players by ESPN's own projections, so check the changes at the top afterwards." }),
+    el("p", { class: "row", text: "Most goalies are only confirmed 20-30 minutes before puck drop, so goalie tags can change. The game-day alerts message you if one does." }),
+    el("p", { class: "row", text: `Sources: ${d.sources.join(", ") || "none"}${DATA.lineup.news_ok ? ", ESPN injury news" : ""}, your ESPN roster.` + (errs.length ? ` Unavailable: ${errs.join("; ")}.` : "") }))));
+}
+
+
+// ---------- Top navigation ----------
+const VIEWS = ["lineup", "moves", "health", "players"];
+function showView(v, push) {
+  if (!VIEWS.includes(v)) v = "lineup";
+  for (const s of document.querySelectorAll(".view")) s.hidden = s.dataset.view !== v;
+  for (const b of document.querySelectorAll("#viewnav button")) { if (b.dataset.view === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
+  if (push) { try { history.replaceState(null, "", "#" + v); } catch (_) {} window.scrollTo({ top: 0 }); }
+}
+function setBadge(id, n) { const b = document.getElementById(id); if (!b) return; b.hidden = !n; b.textContent = n; }
+function updateBadges() {
+  const L = DATA.lineup, d = L && L.days && (L.days.find(x => x.games.some(g => !g.locked)) || L.days[0]);
+  setBadge("badge-lineup", d ? d.changes.filter(c => c.action !== "note").length : 0);
+  setBadge("badge-moves", Math.min(3, bestMoves("ros").length));
+  setBadge("badge-health", document.querySelectorAll("#alerts .alert:not(.info)").length);
+}
+
+function renderScore() {
+  const b = document.getElementById("score"); b.textContent = "";
+  const m = DATA.matchup;
+  if (!m) { b.append(el("p", { class: "verdict", text: "No matchup data in this build." })); return; }
+  const starters = DATA.mine.filter(p => p.model && healthy(p) && ACTIVE_SLOTS.has(p.slot));
+  const still = starters.reduce((s, p) => s + (p.proj_week || 0), 0);
+  const diff = m.me - m.opp_pts;
+  const end = m.ends || DATA.week_end;
+  const daysLeft = Math.max(0, Math.round((new Date(end) - new Date(DATA.as_of)) / 864e5) + 1);
+  b.append(el("div", { class: "lab", text: `Week ${m.week} · ends ${dayName(end)}` }));
+  b.append(el("div", { class: "teams" },
+    el("div", { class: "side" }, el("span", { class: "tname", text: "Styles Farm" }), el("span", { class: "pts", text: fmt(m.me, 1) })),
+    el("span", { class: "dash", text: "vs" }),
+    el("div", { class: "side r" }, el("span", { class: "tname", text: m.opp }), el("span", { class: "pts", text: fmt(m.opp_pts, 1) }))));
+  const left = daysLeft === 1 ? "Today is the last day" : `${daysLeft} days left`;
+  const v = el("p", { class: "verdict" }, el("span", { class: "chip " + (diff < 0 ? "behind" : "ahead"), text: `${diff < 0 ? "Down" : "Up"} ${fmt(Math.abs(diff), 1)}` }),
+    `${left}. Your lineup projects about `, el("b", { text: fmt(still, 0) }), " more points",
+    diff < 0 ? (still >= -diff ? ", enough to close the gap if they go quiet." : `, so you need about ${fmt(-diff - still, 0)} more than the model expects, or a quiet finish from them.`) : ".");
+  b.append(v);
+}
+
+function statCard(p, tag) {
+  return el("div", { class: "card" },
+    el("span", { class: "tag " + tag, text: tag === "add" ? "Add" : "Drop" }),
+    el("span", { class: "pname", text: p.name }),
+    el("span", { class: "pmeta", text: `${p.team} · ${p.pos}${hurt(p) ? " · " + p.injury : ""}` }),
+    el("span", { class: "big", text: fmt(p.espn_ppg) }),
+    el("span", { class: "unit", text: `${unitOf(p)} this season · ${p.espn_gp ?? 0} ${gpWord(p)}` }));
+}
+function renderMoves() {
+  const box = document.getElementById("moves"); box.textContent = "";
+  const all = bestMoves("ros"), list = all.slice(0, 3);
+  if (!list.length) box.append(el("p", { class: "empty", text: "No free agent is clearly better than anyone on your roster right now. Hold." }));
+  list.forEach((m, i) => {
+    const goalie = m.kind === "G";
+    const card = el("article", { class: "move" + (i === 0 ? " lead" : " small") });
+    card.append(el("span", { class: "eyebrow", text: i === 0 ? "Best move today" : "Also worth a look" }));
+    card.append(el("div", { class: "what" }, el("span", { class: "add", text: `Add ${m.add.name}` }), el("br"), el("span", { class: "drop", text: `Drop ${m.drop.name}` })));
+    const pct = p => Math.round((p.start_share || 0) * 100);
+    card.append(el("p", { class: "why", text: goalie
+      ? `${last(m.add.name)} is scoring ${fmt(m.add.espn_ppg)} pts a start this season. ${last(m.drop.name)} is scoring ${fmt(m.drop.espn_ppg)}. ` +
+        `${last(m.add.name)} also gets more of his team's starts (${pct(m.add)}% vs ${pct(m.drop)}%). Goalie projections are shaky, so treat this as a lean.`
+      : `${last(m.add.name)} is scoring ${fmt(m.add.espn_ppg)} pts/gm this season. ${last(m.drop.name)} is scoring ${fmt(m.drop.espn_ppg)}. ` +
+        `The model expects ${fmt(m.add.rate)} vs ${fmt(m.drop.rate)} from here.` }));
+    card.append(el("div", { class: "cmp" }, statCard(m.add, "add"), statCard(m.drop, "drop")));
+    card.append(el("p", { class: "gainline" }, "Expected gain", el("b", { text: `${sgn(m.gain, 0)} pts` }), "rest of season"));
+    box.append(card);
+  });
+  if (all.held.length) {
+    const d = el("details", { class: "more" }, el("summary", { text: `Skipped moves (${all.held.length})` }));
+    const inner = el("div", {}, el("p", { class: "note", text: "The model scored these higher, but the numbers behind them don't hold up." }));
+    for (const m of all.held) inner.append(el("p", { class: "row" }, el("b", { text: `${m.add.name} for ${m.drop.name}` }), el("span", { text: `${cap(m.why)}.` })));
+    d.append(inner); box.append(d);
+  }
+  box.append(el("p", { class: "note", text: "Check ESPN's undroppable list and your 7 adds per matchup before claiming." }));
+}
+
+function renderAlerts() {
+  const box = document.getElementById("alerts"); box.textContent = "";
+  const add = (cls, title, detail) => box.append(el("div", { class: "alert " + cls }, el("b", { class: "t", text: title }), detail ? el("span", { text: detail }) : null));
+  const mine = DATA.mine;
+  for (const p of mine.filter(p => ACTIVE_SLOTS.has(p.slot) && hurt(p)))
+    add(OUT.test(p.injury) ? "info" : "", `${p.name} (${p.injury}) is in your lineup`, OUT.test(p.injury)
+      ? "He won't score. That only costs you on a night when a healthy player needs his spot, and the Lineup tab tells you when to swap him out."
+      : "Check his status before his game.");
+  for (const p of mine.filter(p => p.slot !== "IR" && !ACTIVE_SLOTS.has(p.slot) && OUT.test(p.injury || "")))
+    add("", `Move ${p.name} to IR`, `He is listed ${p.injury} and is taking a bench spot.`);
+  for (const p of mine.filter(p => p.slot === "IR" && !hurt(p)))
+    add("", `${p.name} is healthy but still on IR`, "Activate him or he cannot score.");
+  for (const p of mine.filter(p => p.slot === "Bench" && hurt(p) && !OUT.test(p.injury)))
+    add("info", `${p.name} is ${p.injury}`, "He is on your bench. Start him again once he is cleared.");
+  if (!box.children.length) add("info", "No injury problems", "Nobody hurt is in an active slot or on the bench. Day-by-day start/sit calls are in Today's lineup above.");
+}
+
+function renderSignals() {
+  const box = document.getElementById("signals"); box.textContent = "";
+  for (const p of DATA.mine.filter(p => p.flag)) {
+    for (const t of p.flag.split("; ").filter(Boolean)) {
+      const kind = t.split(":")[0], rest = (t.split(":")[1] || "").trim();
+      const mins = (rest.match(/[\d.]+/) || [""])[0];
+      let title, detail, cls = "info";
+      if (/SELL/.test(kind)) { title = `${p.name} is running hot`; cls = "";
+        detail = `${cap(rest)}. ${fmt(p.espn_ppg)} ${unitOf(p)} so far; the model expects ${fmt(modelRate(p))} from here. A good trade chip.`; }
+      else if (/BUY/.test(kind)) { title = `${p.name} should pick up`; cls = "good";
+        detail = `${cap(rest)}. ${fmt(p.espn_ppg)} ${unitOf(p)} so far; the model expects ${fmt(modelRate(p))} from here. Hold him.`; }
+      else if (/UP/.test(kind)) { title = `${p.name}: more ice time`; cls = "good"; detail = `About ${mins} more minutes a game than last season.`; }
+      else if (/DOWN/.test(kind)) { title = `${p.name}: less ice time`; detail = `About ${mins} fewer minutes a game than last season.`; }
+      else { title = p.name; detail = t; }
+      box.append(el("div", { class: "alert " + cls }, el("b", { class: "t", text: title }), el("span", { text: detail })));
+    }
+  }
+  if (!box.children.length) box.append(el("div", { class: "alert info" }, el("b", { class: "t", text: "Nothing unusual on your roster right now." })));
+}
+
+// ---------- Full tables ----------
+const SK_BASIC = [["espn_gp", "Games", 0], ["espn_ppg", "Season pts/gm", 2], ["rate", "Model pts/gm", 2], ["games_today", "Plays today", 0], ["games_week", "Games left this wk", 0], ["proj_ros", "Proj. rest of season", 0]];
+const SK_ADV = [["toi", "TOI", 1], ["toi_change", "TOI vs last yr", 1], ["pp_toi", "PP TOI", 2], ["ixg60", "xG / 60", 2], ["g_minus_xg", "Goals − xG", 1], ["xgf_pct", "On-ice xG%", 1], ["avail", "Dressed", 0], ["proj_week", "Proj. this wk", 1], ["games_next", "Games next wk", 0], ["proj_next", "Proj. next wk", 1]];
+const G_BASIC = [["espn_gp", "Starts", 0], ["espn_ppg", "Season pts/start", 2], ["proj_fp_start", "Model pts/start", 2], ["games_today", "Team plays today", 0], ["games_week", "Games left this wk", 0], ["proj_ros", "Proj. rest of season", 0]];
+const G_ADV = [["start_share", "Start share", 0], ["sv_now", "SV% now", 3], ["sv_true", "SV% true", 3], ["proj_week", "Proj. this wk", 1], ["games_next", "Games next wk", 0], ["proj_next", "Proj. next wk", 1]];
+const colsFor = kind => kind === "G" ? (S.adv ? [...G_BASIC, ...G_ADV] : G_BASIC) : (S.adv ? [...SK_BASIC, ...SK_ADV] : SK_BASIC);
+function cell(p, key, d) {
+  const v = p[key];
+  if (v === undefined || v === null) return el("td", { class: "na", text: "–" });
+  if (key === "games_today") return el("td", { text: v > 0 ? "Yes" : "–", class: v > 0 ? "" : "na" });
+  if (key === "avail" || key === "start_share") return el("td", { text: Math.round(v * 100) + "%" });
+  if (key === "toi_change" || key === "g_minus_xg") return el("td", { class: v > 0.05 ? "pos-txt" : v < -0.05 ? "neg-txt" : "", text: sgn(v, d) });
+  return el("td", { text: fmt(v, d) });
+}
+function pills(p) {
+  const f = document.createDocumentFragment();
+  if (hurt(p)) f.append(el("span", { class: "pill " + (OUT.test(p.injury) ? "inj" : "dtd"), text: p.injury }));
+  if (p.slot && !["F", "D", "G"].includes(p.slot)) f.append(el("span", { class: "pill slot", text: p.slot }));
+  for (const t of (p.flag || "").split("; ").filter(Boolean))
+    f.append(el("span", { class: "pill " + (/SELL|DOWN/.test(t) ? "down" : "up"), title: t, text: t.split(":")[0].replace("-", " ") }));
+  return f;
+}
+const nameCell = p => el("td", { class: "tname-cell" }, el("b", { text: p.name }), el("small", { text: `${p.team} ${p.pos}` }), pills(p));
+function headerRow(cols, extra, st, onSort) {
+  const tr = el("tr", {}, el("th", { scope: "col" }, sortBtn("name", "Player", st, onSort)));
+  for (const [k, l] of [...cols, ...extra]) tr.append(el("th", { scope: "col" }, sortBtn(k, l, st, onSort)));
+  return el("thead", {}, tr);
+}
+function sortBtn(key, label, st, onSort) {
+  const b = el("button", { type: "button", text: label });
+  if (st && st.key === key) b.setAttribute("data-dir", st.dir < 0 ? "▼" : "▲");
+  b.addEventListener("click", () => onSort(key)); return b;
+}
+const sorter = st => (a, b) => { if (!st) return 0; const x = a[st.key], y = b[st.key];
+  if (st.key === "name") return st.dir * String(x).localeCompare(String(y));
+  if (x === null || x === undefined) return 1; if (y === null || y === undefined) return -1; return st.dir * (x - y); };
+const matchQ = p => !S.q || p.name.toLowerCase().includes(S.q) || (p.team || "").toLowerCase() === S.q;
+const GROUP = { F: "Forwards", D: "Defence", G: "Goalies" };
+const noModel = (p, span) => el("td", { colspan: String(span), class: "na", style: "text-align:left", text: `No model data · season ${fmt(p.espn_ppg)} ${unitOf(p)} in ${p.espn_gp ?? 0}` });
+
+function renderRoster() {
+  const t = document.getElementById("t-roster"); t.textContent = "";
+  const order = { F: 0, UTIL: 1, D: 2, G: 3, Bench: 4, IR: 5 };
+  for (const kind of ["F", "D", "G"]) {
+    if (S.k !== "all" && S.k !== kind) continue;
+    const cols = colsFor(kind), weak = weakest(kind)[0];
+    const rows = DATA.mine.filter(p => p.kind === kind && matchQ(p))
+      .sort(S.sortR ? sorter(S.sortR) : (a, b) => (order[a.slot] ?? 9) - (order[b.slot] ?? 9) || (b.proj_ros ?? -99) - (a.proj_ros ?? -99));
+    if (!rows.length) continue;
+    t.append(headerRow(cols, [], S.sortR, k => { S.sortR = { key: k, dir: S.sortR && S.sortR.key === k ? -S.sortR.dir : -1 }; renderRoster(); }));
+    const tb = el("tbody", {}, el("tr", { class: "group" }, el("td", { colspan: String(cols.length + 1), text: GROUP[kind] })));
+    for (const p of rows) {
+      const tr = el("tr", { class: weak && p.name === weak.name ? "weak" : "" }, nameCell(p));
+      if (!p.model) tr.append(noModel(p, cols.length)); else for (const [k, , d] of cols) tr.append(cell(p, k, d));
+      tb.append(tr);
+    }
+    t.append(tb);
+  }
+}
+
+function renderFA() {
+  const t = document.getElementById("t-fa"); t.textContent = "";
+  const hz = H[S.h];
+  document.getElementById("fa-note").textContent =
+    `Gain is how many more ${hz.unit} a free agent projects than your weakest healthy player at that position (named in each group heading). Sorted by gain unless you pick a column.`;
+  for (const kind of ["F", "D", "G"]) {
+    if (S.k !== "all" && S.k !== kind) continue;
+    const cols = colsFor(kind), weak = weakest(kind)[0];
+    const rows = DATA.free_agents.filter(p => p.kind === kind && matchQ(p)).map(p => Object.assign(p, {
+      gain: (p.model && weak && val(p) !== null) ? val(p) - val(weak) : null }));
+    rows.sort(sorter(S.sortF));
+    if (!rows.length) continue;
+    t.append(headerRow(cols, [["gain", "Gain"]], S.sortF, k => { S.sortF = { key: k, dir: S.sortF.key === k ? -S.sortF.dir : -1 }; renderFA(); }));
+    const tb = el("tbody", {}, el("tr", { class: "group" }, el("td", { colspan: String(cols.length + 2),
+      text: GROUP[kind] + (weak ? ` · vs ${weak.name} (${fmt(val(weak), hz.d)} ${hz.unit})` : "") })));
+    for (const p of rows.slice(0, 40)) {
+      const tr = el("tr", {}, nameCell(p));
+      if (!p.model) { tr.append(noModel(p, cols.length + 1)); tb.append(tr); continue; }
+      for (const [k, , d] of cols) tr.append(cell(p, k, d));
+      tr.append(el("td", {}, el("span", { class: "gain " + (p.gain > hz.min ? "pos" : p.gain < 0 ? "neg" : "flat"), text: p.gain === null ? "–" : sgn(p.gain, hz.d) })));
+      tb.append(tr);
+    }
+    t.append(tb);
+  }
+}
+
+function renderTrades() {
+  const box = document.getElementById("trades"); box.textContent = "";
+  const list = DATA.trades || [];
+  if (!list.length) { box.append(el("div", { class: "alert info" }, el("b", { class: "t", text: "No trade offers in this build" }), el("span", { text: "The trade search is built around players you name; none of them are on your roster now. Ask for a search around a specific player." }))); return; }
+  const desc = (n, pl) => { const p = pl[n] || {}; const u = p.kind === "G" ? "pts/start" : "pts/gm";
+    return `${n} (${p.team} ${p.pos}): ${fmt(p.espn_ppg)} ${u} this season in ${p.espn_gp ?? 0}, model ${fmt(p.kind === "G" ? p.proj_fp_start : p.rate)}`; };
+  for (const t of list) box.append(el("div", { class: "trade" },
+    el("b", { class: "t", text: `Give ${t.give.join(" + ")} to ${t.team} for ${t.get.join(" + ")}` }),
+    ...[...t.give, ...t.get].map(n => el("span", { class: "muted", text: desc(n, t.players) })),
+    el("span", {}, "Your gain: ", el("b", { text: `${sgn(t.me_ros, 0)} pts rest of season` }), `. Theirs: ${sgn(t.them_ros, 1)}.`)));
+}
+
+function render() {
+  for (const b of document.querySelectorAll("#horizon button")) b.setAttribute("aria-pressed", String(b.dataset.h === S.h));
+  for (const b of document.querySelectorAll("#posf button")) b.setAttribute("aria-pressed", String(b.dataset.k === S.k));
+  for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === S.tab));
+  for (const id of ["roster", "fa", "trades", "about"]) document.getElementById("tab-" + id).hidden = id !== S.tab;
+  document.getElementById("controls").hidden = S.tab === "trades" || S.tab === "about";
+  document.getElementById("horizon-wrap").hidden = S.tab !== "fa";
+  document.getElementById("wrap").classList.toggle("wide", S.adv && (S.tab === "roster" || S.tab === "fa"));
+  renderRoster(); renderFA(); renderTrades();
+}
+
+if (!DATA) { document.getElementById("wrap").append(el("p", { class: "note", text: "No data embedded. Run python dashboard/build.py to build this page." })); }
+else {
+  let when = DATA.espn_pulled;
+  try { when = new Date(DATA.espn_pulled).toLocaleString("en-US", { timeZone: "America/Toronto", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (_) {}
+  document.getElementById("stamp").textContent = `Updated ${when} ET`;
+  document.getElementById("horizon").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.h = b.dataset.h; render(); } });
+  document.getElementById("posf").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.k = b.dataset.k; render(); } });
+  document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.tab = b.dataset.tab; try { localStorage.setItem("gm-tab2", S.tab); } catch (_) {} render(); } });
+  document.getElementById("q").addEventListener("input", e => { S.q = e.target.value.trim().toLowerCase(); renderRoster(); renderFA(); });
+  document.getElementById("adv").addEventListener("change", e => { S.adv = e.target.checked; render(); });
+  try { const t = localStorage.getItem("gm-tab2"); if (["roster", "fa", "trades", "about"].includes(t)) S.tab = t; } catch (_) {}
+  renderScore(); renderLineup(); renderMoves(); renderAlerts(); renderSignals(); render(); updateBadges();
+  document.getElementById("viewnav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showView(b.dataset.view, true); });
+  window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
+  showView(location.hash.slice(1) || "lineup");
+}
+</script>

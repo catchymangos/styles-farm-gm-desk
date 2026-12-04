@@ -1,0 +1,282 @@
+"""Build the Styles Farm GM dashboard (dashboard/index.html).
+
+    python dashboard/build.py                # as of today
+    python dashboard/build.py --date 2026-11-14
+
+Inputs
+  dashboard/espn/roster.json            your ESPN roster (compact or raw Flaim get_roster JSON)
+  dashboard/espn/free_agents_*.json     ESPN free agents (raw Flaim get_free_agents JSON, or compact rows)
+  NHL game data via the fmodel package (cached in data/), MoneyPuck season summary (xG, PP time)
+
+Output
+  dashboard/data.json   everything the page shows
+  dashboard/index.html  template.html with data.json embedded (self-contained, opens offline)
+"""
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import sys
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import requests
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+
+from fmodel.cli import _week_bounds, build_table  # noqa: E402
+from fmodel.config import GOALIE_WEIGHTS, SKATER_WEIGHTS  # noqa: E402
+from fmodel.players import find, norm  # noqa: E402
+from fmodel.schedule import games_in_window  # noqa: E402
+
+ESPN = HERE / "espn"
+SK_W = {"G": SKATER_WEIGHTS["goals"], "A": SKATER_WEIGHTS["assists"], "PPP": SKATER_WEIGHTS["ppPoints"],
+        "SHP": SKATER_WEIGHTS["shPoints"], "SOG": SKATER_WEIGHTS["shots"], "HIT": SKATER_WEIGHTS["hits"],
+        "BLK": SKATER_WEIGHTS["blockedShots"]}
+G_W = {"W": GOALIE_WEIGHTS["wins"], "GA": GOALIE_WEIGHTS["goalsAgainst"], "SV": GOALIE_WEIGHTS["saves"],
+       "SO": GOALIE_WEIGHTS["shutouts"], "OTL": GOALIE_WEIGHTS["otLosses"]}
+TEAM_FIX = {"TB": "TBL", "NJ": "NJD", "SJ": "SJS", "LA": "LAK", "UTAH": "UTA", "WSH": "WSH"}
+
+
+def kind_of(pos: str) -> str:
+    return "G" if pos == "G" else "D" if pos == "D" else "F"
+
+
+def espn_ppg(stats: dict, pos: str):
+    """League-scored season points per game (per start for goalies) from ESPN totals."""
+    if not stats:
+        return None, 0
+    if pos == "G":
+        gs = stats.get("GS") or 0
+        pts = sum(w * (stats.get(k) or 0) for k, w in G_W.items())
+        return (round(pts / gs, 2) if gs else None), int(gs)
+    gp = stats.get("GP") or 0
+    pts = sum(w * (stats.get(k) or 0) for k, w in SK_W.items())
+    return (round(pts / gp, 2) if gp else None), int(gp)
+
+
+def load_roster() -> list[dict]:
+    d = json.loads((ESPN / "roster.json").read_text())
+    out = []
+    if "data" in d:  # raw Flaim get_roster
+        for p in d["data"]["roster"]:
+            ppg, gp = espn_ppg(p.get("stats", {}), p["position"])
+            out.append(dict(name=p["name"], team=p["proTeam"], pos=p["position"], slot=p["lineupSlot"],
+                            injury=p.get("injuryStatus") or "", espn_ppg=ppg, espn_gp=gp, owned=p.get("percentOwned")))
+        return out
+    for row in d["skaters"]:
+        r = dict(zip(d["skater_cols"], row))
+        ppg, gp = espn_ppg(r, r["pos"])
+        out.append(dict(name=r["name"], team=r["team"], pos=r["pos"], slot=r["slot"], injury=r["injury"],
+                        espn_ppg=ppg, espn_gp=gp))
+    for row in d["goalies"]:
+        r = dict(zip(d["goalie_cols"], row))
+        ppg, gp = espn_ppg(r, "G")
+        out.append(dict(name=r["name"], team=r["team"], pos="G", slot=r["slot"], injury=r["injury"],
+                        espn_ppg=ppg, espn_gp=gp))
+    return out
+
+
+def load_matchup() -> dict | None:
+    d = json.loads((ESPN / "roster.json").read_text())
+    return d.get("matchup")
+
+
+def load_free_agents() -> list[dict]:
+    seen, out = set(), []
+    for f in sorted(ESPN.glob("free_agents_*.json")):
+        d = json.loads(f.read_text())
+        rows = d["data"]["freeAgents"] if isinstance(d, dict) else d
+        for p in rows:
+            if isinstance(p, list):  # compact: name, team, pos, injury, gp, season pts, ppg, owned%
+                name, team, pos, inj, gp, _pts, ppg, owned = p
+                rec = dict(name=name, team=team, pos=pos, injury=inj, espn_ppg=ppg, espn_gp=gp, owned=owned,
+                           state="free_agent")
+            else:
+                ppg, gp = espn_ppg(p.get("stats", {}), p["position"])
+                rec = dict(name=p["name"], team=p.get("proTeam") or p.get("team"), pos=p["position"],
+                           injury=p.get("injuryStatus") or "", espn_ppg=ppg if ppg is not None else p.get("pointsPerGame"),
+                           espn_gp=gp, owned=p.get("percentOwned"), state=p.get("acquisitionState") or "")
+            key = norm(rec["name"])
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(rec)
+    return out
+
+
+def moneypuck(season_start: int) -> pd.DataFrame | None:
+    """Per-player xG and PP time from MoneyPuck's season summary. None if unreachable."""
+    url = f"https://moneypuck.com/moneypuck/playerData/seasonSummary/{season_start}/regular/skaters.csv"
+    try:
+        r = requests.get(url, timeout=60)
+        r.raise_for_status()
+    except Exception as e:  # noqa: BLE001
+        print("MoneyPuck unavailable:", e, file=sys.stderr)
+        return None
+    mp = pd.read_csv(io.StringIO(r.text))
+    allsit = mp[mp["situation"] == "all"].set_index("playerId")
+    pp = mp[mp["situation"] == "5on4"].set_index("playerId")
+    out = pd.DataFrame({
+        "mp_name": allsit["name"], "mp_team": allsit["team"], "mp_gp": allsit["games_played"],
+        "ixg": allsit["I_F_xGoals"], "goals": allsit["I_F_goals"], "icetime": allsit["icetime"],
+        "xgf_pct": allsit["onIce_xGoalsPercentage"],
+    })
+    out["pp_toi_gp"] = (pp["icetime"].reindex(out.index) / 60.0) / out["mp_gp"].clip(lower=1)
+    out["ixg60"] = out["ixg"] / (out["icetime"] / 3600.0).clip(lower=1e-9)
+    out["g_minus_xg"] = out["goals"] - out["ixg"]
+    return out
+
+
+def num(x, d=2):
+    if x is None:
+        return None
+    try:
+        if pd.isna(x):
+            return None
+    except (TypeError, ValueError):
+        pass
+    return round(float(x), d)
+
+
+def player_row(rec: dict, table: pd.DataFrame, mp: pd.DataFrame | None, nxt: pd.Series, today: pd.Series | None = None) -> dict:
+    team = TEAM_FIX.get(rec["team"], rec["team"])
+    m = find(table, f"{rec['name']} ({team})")
+    if m is None:
+        m = find(table, rec["name"])
+    k = kind_of(rec["pos"])
+    if m is not None and (m["kind"] == "G") != (k == "G"):
+        m = None
+    row = dict(rec, kind=k, team=team, model=m is not None)
+    if m is None:
+        return row
+    row.update(
+        model_team=m["team"], games_today=int(today.get(m["team"], 0)) if today is not None else None, gp=int(m["gp"] or 0), games_week=int(m["games_week"]), games_next=int(nxt.get(m["team"], 0)),
+        games_ros=int(m["games_ros"]), proj_week=num(m["proj_week"]), proj_ros=num(m["proj_ros"], 1), flag=m["flag"] or "",
+    )
+    if k == "G":
+        row.update(rate=num(m["proj_fp_start"] * m["start_share"]), proj_fp_start=num(m["proj_fp_start"]),
+                   season_fp_start=num(m["fp_per_start_season"]), start_share=num(m["start_share"]),
+                   sv_now=num(m["sv_cur_pct"], 3), sv_true=num(m["sv_proj"], 3),
+                   proj_next=num(m["proj_fp_start"] * m["start_share"] * nxt.get(m["team"], 0)))
+    else:
+        row.update(rate=num(m["proj_fpg"]), season_fpg=num(m["fpg_season"]), avail=num(m["avail"]),
+                   toi=num(m["toi_proj"], 1), toi_change=num(m["toi_change"], 1), sh_z=num(m["sh_z"]),
+                   next_opp=m.get("next_opp") or "",
+                   proj_next=num(m["proj_fpg"] * m["avail"] * nxt.get(m["team"], 0)))
+        if mp is not None and int(m["playerId"]) in mp.index:
+            a = mp.loc[int(m["playerId"])]
+            row.update(ixg60=num(a["ixg60"]), g_minus_xg=num(a["g_minus_xg"], 1), pp_toi=num(a["pp_toi_gp"]),
+                       xgf_pct=num(a["xgf_pct"] * 100, 1))
+    return row
+
+
+PAGES_REPO = "https://github.com/catchymangos/styles-farm-gm-desk"
+
+
+def push_pages(as_of: str) -> str:
+    """Copy site/index.html into the GitHub Pages repo and push it. Never raises: returns what happened."""
+    import shutil
+    import subprocess
+    home = Path.home()
+    repo = next((d for d in (Path("/home/user/styles-farm-gm-desk"), home / "styles-farm-gm-desk") if (d / ".git").exists()), None)
+    try:
+        if repo is None:
+            repo = home / "styles-farm-gm-desk"
+            subprocess.run(["git", "clone", "--depth", "1", PAGES_REPO, str(repo)], check=True, capture_output=True, text=True, timeout=600)
+        git = lambda *a: subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True, text=True, timeout=300)
+        git("pull", "--ff-only", "origin", "main")
+        shutil.copy(HERE / "site" / "index.html", repo / "index.html")
+        if not git("status", "--porcelain").stdout.strip():
+            return "GitHub Pages: no change"
+        git("add", "index.html")
+        git("-c", "user.name=Claude", "-c", "user.email=noreply@anthropic.com", "commit", "-q", "-m", f"Daily refresh {as_of}")
+        git("-c", "push.negotiate=true", "push", "origin", "main")
+        return "GitHub Pages: pushed (https://catchymangos.github.io/styles-farm-gm-desk/)"
+    except Exception as e:  # noqa: BLE001
+        err = getattr(e, "stderr", "") or str(e)
+        return f"GitHub Pages: NOT updated ({err.strip()[:300]}). Attach repo catchymangos/styles-farm-gm-desk with push access and rerun with --pages-only."
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--date", default=str(date.today()))
+    ap.add_argument("--refresh", action="store_true", help="re-download this season's NHL games first")
+    ap.add_argument("--no-pages", action="store_true", help="skip pushing the page to GitHub Pages")
+    ap.add_argument("--pages-only", action="store_true", help="only push the existing site/index.html to GitHub Pages")
+    ap.add_argument("--trade-core", nargs="*", default=["Colton Parayko"], help="players to build trade offers around")
+    a = ap.parse_args(argv)
+    if a.pages_only:
+        print(push_pages(a.date))
+        return
+    as_of = pd.Timestamp(a.date)
+    table, ctx = build_table(as_of, a.refresh)
+    week_end = ctx["week_end"]
+    nxt = games_in_window(ctx["sched"], week_end, week_end + pd.Timedelta(days=7))
+    today = games_in_window(ctx["sched"], as_of.normalize(), as_of.normalize() + pd.Timedelta(days=1))
+    season_start = int(str(table["last_date"].max().year if as_of.month >= 9 else as_of.year - 1))
+    season_start = as_of.year if as_of.month >= 9 else as_of.year - 1
+    mp = moneypuck(season_start)
+
+    mine = [player_row(r, table, mp, nxt, today) for r in load_roster()]
+    my_names = {norm(r["name"]) for r in mine}
+    fas = [player_row(r, table, mp, nxt, today) for r in load_free_agents() if norm(r["name"]) not in my_names]
+
+    try:  # daily lineup advice; live sources may fail, the rest of the page still builds
+        import lineup as lu
+        day_plan = lu.build(mine)
+    except Exception as e:  # noqa: BLE001
+        print("Lineup advice unavailable:", e, file=sys.stderr)
+        day_plan = None
+
+    trade_offers = []
+    if (ESPN / "league" / "others.json").exists():
+        import trades as tr
+        teams = tr.load_league(table, mp, nxt, mine)
+        mine_names = {r["name"] for r in mine}
+        for core in [c for c in a.trade_core if c in mine_names]:  # skip trade cores no longer rostered
+            df = tr.search(teams, core=core)
+            ok = df[(df.me_ros > 0) & (df.them_ros >= 0)].sort_values("me_ros", ascending=False)
+            ok = ok.drop_duplicates(subset=["team", "get"]).head(8)
+            idx = {pl["name"]: pl for r in teams.values() for pl in r}
+            for _, o in ok.iterrows():
+                trade_offers.append(dict(core=core, team=o.team, give=o.give, get=[o["get"]],
+                    me_ros=round(o.me_ros, 1), them_ros=round(o.them_ros, 1), me_next=round(o.me_next, 1),
+                    them_next=round(o.them_next, 1), me_week=round(o.me_week, 1),
+                    players={n: {k: idx[n].get(k) for k in ("team", "pos", "kind", "espn_ppg", "espn_gp", "rate", "proj_fp_start", "proj_ros", "start_share")}
+                             for n in list(o.give) + [o["get"]]}))
+    files = sorted(p.name for p in ESPN.glob("*.json"))
+    pulled = max(datetime.fromtimestamp((ESPN / f).stat().st_mtime, tz=timezone.utc) for f in files)
+    data = dict(
+        built=datetime.now(timezone.utc).isoformat(timespec="minutes"),
+        as_of=str(as_of.date()),
+        week_end=str((week_end - pd.Timedelta(days=1)).date()),
+        next_week=[str(week_end.date()), str((week_end + pd.Timedelta(days=6)).date())],
+        espn_pulled=pulled.isoformat(timespec="minutes"),
+        xg_source="MoneyPuck season summary" if mp is not None else None,
+        matchup=load_matchup(),
+        scoring=dict(skaters=SK_W, goalies=G_W),
+        mine=mine, free_agents=fas, trades=trade_offers, lineup=day_plan,
+    )
+    (HERE / "data.json").write_text(json.dumps(data, indent=1, default=lambda o: None))
+    html = (HERE / "template.html").read_text().replace("/*__DATA__*/null", json.dumps(data, default=lambda o: None).replace("</", "<\\/"))
+    (HERE / "index.html").write_text(html)
+    # Standalone copy for GitHub Pages (catchymangos/styles-farm-gm-desk): the Claude artifact host adds the
+    # document skeleton itself, a plain web host does not.
+    (HERE / "site").mkdir(exist_ok=True)
+    (HERE / "site" / "index.html").write_text(
+        '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+        '<meta name="robots" content="noindex">\n</head>\n<body style="margin:0">\n' + html + '\n</body>\n</html>\n')
+    unmatched = [r["name"] for r in mine + fas if not r.get("model")]
+    print(f"Built dashboard: {len(mine)} rostered, {len(fas)} free agents; no model data for: {', '.join(unmatched) or 'none'}")
+    if not a.no_pages:
+        print(push_pages(str(as_of.date())))
+
+
+if __name__ == "__main__":
+    main()
