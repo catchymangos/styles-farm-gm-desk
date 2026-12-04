@@ -163,10 +163,30 @@ tr.weak td:first-child { box-shadow: inset 6px 0 0 var(--warn); }
 .lu-list { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 16px; }
 .lu-list span { white-space: nowrap; }
 .lu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+
+/* Top navigation: one job per view */
+.viewnav { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--panel); border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--shadow); margin-top: -12px; }
+.viewnav button { font: 900 19px var(--display); text-transform: uppercase; letter-spacing: .05em; color: var(--ink); background: none;
+  border: 0; padding: 12px 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+.viewnav button + button { border-left: 3px solid var(--line); }
+.viewnav button[aria-current="page"] { background: var(--ink); color: var(--bg); }
+.viewnav button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viewnav i { font: 600 13px var(--mono); font-style: normal; background: var(--accent); color: #fff; min-width: 22px; padding: 1px 6px; border-radius: 11px; }
+.view { display: flex; flex-direction: column; gap: 36px; }
+details.hu { background: var(--panel); border: 2px solid var(--line); border-left: 10px solid var(--warn); }
+details.hu.info { border-left-color: var(--muted); }
+details.hu > summary { cursor: pointer; padding: 12px 16px; font: 800 20px var(--display); text-transform: uppercase; letter-spacing: .02em; line-height: 1.15; }
+details.hu > summary small { display: block; font: 600 15px var(--body); text-transform: none; letter-spacing: 0; color: var(--muted); margin-top: 3px; }
+details.hu > p { padding: 0 16px 14px; color: var(--muted); font-size: 16px; }
 @media (max-width: 520px) {
+  .viewnav button { font-size: 15px; padding: 11px 2px; letter-spacing: .02em; }
+  .viewnav i { font-size: 11px; min-width: 18px; padding: 1px 4px; }
   body { font-size: 16px; }
   h2 { font-size: 28px; }
-  .score .pts { font-size: 40px; padding: 6px 8px; }
+  .score .pts { font-size: 34px; padding: 4px 8px; }
+  .score { padding: 12px 14px 14px; gap: 10px; }
+  .score .verdict { font-size: 16px; padding-top: 10px; }
   .score .tname { font-size: 15px; }
   .move .what { font-size: 30px; }
   .move.small .what { font-size: 24px; }
@@ -184,17 +204,31 @@ tr.weak td:first-child { box-shadow: inset 6px 0 0 var(--warn); }
 
   <section class="score" id="score" aria-label="This week's matchup"></section>
 
+  <nav class="viewnav" id="viewnav" aria-label="Sections">
+    <button type="button" data-view="lineup" aria-current="page"><span>Lineup</span><i id="badge-lineup" hidden></i></button>
+    <button type="button" data-view="moves"><span>Moves</span><i id="badge-moves" hidden></i></button>
+    <button type="button" data-view="health"><span>News</span><i id="badge-health" hidden></i></button>
+    <button type="button" data-view="players"><span>Players</span></button>
+  </nav>
+
+  <div class="view" data-view="lineup">
   <section class="section" aria-labelledby="h-lineup">
     <h2 id="h-lineup">Today's lineup</h2>
     <div class="controls" id="lu-days-wrap"><span class="ctl-label">Day</span><span class="seg" id="lu-days" role="group" aria-label="Day"></span></div>
     <div id="lineup" class="section"></div>
   </section>
 
+  </div>
+
+  <div class="view" data-view="moves" hidden>
   <section class="section" aria-labelledby="h-moves">
     <h2 id="h-moves">Moves to make</h2>
     <div id="moves" class="section"></div>
   </section>
 
+  </div>
+
+  <div class="view" data-view="health" hidden>
   <section class="section" aria-labelledby="h-alerts">
     <h2 id="h-alerts">Injury check</h2>
     <div class="alerts" id="alerts"></div>
@@ -206,8 +240,11 @@ tr.weak td:first-child { box-shadow: inset 6px 0 0 var(--warn); }
     <div class="alerts" id="signals"></div>
   </section>
 
+  </div>
+
+  <div class="view" data-view="players" hidden>
   <section class="section detail" aria-labelledby="h-detail">
-    <h2 id="h-detail">Full tables</h2>
+    <h2 id="h-detail">Players</h2>
     <p class="intro"><b>Season pts/gm</b> is what a player has actually scored per game this season under your league's scoring. <b>Model pts/gm</b> is what the projection model expects from here on.</p>
     <nav class="tabs" role="tablist">
       <button type="button" role="tab" data-tab="roster" aria-selected="true">My roster</button>
@@ -258,6 +295,7 @@ tr.weak td:first-child { box-shadow: inset 6px 0 0 var(--warn); }
       </div>
     </div>
   </section>
+  </div>
 </div>
 
 <script>
@@ -392,31 +430,52 @@ function renderLineup() {
   }
   box.append(grid);
 
-  // 2. Conflicts and close calls
+  // 2. Conflicts and close calls: title + one-line answer, tap for the numbers
+  const SHORT = { goalie_vs_skaters: "Short answer: start them all. Tap for the numbers.", goalies_face_off: "Short answer: start both if both are confirmed.",
+    same_team_goalies: "Short answer: only the one who starts scores." };
   if (d.conflicts.length || d.close.length) {
     const cf = el("div", { class: "alerts" });
-    for (const c of d.conflicts) cf.append(el("div", { class: "alert" }, el("b", { class: "t", text: c.title }), el("span", { text: c.text })));
-    for (const c of d.close) cf.append(el("div", { class: "alert info" }, el("b", { class: "t", text: `Close call: ${c.a} or ${c.b}` }), el("span", { text: c.text })));
+    const hu = (cls, title, short, text) => cf.append(el("details", { class: "hu " + cls }, el("summary", {}, title, el("small", { text: short })), el("p", { text: text })));
+    for (const c of d.conflicts) hu("", c.title, SHORT[c.kind] || "Tap for details.", c.text);
+    for (const c of d.close) hu("info", `Close call: ${c.a} or ${c.b}`, "Toss-up. Either is fine. Tap for the numbers.", c.text);
     box.append(el("p", { class: "ctl-label", text: "Heads up" }), cf);
   }
 
-  // 4. Everyone else
+  // 3. Everyone else, folded away
   const rest = el("div", { class: "alerts" });
-  if (d.sits.length) rest.append(el("div", { class: "alert info" }, el("b", { class: "t", text: "Play tonight but sit (no room)" }),
-    el("span", { class: "lu-list" }, ...d.sits.map(q => el("span", { text: `${q.name} (${fmt(q.value)} ${q.kind === "G" ? "pts/start, " + (TIER_PILL[q.tier] || [""])[0].toLowerCase() : "pts/gm"})` })))));
-  if (d.idle.length) rest.append(el("div", { class: "alert info" }, el("b", { class: "t", text: "No game or not starting" }),
-    el("span", { class: "lu-list" }, ...d.idle.map(q => el("span", { text: q.plays ? `${q.name} (${q.gstatus})` : q.name })))));
-  if (d.hurt.length) rest.append(el("div", { class: "alert bad" }, el("b", { class: "t", text: "Hurt" }),
-    el("span", { class: "lu-list" }, ...d.hurt.map(q => el("span", { text: `${q.name} (${q.injury}${q.slot === "IR" ? ", on IR" : ""})` })))));
-  box.append(rest);
+  if (d.sits.length) rest.append(el("p", { class: "row" }, el("b", { text: "Play tonight but sit (no room): " }),
+    d.sits.map(q => `${q.name} (${fmt(q.value)} ${q.kind === "G" ? "pts/start, " + (TIER_PILL[q.tier] || [""])[0].toLowerCase() : "pts/gm"})`).join(", ")));
+  if (d.idle.length) rest.append(el("p", { class: "row" }, el("b", { text: "No game or not starting: " }),
+    d.idle.map(q => q.plays ? `${q.name} (${q.gstatus})` : q.name).join(", ")));
+  if (d.hurt.length) rest.append(el("p", { class: "row" }, el("b", { text: "Hurt: " }),
+    d.hurt.map(q => `${q.name} (${q.injury}${q.slot === "IR" ? ", on IR" : ""})`).join(", ")));
+  const nRest = d.sits.length + d.idle.length + d.hurt.length;
+  if (nRest) box.append(el("details", { class: "more" }, el("summary", { text: `Everyone else (${nRest})` }), rest));
 
-  box.append(el("p", { class: "note", text:
-    "How to read this: the number next to each name is what the projection model expects him to score in one game under your league's scoring (goalies: per start, if he starts). " +
-    "Higher is better. Skaters are picked by that number; goalies are picked by who is most likely to start, then by that number. " +
-    "If you use ESPN's auto-set lineup, it ranks players by ESPN's own projections, so check the changes above afterwards. " +
-    "Most goalies are only confirmed 20-30 minutes before puck drop, so goalie lines can change; the game-day alerts message you if one does. " +
-    `Sources: ${d.sources.join(", ") || "none"}${(DATA.lineup.news_ok ? ", ESPN injury news" : "")}, your ESPN roster. ` +
-    (d.errors.length || DATA.lineup.errors.length ? `Unavailable: ${[...new Set([...d.errors, ...DATA.lineup.errors])].join("; ")}.` : "") }));
+  const errs = [...new Set([...d.errors, ...DATA.lineup.errors])];
+  box.append(el("details", { class: "more" }, el("summary", { text: "How this works" }), el("div", {},
+    el("p", { class: "row", text: "The number next to each name is what the projection model expects him to score in one game under your league's scoring (goalies: per start, if he starts). Higher is better." }),
+    el("p", { class: "row", text: "Skaters are picked by that number. Goalies are picked by who is most likely to start, then by that number." }),
+    el("p", { class: "row", text: "If you use ESPN's auto-set lineup, it ranks players by ESPN's own projections, so check the changes at the top afterwards." }),
+    el("p", { class: "row", text: "Most goalies are only confirmed 20-30 minutes before puck drop, so goalie tags can change. The game-day alerts message you if one does." }),
+    el("p", { class: "row", text: `Sources: ${d.sources.join(", ") || "none"}${DATA.lineup.news_ok ? ", ESPN injury news" : ""}, your ESPN roster.` + (errs.length ? ` Unavailable: ${errs.join("; ")}.` : "") }))));
+}
+
+
+// ---------- Top navigation ----------
+const VIEWS = ["lineup", "moves", "health", "players"];
+function showView(v, push) {
+  if (!VIEWS.includes(v)) v = "lineup";
+  for (const s of document.querySelectorAll(".view")) s.hidden = s.dataset.view !== v;
+  for (const b of document.querySelectorAll("#viewnav button")) { if (b.dataset.view === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
+  if (push) { try { history.replaceState(null, "", "#" + v); } catch (_) {} window.scrollTo({ top: 0 }); }
+}
+function setBadge(id, n) { const b = document.getElementById(id); if (!b) return; b.hidden = !n; b.textContent = n; }
+function updateBadges() {
+  const L = DATA.lineup, d = L && L.days && (L.days.find(x => x.games.some(g => !g.locked)) || L.days[0]);
+  setBadge("badge-lineup", d ? d.changes.filter(c => c.action !== "note").length : 0);
+  setBadge("badge-moves", Math.min(3, bestMoves("ros").length));
+  setBadge("badge-health", document.querySelectorAll("#alerts .alert:not(.info)").length);
 }
 
 function renderScore() {
@@ -481,7 +540,9 @@ function renderAlerts() {
   const add = (cls, title, detail) => box.append(el("div", { class: "alert " + cls }, el("b", { class: "t", text: title }), detail ? el("span", { text: detail }) : null));
   const mine = DATA.mine;
   for (const p of mine.filter(p => ACTIVE_SLOTS.has(p.slot) && hurt(p)))
-    add(OUT.test(p.injury) ? "bad" : "", `Bench ${p.name} (${p.injury})`, `He is in your active lineup. ${OUT.test(p.injury) ? "He will not score." : "Check his status before his game."}`);
+    add(OUT.test(p.injury) ? "info" : "", `${p.name} (${p.injury}) is in your lineup`, OUT.test(p.injury)
+      ? "He won't score. That only costs you on a night when a healthy player needs his spot, and the Lineup tab tells you when to swap him out."
+      : "Check his status before his game.");
   for (const p of mine.filter(p => p.slot !== "IR" && !ACTIVE_SLOTS.has(p.slot) && OUT.test(p.injury || "")))
     add("", `Move ${p.name} to IR`, `He is listed ${p.injury} and is taking a bench spot.`);
   for (const p of mine.filter(p => p.slot === "IR" && !hurt(p)))
@@ -631,6 +692,9 @@ else {
   document.getElementById("q").addEventListener("input", e => { S.q = e.target.value.trim().toLowerCase(); renderRoster(); renderFA(); });
   document.getElementById("adv").addEventListener("change", e => { S.adv = e.target.checked; render(); });
   try { const t = localStorage.getItem("gm-tab2"); if (["roster", "fa", "trades", "about"].includes(t)) S.tab = t; } catch (_) {}
-  renderScore(); renderLineup(); renderMoves(); renderAlerts(); renderSignals(); render();
+  renderScore(); renderLineup(); renderMoves(); renderAlerts(); renderSignals(); render(); updateBadges();
+  document.getElementById("viewnav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showView(b.dataset.view, true); });
+  window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
+  showView(location.hash.slice(1) || "lineup");
 }
 </script>
