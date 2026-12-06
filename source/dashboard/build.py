@@ -7,6 +7,7 @@ Inputs
   dashboard/espn/roster.json            your ESPN roster (compact or raw Flaim get_roster JSON)
   dashboard/espn/free_agents_*.json     ESPN free agents (raw Flaim get_free_agents JSON, or compact rows)
   NHL game data via the fmodel package (cached in data/), MoneyPuck season summary (xG, PP time)
+  Scout reports for the Moves tab via scout.py (last 5 games, Daily Faceoff lines, shooting luck, schedule)
 
 Output
   dashboard/data.json   everything the page shows
@@ -192,7 +193,7 @@ def write_page(data: dict) -> None:
     (HERE / "site" / "index.html").write_text(
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
-        '<meta name="robots" content="noindex">\n</head>\n<body style="margin:0">\n' + html + '\n</body>\n</html>\n')
+        '<meta name="robots" content="noindex,nofollow">\n</head>\n<body style="margin:0">\n' + html + '\n</body>\n</html>\n')
 
 
 ESPN_FIELDS = ("team", "pos", "slot", "injury", "espn_ppg", "espn_gp", "owned")
@@ -315,6 +316,13 @@ def main(argv=None):
         print("Lineup advice unavailable:", e, file=sys.stderr)
         day_plan = None
 
+    try:  # scouting evidence for the Moves tab (last games, role, luck, scoring mix); optional like the lineup
+        import scout
+        scout_data = scout.build(mine, fas, table, ctx, as_of)
+    except Exception as e:  # noqa: BLE001
+        print("Scout reports unavailable:", e, file=sys.stderr)
+        scout_data = None
+
     trade_offers = []
     if (ESPN / "league" / "others.json").exists():
         import trades as tr
@@ -342,7 +350,7 @@ def main(argv=None):
         xg_source="MoneyPuck season summary" if mp is not None else None,
         matchup=load_matchup(),
         scoring=dict(skaters=SK_W, goalies=G_W),
-        mine=mine, free_agents=fas, trades=trade_offers, lineup=day_plan,
+        mine=mine, free_agents=fas, trades=trade_offers, lineup=day_plan, scout=scout_data,
     )
     data["lineup_refreshed"] = data["built"]
     write_page(data)
