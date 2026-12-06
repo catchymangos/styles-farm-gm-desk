@@ -77,40 +77,51 @@ b { font-weight: 700; }
 .chip.ahead { background: var(--good); color: #fff; }
 
 /* Moves */
-.move { background: var(--panel); border: 3px solid var(--line); box-shadow: 5px 5px 0 var(--shadow); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.move { background: var(--panel); border: 3px solid var(--line); box-shadow: 5px 5px 0 var(--shadow); padding: 18px; display: flex; flex-direction: column; gap: 16px; }
 .move.lead { box-shadow: 7px 7px 0 var(--good); }
+.mhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .move .eyebrow { font: 800 15px var(--display); text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
-.move .what { font: 900 36px var(--display); text-transform: uppercase; line-height: .98; letter-spacing: .01em; }
-.move.small .what { font-size: 28px; }
+.move .what { font: 900 34px var(--display); text-transform: uppercase; line-height: 1; letter-spacing: .01em; display: flex; flex-direction: column; gap: 2px; }
+.move.small .what { font-size: 26px; }
 .move .what .add { color: var(--good); }
 .move .what .drop { color: var(--bad); }
-.move .why { font-size: 18px; max-width: 60ch; }
-.cmp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 3px solid var(--line); }
-.cmp .card { padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.cmp .card + .card { border-left: 3px solid var(--line); }
-.cmp .tag { font: 900 15px var(--display); text-transform: uppercase; letter-spacing: .14em; }
-.cmp .tag.add { color: var(--good); } .cmp .tag.drop { color: var(--bad); }
-.cmp .pname { font-weight: 700; font-size: 18px; line-height: 1.2; }
-.cmp .pmeta { font-size: 14px; color: var(--muted); }
-.cmp .big { font-family: var(--mono); font-size: 34px; font-weight: 600; line-height: 1.1; margin-top: 8px; font-variant-numeric: tabular-nums; }
-.cmp .unit { font-size: 14px; color: var(--muted); line-height: 1.3; }
-.gainline { font: 800 20px var(--display); text-transform: uppercase; letter-spacing: .06em; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
-.gainline b { font-family: var(--mono); font-weight: 600; background: var(--good); color: #fff; padding: 1px 8px; letter-spacing: 0; }
-.empty { background: var(--panel); border: 3px dashed var(--line); padding: 18px; font-weight: 600; }
-
-/* Scout report on each move */
-.take { border-left: 8px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
-.take p { font-size: 17px; line-height: 1.45; }
-.conf { display: inline-block; font: 900 15px var(--display); text-transform: uppercase; letter-spacing: .1em; padding: 2px 10px; margin-right: 8px; vertical-align: 1px; border: 2px solid var(--line); }
-.conf.strong { background: var(--good); color: #fff; border-color: var(--good); }
+.gain { display: flex; align-items: baseline; gap: 10px; margin: 0; }
+.gain b { font: 900 52px var(--display); line-height: .9; color: var(--good); font-variant-numeric: tabular-nums; }
+.move.small .gain b { font-size: 40px; }
+.gain span { font: 800 17px var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.conf { display: inline-block; font: 900 15px var(--display); text-transform: uppercase; letter-spacing: .12em; padding: 3px 10px; border: 2px solid var(--line); white-space: nowrap; }
+.conf.strong { background: var(--good); color: var(--panel); border-color: var(--good); }
 .conf.lean { background: var(--warn-bg); color: var(--ink); border-color: var(--warn); }
 .conf.marginal { background: var(--bad-bg); color: var(--ink); border-color: var(--bad); }
-.take .change { font-size: 15px; color: var(--muted); }
-.gl-pair { display: flex; flex-direction: column; gap: 14px; }
+.empty { background: var(--panel); border: 3px dashed var(--line); padding: 18px; font-weight: 600; }
+
+/* Tale of the tape */
+table.tape { width: 100%; border-collapse: collapse; font-size: 15px; table-layout: fixed; }
+table.tape th, table.tape td { padding: 7px 0 7px 8px; border-bottom: 1px solid var(--hair); border-right: 0; text-align: right; background: none; color: inherit; position: static; min-width: 0; white-space: normal; }
+table.tape tbody th { text-align: left; padding-left: 0; font: 500 15px var(--body); color: var(--muted); width: 36%; }
+table.tape td { font: 500 15px var(--mono); font-variant-numeric: tabular-nums; }
+table.tape thead th { background: none; color: var(--ink); border-bottom: 2px solid var(--line); vertical-align: bottom; font: 800 18px var(--display); text-transform: uppercase; letter-spacing: .03em; line-height: 1.05; overflow-wrap: anywhere; }
+table.tape thead th small { display: block; font: 500 12px var(--body); color: var(--muted); text-transform: none; letter-spacing: 0; margin-top: 2px; }
+table.tape thead .add { color: var(--good); } table.tape thead .drop { color: var(--bad); }
+table.tape tr.big td { font-size: 24px; font-weight: 600; }
+table.tape tbody tr:last-child th, table.tape tbody tr:last-child td { border-bottom: 0; }
+
+/* Scout's take */
+.take { display: flex; flex-direction: column; gap: 10px; max-width: 62ch; }
+.take p { font-size: 17px; line-height: 1.5; margin: 0; }
+.take p.aside { font-size: 15px; color: var(--muted); }
+.take p.aside b { color: var(--ink); font: 800 15px var(--display); text-transform: uppercase; letter-spacing: .08em; }
+details.scout { border-top: 2px solid var(--hair); }
+details.scout + details.scout { border-top-width: 1px; }
+details.scout > summary { cursor: pointer; padding: 12px 0; font: 800 17px var(--display); text-transform: uppercase; letter-spacing: .05em; display: flex; align-items: baseline; gap: 10px; list-style: none; }
+details.scout > summary::-webkit-details-marker { display: none; }
+details.scout > summary::after { content: "+"; margin-left: auto; font: 600 20px var(--mono); line-height: 1; }
+details.scout[open] > summary::after { content: "−"; }
+details.scout > summary small { font: 500 14px var(--mono); text-transform: none; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
+details.scout > div { padding: 0 0 8px; display: flex; flex-direction: column; gap: 16px; }
 .gl h4 { font: 800 16px var(--display); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 6px; }
 .gl h4 .add { color: var(--good); } .gl h4 .drop { color: var(--bad); }
-.gl .tw, .mix .tw { overflow-x: auto; border: 2px solid var(--line); }
-.mix .tw { display: inline-block; max-width: 100%; }
+.gl .tw { overflow-x: auto; border: 1px solid var(--hair); }
 .gl table { font-size: 13px; }
 .gl th, .gl td { padding: 5px 6px; min-width: 0; }
 .gl thead th { font-size: 12px; min-width: 0; }
@@ -118,15 +129,10 @@ b { font-weight: 700; }
 .gl td:first-child { font-family: var(--mono); font-size: 13px; position: static; }
 .gl td.fp { font-weight: 700; }
 .gl .sum { font-size: 14px; color: var(--muted); margin-top: 6px; }
-details.scout { border: 2px solid var(--line); background: var(--panel); }
-details.scout > summary { cursor: pointer; padding: 10px 14px; font: 800 18px var(--display); text-transform: uppercase; letter-spacing: .04em; }
-details.scout > div { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 14px; }
-.ev h4 { font: 800 16px var(--display); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 4px; border-top: 2px solid var(--hair); padding-top: 10px; }
-.ev p { font-size: 16px; line-height: 1.45; margin: 4px 0; max-width: 75ch; }
-.ev p b { font-weight: 700; }
-.mix table { font-size: 14px; max-width: 520px; }
-.mix td, .mix th { padding: 5px 8px; }
-.mix td:first-child { position: static; }
+.ev { padding-bottom: 8px; }
+.ev h4 { font: 800 15px var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 14px 0 4px; }
+.ev h4:first-child { margin-top: 0; }
+.ev p { font-size: 15px; line-height: 1.5; margin: 4px 0; max-width: 70ch; }
 .src { font-size: 13px; color: var(--muted); }
 
 /* Alerts and notes */
@@ -234,9 +240,11 @@ details.hu > p { padding: 0 16px 14px; color: var(--muted); font-size: 16px; }
   .score { padding: 12px 14px 14px; gap: 10px; }
   .score .verdict { font-size: 16px; padding-top: 10px; }
   .score .tname { font-size: 15px; }
-  .move .what { font-size: 30px; }
-  .move.small .what { font-size: 24px; }
-  .cmp .big { font-size: 28px; }
+  .move { padding: 16px 14px; gap: 14px; }
+  .move .what { font-size: 28px; }
+  .move.small .what { font-size: 22px; }
+  .gain b { font-size: 46px; }
+  .take p { font-size: 16px; }
   .tabs button { font-size: 16px; padding: 8px; }
 }
 @media (prefers-reduced-motion: no-preference) { .seg button, .tabs button { transition: background .12s, color .12s; } }
@@ -428,12 +436,17 @@ function bestMoves(h = "ros", minGain = MIN_GAIN) {
 
 
 // ---------- Scout report for each move (data from dashboard/scout.py) ----------
+// Text helpers between the scout-text markers are pure (no DOM); tests/test_scout_text.py runs them in node.
+// <scout-text>
 const SC = n => (DATA.scout && DATA.scout.players && DATA.scout.players[n]) || null;
 const pct1 = v => v === null || v === undefined ? "–" : (v * 100).toFixed(1) + "%";
 const svp = v => v === null || v === undefined ? "–" : v.toFixed(3).replace(/^0/, "");
 const shortDate = iso => { const d = new Date(iso + "T12:00:00"); return `${d.toLocaleString("en-US", { month: "short" })} ${d.getDate()}`; };
-const MIX = [["G", "Goals"], ["A", "Assists"], ["PPP", "Power-play pts"], ["SHP", "Shorthanded pts"], ["SOG", "Shots"], ["HIT", "Hits"], ["BLK", "Blocks"]];
+const MIX = [["G", "goals"], ["A", "assists"], ["PPP", "power-play pts"], ["SHP", "shorthanded pts"], ["SOG", "shots"], ["HIT", "hits"], ["BLK", "blocks"]];
 const lineWord = l => !l ? null : l[0] === "F" ? `line ${l.slice(1)}` : `pair ${l.slice(1)}`;
+const ordinal = n => n + (n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th");
+const andList = xs => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1];
+const goalsOn = s => `${s.g} goal${s.g === 1 ? "" : "s"} on ${fmt(s.xg, 1)} xG`;
 
 function luckWord(s) {
   if (!s || s.g_minus_xg === undefined || s.g_minus_xg === null) return null;
@@ -447,69 +460,176 @@ function onTopRole(p, r) {
   const top = p.kind === "D" ? ["D1", "D2"] : ["F1", "F2"];
   return ro.pp === "PP1" || top.includes(ro.line);
 }
+// "line 1 and PP1", "pair 2, no power play", or null when lines are unknown.
+function roleWords(r) {
+  const ro = r && r.role;
+  if (!ro || !ro.found) return null;
+  if (!ro.line) return "out of the lineup";
+  return lineWord(ro.line) + (ro.pp ? ` and ${ro.pp}` : ", no power play");
+}
 
-// One sentence on role: minutes, line, PP unit.
+// One sentence on a player's minutes and role, led by the number.
+function minutesLine(n, r) {
+  const f = r.form;
+  if (f.toi_l5 === null || f.toi_l5 === undefined) return null;
+  const x = f.toi_l5 - f.toi_season, role = roleWords(r);
+  let s = x >= 1.5 ? `${n} is up to ${fmt(f.toi_l5, 1)} min, ${sgn(x, 1)} on his season`
+    : x <= -1.5 ? `${n} has dropped to ${fmt(f.toi_l5, 1)} min, down ${fmt(-x, 1)}`
+    : `${n} plays ${fmt(f.toi_l5, 1)} min a night`;
+  if (role) s += (x >= 1.5 || x <= -1.5 ? ", " : " ") + (role === "out of the lineup" ? "and sits out of the current lineup" : "on " + role);
+  return s + ".";
+}
+
+// Finishing: only says something when goals and chances disagree.
+function luckLine(n, s, side) {
+  const w = luckWord(s);
+  if (!w || w === "even") return null;
+  if (side === "add") return w === "cold" ? `${n} has ${goalsOn(s)}: more goals are coming.` : `${n} has ${goalsOn(s)}: expect fewer.`;
+  return w === "hot" ? `${n} has ${goalsOn(s)}: sell high.` : `${n} has ${goalsOn(s)} and is due, the one case for holding him.`;
+}
+
+// The scout's take: short, active, number-led sentences. Returns {text, catch, watch}.
+function scoutTake(m, ra, rd) {
+  const a = last(m.add.name), d = last(m.drop.name);
+  if (m.kind === "G") {
+    const out = [];
+    if (ra && rd) {
+      out.push(`${a} has started ${ra.form.starts_l10} of ${m.add.team}'s last ${ra.form.team_l10}; ${d} ${rd.form.starts_l10} of ${m.drop.team}'s last ${rd.form.team_l10}.`);
+      out.push(`${a} stops ${svp(ra.shoot.svp)} to ${d}'s ${svp(rd.shoot.svp)}.`);
+      out.push(`Over his last ${Math.min(5, ra.form.starts)} starts ${a} scores ${fmt(ra.form.l5)} pts a start; ${d} ${fmt(rd.form.l5)}.`);
+    } else out.push("Game logs are missing for one of these goalies, so this rests on season totals.");
+    return { text: out, catch: null, watch: "Goalie projections test close to noise. A change in who starts moves this more than any number here." };
+  }
+  if (!ra || !rd) return { text: ["Game logs are missing for one of these players, so this rests on season totals."], catch: null, watch: null };
+  const out = [], con = [];
+  for (const l of [minutesLine(a, ra), minutesLine(d, rd)]) if (l) out.push(l);
+  const la = ra.form.l5, ld = rd.form.l5;
+  if (la !== null && ld !== null) out.push(la >= ld
+    ? `${a} scores ${fmt(la)} pts/gm over his last 5 vs ${d}'s ${fmt(ld)}.`
+    : `${d} has the hotter last 5, ${fmt(ld)} pts/gm to ${a}'s ${fmt(la)}.`);
+  for (const l of [luckLine(a, ra.shoot, "add"), luckLine(d, rd.shoot, "drop")]) if (l) out.push(l);
+  if (ra.mix && rd.mix) {
+    const g = ["HIT", "BLK", "SOG"].map(k => [k, ra.mix[k].pg - rd.mix[k].pg]).filter(x => x[1] >= 0.15);
+    if (g.length) out.push(`${cap(andList(g.map(x => ({ HIT: "hits", BLK: "blocks", SOG: "shots" })[x[0]])))} add ${sgn(g.reduce((t, x) => t + x[1], 0), 2)} pts/gm for ${a}, points that don't need a hot stick.`);
+  }
+  // The case against, in one line.
+  const ppA = ra.role && ra.role.found ? ra.role.pp : undefined, ppD = rd.role && rd.role.found ? rd.role.pp : undefined;
+  const dt = (ra.form.toi_l5 ?? 0) - (rd.form.toi_l5 ?? 0);
+  if (ppD === "PP1" && ppA !== "PP1" && ppA !== undefined) con.push(`${d} runs PP1 and ${a} doesn't`);
+  if (dt <= -2) con.push(`${d} plays ${fmt(-dt, 1)} more min a night`);
+  const gap = (m.add.espn_ppg ?? 0) - (m.drop.espn_ppg ?? 0);
+  if (gap <= -0.15) con.push(`${d} outscores ${a} on the season, ${fmt(m.drop.espn_ppg)} to ${fmt(m.add.espn_ppg)}`);
+  return { text: out, catch: con.length ? andList(con.slice(0, 2)) + "." : null, watch: null };
+}
+
+// Confidence label plus the one thing that would flip the call.
+function confidence(m, ra, rd) {
+  let score = m.gain >= 40 ? 2 : m.gain >= 20 ? 1 : 0;
+  const change = [];
+  const a = last(m.add.name), d = last(m.drop.name);
+  score += (m.add.espn_ppg ?? 0) - (m.drop.espn_ppg ?? 0) >= 0 ? 1 : -1;
+  if (m.kind === "G") return { label: score >= 3 ? "lean" : "marginal", change: [] };
+  const topA = onTopRole(m.add, ra), topD = onTopRole(m.drop, rd);
+  if (topA) score += 1;
+  if (ra && luckWord(ra.shoot) === "hot") { score -= 1; change.push(`${a} runs ${fmt(ra.shoot.g_minus_xg, 1)} goals over xG. If that dries up he falls toward the model's ${fmt(m.add.rate)} pts/gm.`); }
+  if (rd && luckWord(rd.shoot) === "cold") score -= 1;
+  if (rd && luckWord(rd.shoot) === "hot") score += 1;
+  if (ra && luckWord(ra.shoot) === "cold") score += 1;
+  if ((m.add.espn_gp ?? 0) < 15) score -= 1;
+  if (ra && ra.role && ra.role.found && ra.role.pp === "PP1") change.push(`${a} losing PP1 weakens this.`);
+  else if (topA === false) change.push(`A bump to PP1 or the top six for ${a} makes this stronger.`);
+  if (topD === false && rd && rd.role && rd.role.found) change.push(`If ${d} climbs back to a top line or PP1, wait.`);
+  if (m.drop.injury && m.drop.injury !== "Active") change.push(`${d} is listed ${m.drop.injury}; re-check if he returns early.`);
+  const label = score >= 4 ? "strong" : score >= 2 ? "lean" : "marginal";
+  return { label, change };
+}
+
+// ----- Full report sections -----
 function roleText(p, r) {
   if (!r || r.kind !== "skater") return null;
-  const f = r.form, ro = r.role, s = r.shoot || {};
-  const parts = [];
-  if (f.toi_l5 !== null) parts.push(`${fmt(f.toi_l5, 1)} min a game over his last 5 (${fmt(f.toi_season, 1)} this season${f.toi_last !== null ? `, ${fmt(f.toi_last, 1)} last season` : ""})`);
+  const f = r.form, ro = r.role, s = r.shoot || {}, out = [];
+  if (f.toi_l5 !== null) out.push(`${fmt(f.toi_l5, 1)} min over his last 5 (${fmt(f.toi_season, 1)} season${f.toi_last !== null ? `, ${fmt(f.toi_last, 1)} last year` : ""}).`);
   if (ro && ro.found) {
-    const mates = (ro.mates || []).map(last).join(" and ");
-    parts.push(ro.line ? `on ${lineWord(ro.line)}${mates ? " with " + mates : ""}` : "not in the current lineup");
-    parts.push(ro.pp ? `on ${ro.pp}` : "not on either power-play unit");
-  } else if (ro && !ro.found) parts.push("not listed on Daily Faceoff's current lines (check he is dressing)");
-  else parts.push("lines unavailable this build");
-  if (s.pp_toi !== undefined && s.pp_toi !== null) parts.push(`${fmt(s.pp_toi, 2)} min of 5-on-4 time a game${s.pp_rank ? ` (${ordinal(s.pp_rank)} most on ${s.pp_team})` : ""}`);
-  return `${p.name}: ` + parts.join(", ") + ".";
+    const mates = (ro.mates || []).map(last);
+    out.push(ro.line ? `${cap(lineWord(ro.line))}${mates.length ? " with " + andList(mates) : ""}, ${ro.pp || "no power play"}.` : "Not in the current lineup.");
+  } else if (ro && !ro.found) out.push("Missing from Daily Faceoff's lines: confirm he dresses.");
+  else out.push("Lines unavailable this build.");
+  if (s.pp_toi !== undefined && s.pp_toi !== null) out.push(`${fmt(s.pp_toi, 2)} min of 5-on-4 a game${s.pp_rank ? `, ${ordinal(s.pp_rank)} on ${s.pp_team}` : ""}.`);
+  return `${p.name}: ` + out.join(" ");
 }
-const ordinal = n => n + (n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th");
 
 function formText(p, r) {
   if (!r) return null;
-  const f = r.form;
-  if (r.kind === "goalie") {
-    const s = r.shoot;
-    return `${p.name}: ${fmt(f.l5)} pts a start over his last ${Math.min(5, f.starts)} starts, ${fmt(f.season)} on the season (${f.starts} starts, ${f.wins} wins). ` +
-      `Save % ${svp(s.svp)} on ${s.sa} shots${s.svp_base ? ` vs ${svp(s.svp_base)} over his previous three seasons` : " (no prior-season baseline)"}. ` +
-      `He started ${f.starts_l10} of his team's last ${f.team_l10} games.`;
-  }
-  const s = r.shoot, lw = luckWord(s);
-  let t = `${p.name}: ${fmt(f.l5)} pts/gm over his last 5, ${fmt(f.l10)} over his last 10, ${fmt(f.season)} on the season. `;
-  t += `Shooting ${pct1(s.pct)} (${s.g} goals on ${s.sog} shots)`;
-  t += s.base !== null ? ` vs ${pct1(s.base)} over his previous three seasons. ` : " (too few shots in earlier seasons for a baseline). ";
+  const f = r.form, s = r.shoot;
+  if (r.kind === "goalie")
+    return `${p.name}: ${fmt(f.l5)} pts/start over his last ${Math.min(5, f.starts)}, ${fmt(f.season)} season (${f.starts} starts, ${f.wins} wins). ` +
+      `Stops ${svp(s.svp)} on ${s.sa} shots${s.svp_base ? ` vs ${svp(s.svp_base)} his prior three seasons` : " (no prior-season baseline)"}. ` +
+      `Started ${f.starts_l10} of the team's last ${f.team_l10}.`;
+  let t = `${p.name}: ${fmt(f.l5)} pts/gm last 5, ${fmt(f.l10)} last 10, ${fmt(f.season)} season. `;
+  t += `Shoots ${pct1(s.pct)} (${s.g} on ${s.sog})${s.base !== null ? ` vs ${pct1(s.base)} his prior three seasons` : ""}. `;
   if (s.xpct !== undefined && s.xpct !== null) {
-    t += `His shot quality says ${pct1(s.xpct)}${s.xpct_base ? ` (was ${pct1(s.xpct_base)})` : ""}: ${s.g} goal${s.g === 1 ? "" : "s"} vs ${fmt(s.xg, 1)} expected. `;
-    t += lw === "hot" ? "He is finishing well above his chances, so expect fewer goals from here." :
-      lw === "cold" ? "He is finishing well below his chances, so more goals should come if the shots keep coming." :
-      "Goals are in line with his chances, so this scoring rate looks real.";
-  } else t += "No expected-goals data for him this build.";
+    const w = luckWord(s);
+    t += `Shot quality says ${pct1(s.xpct)}: ${goalsOn(s)}. ` +
+      (w === "hot" ? "He is finishing above his chances; expect fewer goals." : w === "cold" ? "He is finishing below his chances; more goals are coming." : "Goals match his chances: the rate is real.");
+  } else t += "No xG data this build.";
   return t;
+}
+
+function mixLine(m, ra, rd) {
+  if (!ra || !rd || !ra.mix || !rd.mix) return null;
+  const a = last(m.add.name), d = last(m.drop.name), wa = [], wd = [];
+  for (const [k, label] of MIX) {
+    const g = ra.mix[k].pg - rd.mix[k].pg;
+    if (g >= 0.05) wa.push([label, g]); else if (g <= -0.05) wd.push([label, -g]);
+  }
+  const say = (n, xs) => `${n} wins ${andList(xs.sort((x, y) => y[1] - x[1]).map(([l, v]) => `${l} (+${v.toFixed(2)})`))}`;
+  const parts = [wa.length ? say(a, wa) : null, wd.length ? say(d, wd) : null].filter(Boolean);
+  return parts.length ? parts.join("; ") + ". Pts/gm under league scoring." : "They score the same way.";
 }
 
 function schedText(p, r) {
   if (!r) return null;
   const sc = r.sched, list = g => g.map(x => `${x.opp} ${shortDate(x.date)}`).join(", ");
-  const wk = sc.week.length ? `${sc.week.length} left this week (${list(sc.week)})` : "no games left this week";
-  return `${p.name}: ${wk}; ${sc.next.length} next week${sc.next.length ? ` (${list(sc.next)})` : ""}; ${sc.ros ?? "–"} rest of season.`;
+  return `${p.name}: ${sc.week.length ? `${sc.week.length} left this week (${list(sc.week)})` : "no games left this week"}; ` +
+    `${sc.next.length} next week${sc.next.length ? ` (${list(sc.next)})` : ""}; ${sc.ros ?? "–"} rest of season.`;
 }
 
 function riskText(p, r) {
-  if (!r) return `${p.name}: no game data in this build.`;
+  if (!r) return `${p.name}: no game data this build.`;
   const k = r.risk, out = [];
   if (r.kind === "goalie") {
-    out.push(`${k.gp} starts of ${k.team_gp} team games`);
+    out.push(`${k.gp} starts in ${k.team_gp} team games`);
     if (k.start_share !== null && k.start_share !== undefined) out.push(`model gives him ${Math.round(k.start_share * 100)}% of starts`);
   } else {
-    out.push(`${k.gp} of ${k.team_gp ?? "?"} team games played${k.missed ? ` (missed ${k.missed})` : ""}`);
-    if (k.gp < 15) out.push("small sample, treat his rate with care");
+    out.push(`${k.gp} of ${k.team_gp ?? "?"} team games${k.missed ? `, missed ${k.missed}` : ""}`);
+    if (k.gp < 15) out.push(`small sample`);
   }
-  out.push(k.injury && k.injury !== "Active" ? `ESPN lists him ${k.injury}` : "healthy per ESPN");
-  return `${p.name}: ${out.join("; ")}.`;
+  out.push(k.injury && k.injury !== "Active" ? `ESPN lists him ${k.injury}` : "healthy");
+  return `${p.name}: ${out.join(", ")}.`;
+}
+// </scout-text>
+
+// Next two free agents the model ranks for the same drop, and why the pick beats them.
+function alternatives(m, taken) {
+  const h = "ros";
+  const pool = DATA.free_agents.filter(p => p.kind === m.kind && p.model && !OUT.test(p.injury || "") && val(p, h) !== null && p.name !== m.add.name && !taken.has(p.name))
+    .sort((a, b) => val(b, h) - val(a, h)).slice(0, 2);
+  return pool.map(p => {
+    const gain = val(p, h) - val(m.drop, h), r = SC(p.name), reasons = [];
+    const prob = pairProblem(p, m.drop);
+    if (prob) reasons.push(prob);
+    reasons.push(gain < m.gain - 3 ? `${sgn(gain, 0)} rest of season vs ${sgn(m.gain, 0)}` : `about the same gain (${sgn(gain, 0)} vs ${sgn(m.gain, 0)})`);
+    if (p.espn_ppg !== null && m.add.espn_ppg !== null) reasons.push(`${fmt(p.espn_ppg)} ${unitOf(p)} in ${p.espn_gp ?? 0} ${gpWord(p)} vs ${fmt(m.add.espn_ppg)}`);
+    if (r && r.kind === "skater") {
+      if (luckWord(r.shoot) === "hot") reasons.push(`${goalsOn(r.shoot)}, due to cool`);
+      if (onTopRole(p, r) === false) reasons.push("no PP1 or top-line role");
+    }
+    return `${p.name} (${p.team} ${p.pos}): ${reasons.join("; ")}.`;
+  });
 }
 
 function gameTable(p, r, tag) {
-  const box = el("div", { class: "gl" }, el("h4", {}, el("span", { class: tag, text: tag === "add" ? "Add " : "Drop " }), p.name, ` · last ${r ? r.games.length : 0} ${p.kind === "G" ? "starts" : "games"}`));
+  const box = el("div", { class: "gl" }, el("h4", {}, el("span", { class: tag, text: tag === "add" ? "Add " : "Drop " }), p.name));
   if (!r || !r.games.length) { box.append(el("p", { class: "note", text: "No games this season in the NHL data." })); return box; }
   const goalie = r.kind === "goalie";
   const cols = goalie ? ["Date", "Opp", "Dec", "SA", "SV", "GA", "SV%", "Pts"] : ["Date", "Opp", "G", "A", "PPP", "SOG", "HIT", "BLK", "TOI", "Pts"];
@@ -522,155 +642,63 @@ function gameTable(p, r, tag) {
   box.append(el("div", { class: "tw" }, el("table", {}, el("thead", {}, el("tr", {}, ...cols.map(c => el("th", { text: c })))), tb)));
   const f = r.form;
   box.append(el("p", { class: "sum", text: goalie
-    ? `${fmt(f.l5)} pts/start in these starts · ${fmt(f.season)} season · ${f.starts_l10} of last ${f.team_l10} team games started`
-    : `${fmt(f.l5)} pts/gm in these games · ${fmt(f.l10)} last 10 · ${fmt(f.season)} season` }));
+    ? `${fmt(f.l5)} pts/start · ${fmt(f.season)} season · started ${f.starts_l10} of last ${f.team_l10}`
+    : `${fmt(f.l5)} pts/gm · ${fmt(f.l10)} last 10 · ${fmt(f.season)} season` }));
   return box;
 }
 
-function mixTable(m, ra, rd) {
-  if (!ra || !rd || !ra.mix || !rd.mix) return null;
-  const tb = el("tbody");
-  let ta = 0, td = 0; const gaps = [];
-  for (const [k, label] of MIX) {
-    const a = ra.mix[k], d = rd.mix[k];
-    ta += a.pg; td += d.pg; gaps.push([label, a.pg - d.pg]);
-    tb.append(el("tr", {}, el("td", { text: label }), el("td", { text: `${fmt(a.pg)} (${a.n})` }), el("td", { text: `${fmt(d.pg)} (${d.n})` }), el("td", { text: sgn(a.pg - d.pg, 2) })));
-  }
-  tb.append(el("tr", {}, el("td", {}, el("b", { text: "Total" })), el("td", { text: fmt(ta) }), el("td", { text: fmt(td) }), el("td", { text: sgn(ta - td, 2) })));
-  gaps.sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]));
-  const big = gaps.filter(g => Math.abs(g[1]) >= 0.05).slice(0, 2);
-  const words = big.map(([l, v]) => `${l.toLowerCase()} (${sgn(v, 2)} a game ${v > 0 ? "for " + last(m.add.name) : "for " + last(m.drop.name)})`);
-  return el("div", { class: "mix" },
-    el("p", { text: big.length ? `The difference comes mostly from ${words.join(" and ")}.` : "They score in a very similar way." }),
-    el("div", { class: "tw" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", { text: "Pts/gm from" }), el("th", { text: last(m.add.name) }), el("th", { text: last(m.drop.name) }), el("th", { text: "Gap" }))), tb)),
-    el("p", { class: "src", text: "Season totals in brackets. League scoring: G 2, A 1, PPP 0.5, SHP 0.5, SOG 0.1, HIT 0.1, BLK 0.5." }));
-}
-
-// Next two free agents the model ranks for the same drop, and why the pick beats them.
-function alternatives(m, taken) {
-  const h = "ros";
-  const pool = DATA.free_agents.filter(p => p.kind === m.kind && p.model && !OUT.test(p.injury || "") && val(p, h) !== null && p.name !== m.add.name && !taken.has(p.name))
-    .sort((a, b) => val(b, h) - val(a, h)).slice(0, 2);
-  return pool.map(p => {
-    const gain = val(p, h) - val(m.drop, h), r = SC(p.name), reasons = [];
-    const prob = pairProblem(p, m.drop);
-    if (prob) reasons.push(prob);
-    if (gain < m.gain - 3) reasons.push(`projects ${Math.round(m.gain - gain)} fewer points rest of season (${sgn(gain, 0)} vs ${sgn(m.gain, 0)})`);
-    else reasons.push(`projects about the same (${sgn(gain, 0)} vs ${sgn(m.gain, 0)})`);
-    if (p.espn_ppg !== null && m.add.espn_ppg !== null) reasons.push(`scoring ${fmt(p.espn_ppg)} ${unitOf(p)} this season vs ${fmt(m.add.espn_ppg)}`);
-    if (r && r.kind === "skater") {
-      const lw = luckWord(r.shoot);
-      if (lw === "hot") reasons.push(`${fmt(r.shoot.g_minus_xg, 1)} goals above expected, so some of that will fade`);
-      const top = onTopRole(p, r);
-      if (top === false) reasons.push("not on PP1 or a top line right now");
-    }
-    return `${p.name} (${p.team} ${p.pos}): ${reasons.join("; ")}.`;
-  });
-}
-
-// Plain confidence label plus what would change it.
-function confidence(m, ra, rd) {
-  let score = m.gain >= 40 ? 2 : m.gain >= 20 ? 1 : 0;
-  const why = [], change = [];
-  const ppgGap = (m.add.espn_ppg ?? 0) - (m.drop.espn_ppg ?? 0);
-  score += ppgGap >= 0 ? 1 : -1;
-  if (m.kind === "G") {
-    change.push("Goalie projections tested close to noise. A confirmed change in who starts for either team would move this more than any number here.");
-    const label = score >= 3 ? "lean" : "marginal";
-    return { label, change };
-  }
-  const topA = onTopRole(m.add, ra), topD = onTopRole(m.drop, rd);
-  if (topA) score += 1;
-  if (ra && luckWord(ra.shoot) === "hot") { score -= 1; change.push(`${last(m.add.name)} has ${fmt(ra.shoot.g_minus_xg, 1)} more goals than his chances say. If his goals dry up, his rate falls toward the model's ${fmt(m.add.rate)}.`); }
-  if (rd && luckWord(rd.shoot) === "cold") { score -= 1; change.push(`${last(m.drop.name)} has ${fmt(-rd.shoot.g_minus_xg, 1)} fewer goals than his chances say, so he is due for some. That is the case for keeping him.`); }
-  if (rd && luckWord(rd.shoot) === "hot") { score += 1; change.push(`${last(m.drop.name)}'s season leans on ${fmt(rd.shoot.g_minus_xg, 1)} goals above his chances. If he keeps finishing like that, holding him is fine.`); }
-  if (ra && luckWord(ra.shoot) === "cold") score += 1;
-  if ((m.add.espn_gp ?? 0) < 15) score -= 1;
-  if (ra && ra.role && ra.role.found && ra.role.pp === "PP1") change.push(`If ${last(m.add.name)} loses his PP1 spot, this gets weaker.`);
-  else if (topA === false) change.push(`If ${last(m.add.name)} moves up to PP1 or a top line, this gets stronger.`);
-  if (topD === false && rd && rd.role && rd.role.found) change.push(`If ${last(m.drop.name)} gets back onto a top line or PP1, wait.`);
-  if (m.drop.injury && m.drop.injury !== "Active") change.push(`${last(m.drop.name)} is listed ${m.drop.injury}. If he is back sooner than expected, re-check.`);
-  if (!change.length) change.push("A line or power-play change for either player is the main thing to watch.");
-  const label = score >= 4 ? "strong" : score >= 2 ? "lean" : "marginal";
-  return { label, change };
-}
-
-// One-line verdict: the reasons for, and the main one against, each with its number.
-function verdict(m, ra, rd) {
-  const a = last(m.add.name), d = last(m.drop.name), pro = [], con = [];
-  const dt = (ra.form.toi_l5 ?? 0) - (rd.form.toi_l5 ?? 0);
-  if (dt >= 2) pro.push(`${fmt(dt, 1)} more minutes a night`);
-  else if (dt <= -2) con.push(`${d} plays ${fmt(-dt, 1)} more minutes a night`);
-  const ppA = ra.role && ra.role.found ? ra.role.pp : undefined, ppD = rd.role && rd.role.found ? rd.role.pp : undefined;
-  if (ppA === "PP1" && ppD !== "PP1" && ppD !== undefined) pro.push(`PP1 vs ${ppD || "no power play"}`);
-  if (ppD === "PP1" && ppA !== "PP1" && ppA !== undefined) con.push(`${d} is on PP1, ${a} is not`);
-  const gap = (m.add.espn_ppg ?? 0) - (m.drop.espn_ppg ?? 0);
-  if (gap >= 0.15) pro.push(`${sgn(gap, 2)} pts/gm this season`);
-  else if (gap <= -0.15) con.push(`${d} is scoring more this season (${fmt(m.drop.espn_ppg)} vs ${fmt(m.add.espn_ppg)})`);
-  if (luckWord(ra.shoot) === "cold") pro.push(`${a}'s goals trail his chances (${ra.shoot.g} on ${fmt(ra.shoot.xg, 1)} expected), so there is upside`);
-  if (luckWord(rd.shoot) === "hot") pro.push(`${d}'s season leans on finishing (${rd.shoot.g} goals on ${fmt(rd.shoot.xg, 1)} expected), a sell-high`);
-  if (luckWord(ra.shoot) === "hot") con.push(`${a} is finishing above his chances (${ra.shoot.g} on ${fmt(ra.shoot.xg, 1)} expected)`);
-  if (luckWord(rd.shoot) === "cold") con.push(`${d}'s goals trail his chances (${rd.shoot.g} on ${fmt(rd.shoot.xg, 1)} expected)`);
-  if (ra.mix && rd.mix) {
-    const g = ["HIT", "BLK", "SOG"].map(k => [k, ra.mix[k].pg - rd.mix[k].pg]).filter(x => x[1] >= 0.15);
-    if (g.length) pro.push(`more from ${g.map(x => ({ HIT: "hits", BLK: "blocks", SOG: "shots" })[x[0]]).join(" and ")} (${sgn(g.reduce((t, x) => t + x[1], 0), 2)} pts/gm), which hold up even in a cold spell`);
-  }
-  let t = `Verdict: ${a} over ${d}` + (pro.length ? `. For: ${pro.slice(0, 3).join("; ")}.` : ", mostly on the model's projection.");
-  if (con.length) t += ` Against: ${con.slice(0, 2).join("; ")}.`;
-  return t;
-}
-
-// Bottom line in two or three sentences, from the strongest pieces of evidence.
-function scoutTake(m, ra, rd) {
-  const a = last(m.add.name), d = last(m.drop.name), out = [];
-  if (m.kind === "G") {
-    out.push(`${a} has started ${ra ? ra.form.starts_l10 : "?"} of his team's last ${ra ? ra.form.team_l10 : "?"} games; ${d} has started ${rd ? rd.form.starts_l10 : "?"} of ${rd ? rd.form.team_l10 : "?"}.`);
-    if (ra && rd) out.push(`Save %: ${a} ${svp(ra.shoot.svp)}, ${d} ${svp(rd.shoot.svp)}. Points a start: ${fmt(m.add.espn_ppg)} vs ${fmt(m.drop.espn_ppg)}.`);
-    return out;
-  }
-  if (ra && rd) out.push(verdict(m, ra, rd));
+// Tale of the tape: the handful of numbers the call rests on, side by side.
+function tape(m, ra, rd) {
+  const g = m.kind === "G";
+  const rows = [[g ? "Pts/start, season" : "Pts/gm, season", fmt(m.add.espn_ppg), fmt(m.drop.espn_ppg), true],
+    [g ? "Starts" : "Games", String(m.add.espn_gp ?? 0), String(m.drop.espn_gp ?? 0)]];
   if (ra && rd) {
-    const ta = ra.form.toi_l5, td = rd.form.toi_l5;
-    const roleA = ra.role && ra.role.found ? [lineWord(ra.role.line), ra.role.pp].filter(Boolean).join(", ") : null;
-    const roleD = rd.role && rd.role.found ? [lineWord(rd.role.line), rd.role.pp].filter(Boolean).join(", ") : null;
-    const trend = r => { const x = r.form.toi_l5 - r.form.toi_season; return Math.abs(x) >= 1.5 ? `, ${x > 0 ? "up" : "down"} ${fmt(Math.abs(x), 1)} from his season average` : ""; };
-    out.push(`Role: ${a} is playing ${fmt(ta, 1)} min a night over his last 5${trend(ra)}${roleA ? ` (${roleA})` : ""}; ${d} ${fmt(td, 1)}${trend(rd)}${roleD ? ` (${roleD})` : ""}.`);
-    out.push(`Production: ${a} ${fmt(m.add.espn_ppg)} pts/gm this season and ${fmt(ra.form.l5)} over his last 5; ${d} ${fmt(m.drop.espn_ppg)} and ${fmt(rd.form.l5)}.`);
-    const la = luckWord(ra.shoot), ld = luckWord(rd.shoot);
-    const lt = s => `${s.g} goal${s.g === 1 ? "" : "s"} on ${fmt(s.xg, 1)} expected`;
-    if (ra.shoot.xg !== undefined && rd.shoot.xg !== undefined)
-      out.push(`Luck check: ${a} ${lt(ra.shoot)} (${la === "hot" ? "running hot" : la === "cold" ? "due for more" : "about right"}); ${d} ${lt(rd.shoot)} (${ld === "hot" ? "running hot" : ld === "cold" ? "due for more" : "about right"}).`);
-  } else out.push("Game data is missing for one of these players this build, so this rests on season totals only.");
-  return out;
+    rows.push([g ? "Last 5 starts" : "Last 5", fmt(ra.form.l5), fmt(rd.form.l5)]);
+    if (g) rows.push(["Started, last 10", `${ra.form.starts_l10}/${ra.form.team_l10}`, `${rd.form.starts_l10}/${rd.form.team_l10}`], ["Save %", svp(ra.shoot.svp), svp(rd.shoot.svp)]);
+    else {
+      rows.push(["Min, last 5", fmt(ra.form.toi_l5, 1), fmt(rd.form.toi_l5, 1)]);
+      const ro = r => r.role && r.role.found ? [r.role.line ? r.role.line.replace("F", "L").replace("D", "P") : "out", r.role.pp].filter(Boolean).join(" · ") : "–";
+      rows.push(["Role", ro(ra), ro(rd)]);
+    }
+  }
+  const tb = el("tbody");
+  for (const [k, x, y, big] of rows) tb.append(el("tr", big ? { class: "big" } : {}, el("th", { scope: "row", text: k }), el("td", { text: x }), el("td", { text: y })));
+  const hurtTag = p => hurt(p) ? ` · ${p.injury}` : "";
+  return el("table", { class: "tape" },
+    el("thead", {}, el("tr", {}, el("th", {}),
+      el("th", { scope: "col" }, el("span", { class: "add", text: last(m.add.name) }), el("small", { text: `${m.add.team} ${m.add.pos}${hurtTag(m.add)}` })),
+      el("th", { scope: "col" }, el("span", { class: "drop", text: last(m.drop.name) }), el("small", { text: `${m.drop.team} ${m.drop.pos}${hurtTag(m.drop)}` })))), tb);
 }
 
-function scoutBlock(m, i, taken) {
+function scoutBlock(m, taken) {
   const ra = SC(m.add.name), rd = SC(m.drop.name);
   const frag = document.createDocumentFragment();
-  if (!DATA.scout) { frag.append(el("p", { class: "note", text: "Scouting details were not built this time." })); return frag; }
-  const c = confidence(m, ra, rd);
-  const take = el("div", { class: "take" });
-  const lines = scoutTake(m, ra, rd);
-  take.append(el("p", {}, el("span", { class: "conf " + c.label, text: c.label }), lines[0]));
-  for (const l of lines.slice(1)) take.append(el("p", { text: l }));
-  take.append(el("p", { class: "change", text: "What would change it: " + c.change.join(" ") }));
+  if (!DATA.scout) { frag.append(el("p", { class: "note", text: "Scouting details were not built this time." })); return { frag, label: null }; }
+  const c = confidence(m, ra, rd), t = scoutTake(m, ra, rd);
+  const take = el("div", { class: "take" }, el("p", { text: t.text.join(" ") }));
+  if (t.catch) take.append(el("p", { class: "aside" }, el("b", { text: "The catch: " }), t.catch));
+  const watch = t.watch || c.change[0];
+  if (watch) take.append(el("p", { class: "aside" }, el("b", { text: "Watch: " }), watch));
   frag.append(take);
-  frag.append(el("div", { class: "gl-pair" }, gameTable(m.add, ra, "add"), gameTable(m.drop, rd, "drop")));
+
+  const l5 = r => r ? fmt(r.form.l5) : "–";
+  frag.append(el("details", { class: "scout" },
+    el("summary", {}, "Last 5", el("small", { text: `${last(m.add.name)} ${l5(ra)} · ${last(m.drop.name)} ${l5(rd)}` })),
+    el("div", {}, gameTable(m.add, ra, "add"), gameTable(m.drop, rd, "drop"))));
 
   const ev = el("div", { class: "ev" });
   const sec = (title, ...kids) => { const k = kids.filter(Boolean); if (k.length) ev.append(el("h4", { text: title }), ...k.map(x => typeof x === "string" ? el("p", { text: x }) : x)); };
   if (m.kind !== "G") sec("Role", roleText(m.add, ra), roleText(m.drop, rd),
-    ra && ra.role && ra.role.found ? el("p", { class: "src", text: `Lines: Daily Faceoff (${ra.role.source || "team reporter"}, updated ${shortDate(ra.role.updated.slice(0, 10))}). PP minutes: MoneyPuck.` }) : null);
-  sec("Form and luck", formText(m.add, ra), formText(m.drop, rd));
-  if (m.kind !== "G") sec("Where the points come from", mixTable(m, ra, rd));
+    ra && ra.role && ra.role.found ? el("p", { class: "src", text: `Lines: Daily Faceoff (${ra.role.source || "team reporter"}, ${shortDate(ra.role.updated.slice(0, 10))}). 5-on-4 minutes: MoneyPuck.` }) : null);
+  sec("Form and finishing", formText(m.add, ra), formText(m.drop, rd));
+  if (m.kind !== "G") sec("Scoring mix", mixLine(m, ra, rd), el("p", { class: "src", text: "League scoring: G 2, A 1, PPP 0.5, SHP 0.5, SOG 0.1, HIT 0.1, BLK 0.5." }));
   sec("Schedule", schedText(m.add, ra), schedText(m.drop, rd));
-  sec("Risk", riskText(m.add, ra), riskText(m.drop, rd));
+  sec("Health", riskText(m.add, ra), riskText(m.drop, rd));
   const alts = alternatives(m, taken);
-  sec("Why not the next two", ...(alts.length ? alts : ["No other healthy free agent at this position projects close."]));
-  const dt = el("details", { class: "scout" }, el("summary", { text: "Full scout report" }), el("div", {}, ev));
-  if (i === 0) dt.open = true;
-  frag.append(dt);
-  return frag;
+  sec("Next best free agents", ...(alts.length ? alts : ["No other healthy free agent at this position projects close."]));
+  if (c.change.length > 1) sec("What else would change it", ...c.change.slice(1));
+  frag.append(el("details", { class: "scout" }, el("summary", { text: "Full scout report" }), ev));
+  return { frag, label: c.label };
 }
 
 // ---------- Today's lineup ----------
@@ -795,33 +823,20 @@ function renderScore() {
   b.append(v);
 }
 
-function statCard(p, tag) {
-  return el("div", { class: "card" },
-    el("span", { class: "tag " + tag, text: tag === "add" ? "Add" : "Drop" }),
-    el("span", { class: "pname", text: p.name }),
-    el("span", { class: "pmeta", text: `${p.team} · ${p.pos}${hurt(p) ? " · " + p.injury : ""}` }),
-    el("span", { class: "big", text: fmt(p.espn_ppg) }),
-    el("span", { class: "unit", text: `${unitOf(p)} this season · ${p.espn_gp ?? 0} ${gpWord(p)}` }));
-}
 function renderMoves() {
   const box = document.getElementById("moves"); box.textContent = "";
   const all = bestMoves("ros"), list = all.slice(0, 3);
   const taken = new Set(list.map(x => x.add.name));
   if (!list.length) box.append(el("p", { class: "empty", text: "No free agent is clearly better than anyone on your roster right now. Hold." }));
   list.forEach((m, i) => {
-    const goalie = m.kind === "G";
     const card = el("article", { class: "move" + (i === 0 ? " lead" : " small") });
-    card.append(el("span", { class: "eyebrow", text: i === 0 ? "Best move today" : "Also worth a look" }));
-    card.append(el("div", { class: "what" }, el("span", { class: "add", text: `Add ${m.add.name}` }), el("br"), el("span", { class: "drop", text: `Drop ${m.drop.name}` })));
-    const pct = p => Math.round((p.start_share || 0) * 100);
-    card.append(el("p", { class: "why", text: goalie
-      ? `${last(m.add.name)} is scoring ${fmt(m.add.espn_ppg)} pts a start this season. ${last(m.drop.name)} is scoring ${fmt(m.drop.espn_ppg)}. ` +
-        `${last(m.add.name)} also gets more of his team's starts (${pct(m.add)}% vs ${pct(m.drop)}%). Goalie projections are shaky, so treat this as a lean.`
-      : `${last(m.add.name)} is scoring ${fmt(m.add.espn_ppg)} pts/gm this season. ${last(m.drop.name)} is scoring ${fmt(m.drop.espn_ppg)}. ` +
-        `The model expects ${fmt(m.add.rate)} vs ${fmt(m.drop.rate)} from here.` }));
-    card.append(el("div", { class: "cmp" }, statCard(m.add, "add"), statCard(m.drop, "drop")));
-    card.append(el("p", { class: "gainline" }, "Expected gain", el("b", { text: `${sgn(m.gain, 0)} pts` }), "rest of season"));
-    card.append(scoutBlock(m, i, taken));
+    const sb = scoutBlock(m, taken);
+    card.append(el("div", { class: "mhead" }, el("span", { class: "eyebrow", text: i === 0 ? "Best move" : `Option ${i + 1}` }),
+      sb.label ? el("span", { class: "conf " + sb.label, text: sb.label }) : null));
+    card.append(el("div", { class: "what" }, el("span", { class: "add", text: `Add ${m.add.name}` }), el("span", { class: "drop", text: `Drop ${m.drop.name}` })));
+    card.append(el("p", { class: "gain" }, el("b", { text: `${sgn(m.gain, 0)}` }), el("span", { text: "pts rest of season" })));
+    card.append(tape(m, SC(m.add.name), SC(m.drop.name)));
+    card.append(sb.frag);
     box.append(card);
   });
   if (all.held.length) {
