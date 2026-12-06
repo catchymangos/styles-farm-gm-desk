@@ -11,9 +11,9 @@ TEMPLATE = Path(__file__).resolve().parent.parent / "dashboard" / "template.html
 NODE = shutil.which("node")
 
 LAF = {"kind": "skater", "form": dict(l5=3.56, l10=2.77, season=2.25, toi_l5=20.4, toi_season=19.8, toi_last=18.3),
-       "shoot": dict(g=7, sog=85, pct=0.082, base=0.095, xpct=0.135, xg=11.5, g_minus_xg=-4.5, pp_toi=2.85, pp_rank=4, pp_team="LAK"),
-       "role": dict(found=True, line="F1", mates=["Artemi Panarin", "Adrian Kempe"], pp="PP1"),
-       "mix": {k: dict(pg=v, n=1) for k, v in dict(G=.54, A=.54, PPP=.13, SHP=0, SOG=.33, HIT=.33, BLK=.38).items()}}
+       "shoot": dict(g=7, sog=85, pct=0.082, base=0.095, xpct=0.135, xpct_base=0.114, xg=11.5, g_minus_xg=-4.5, pp_toi=2.85, pp_rank=4, pp_team="LAK"),
+       "role": dict(found=True, line="F1", mates=["Artemi Panarin", "Adrian Kempe"], pp="PP1"), "gp": 26,
+       "mix": {k: dict(pg=v, n={"HIT": 86, "BLK": 20}.get(k, 1)) for k, v in dict(G=.54, A=.54, PPP=.13, SHP=0, SOG=.33, HIT=.33, BLK=.38).items()}}
 SMITH = {"kind": "skater", "form": dict(l5=0.92, l10=1.1, season=1.41, toi_l5=15.2, toi_season=18.8, toi_last=18.2),
          "shoot": dict(g=9, sog=71, pct=0.127, base=0.143, xpct=0.156, xg=11.1, g_minus_xg=-2.1, pp_toi=3.62),
          "role": dict(found=True, line="F1", mates=["Macklin Celebrini"], pp="PP2"),
@@ -53,8 +53,18 @@ def test_catch_and_confidence():
 
 
 @pytest.mark.skipif(not NODE, reason="node not installed")
-def test_full_report_lines():
-    role = run("roleText(m.add, ra)")
-    assert role == ("Alex Laferriere: 20.4 min over his last 5 (19.8 season, 18.3 last year). "
-                    "Line 1 with Panarin and Kempe, PP1. 2.85 min of 5-on-4 a game, 4th on LAK.")
-    assert run("mixLine(m, ra, rd)").startswith("Laferriere wins hits (+0.30), blocks (+0.30), assists (+0.16) and shots (+0.11)")
+def test_full_report_reads_as_a_story():
+    usage = run('usageStory("Laferriere", ra)')
+    assert usage.startswith("Laferriere plays on the top line with Panarin and Kempe and gets 2.9 min of power play a game, 4th most on LAK (PP1).")
+    assert "up from 18.3 last year" in usage
+    assert "cutting his minutes: 15.2 lately, down from 18.8" in run('usageStory("Smith", rd)')
+    form = run('formStory("Laferriere", ra, "add")')
+    assert form.startswith("Laferriere is heating up: 3.56 pts/gm over his last 5, against 2.25 on the season.")
+    assert "only 7 goals on 11.5 xG" in form and "scoring should rise" in form
+    assert "this slump isn't bad luck" in run('formStory("Smith", rd, "drop")')
+    mix = run("mixStory(m, ra, rd)")
+    assert "Shots, hits and blocks give him 1.04 pts/gm on their own, against 0.33 for Smith" in mix
+    assert run("healthStory(m, {risk: {gp: 26, team_gp: 26, missed: 0, injury: 'Active'}}, {risk: {gp: 32, team_gp: 32, missed: 0, injury: 'Active'}})") \
+        == "Both are healthy and neither has missed a game."
+    for text in (usage, form, mix):  # no stat-dump fragments like "Shoots 8.2% (7 on 85)"
+        assert "Shoots" not in text and "last 10" not in text
