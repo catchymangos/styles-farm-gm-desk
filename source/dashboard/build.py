@@ -176,6 +176,77 @@ def player_row(rec: dict, table: pd.DataFrame, mp: pd.DataFrame | None, nxt: pd.
 
 
 PAGES_REPO = "https://github.com/catchymangos/styles-farm-gm-desk"
+# On-demand "Refresh lineup" scheduled task the page's button fires (Claude Code Remote fire_trigger).
+REFRESH_TRIGGER = (HERE / "refresh_trigger.txt").read_text().strip() if (HERE / "refresh_trigger.txt").exists() else None
+
+
+def write_page(data: dict) -> None:
+    """data.json, index.html (artifact) and site/index.html (GitHub Pages) from one data dict."""
+    data["refresh_trigger"] = REFRESH_TRIGGER
+    (HERE / "data.json").write_text(json.dumps(data, indent=1, default=lambda o: None))
+    html = (HERE / "template.html").read_text().replace("/*__DATA__*/null", json.dumps(data, default=lambda o: None).replace("</", "<\\/"))
+    (HERE / "index.html").write_text(html)
+    # Standalone copy for GitHub Pages (catchymangos/styles-farm-gm-desk): the Claude artifact host adds the
+    # document skeleton itself, a plain web host does not.
+    (HERE / "site").mkdir(exist_ok=True)
+    (HERE / "site" / "index.html").write_text(
+        '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+        '<meta name="robots" content="noindex">\n</head>\n<body style="margin:0">\n' + html + '\n</body>\n</html>\n')
+
+
+ESPN_FIELDS = ("team", "pos", "slot", "injury", "espn_ppg", "espn_gp", "owned")
+
+
+def lineup_only(a) -> None:
+    """Intraday refresh (game-day checks and the page's Refresh button). Keeps the last full build's model
+    numbers and free-agent pull; swaps in the fresh ESPN roster (slots, injuries, adds/drops), the matchup
+    score if roster.json has one, and rebuilds Today's lineup from live sources. Only a player new to the
+    roster since that build needs the NHL model table (slower, ~3 min cold)."""
+    data = json.loads((HERE / "data.json").read_text())
+    old = {norm(r["name"]): r for r in data["mine"]}
+    fresh = load_roster()
+    new = [r for r in fresh if norm(r["name"]) not in old]
+    rows = {}
+    if new:
+        as_of = pd.Timestamp(a.date)
+        table, ctx = build_table(as_of, a.refresh)
+        nxt = games_in_window(ctx["sched"], ctx["week_end"], ctx["week_end"] + pd.Timedelta(days=7))
+        today = games_in_window(ctx["sched"], as_of.normalize(), as_of.normalize() + pd.Timedelta(days=1))
+        season_start = as_of.year if as_of.month >= 9 else as_of.year - 1
+        mp = moneypuck(season_start)
+        rows = {norm(r["name"]): player_row(r, table, mp, nxt, today) for r in new}
+    mine = []
+    for r in fresh:
+        k = norm(r["name"])
+        if k in old:
+            row = dict(old[k])
+            row.update({f: r.get(f) for f in ESPN_FIELDS if f in r})
+            row["team"] = TEAM_FIX.get(row["team"], row["team"])
+        else:
+            row = rows[k]
+        mine.append(row)
+    names = {norm(r["name"]) for r in mine}
+    data["free_agents"] = [r for r in data["free_agents"] if norm(r["name"]) not in names]
+    data["mine"] = mine
+    m = load_matchup()
+    if m:
+        data["matchup"] = m
+    try:
+        import lineup as lu
+        data["lineup"] = lu.build(mine)
+    except Exception as e:  # noqa: BLE001
+        print("Lineup advice unavailable (kept the previous one):", e, file=sys.stderr)
+    now = datetime.now(timezone.utc).isoformat(timespec="minutes")
+    data["lineup_refreshed"] = now
+    data["roster_pulled"] = datetime.fromtimestamp((ESPN / "roster.json").stat().st_mtime, tz=timezone.utc).isoformat(timespec="minutes")
+    write_page(data)
+    dropped = sorted(set(old) - names)
+    print(f"Lineup refresh: {len(mine)} rostered ({len(new)} new: {', '.join(r['name'] for r in new) or 'none'}; "
+          f"gone: {', '.join(old[k]['name'] for k in dropped) or 'none'}); matchup {'updated' if m else 'kept'}; "
+          f"moves still use the free-agent pull from {data.get('espn_pulled')}")
+    if not a.no_pages:
+        print(push_pages(f"{a.date} lineup refresh"))
 
 
 def push_pages(as_of: str) -> str:
@@ -189,13 +260,16 @@ def push_pages(as_of: str) -> str:
             repo = home / "styles-farm-gm-desk"
             subprocess.run(["git", "clone", "--depth", "1", PAGES_REPO, str(repo)], check=True, capture_output=True, text=True, timeout=600)
         git = lambda *a: subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True, text=True, timeout=300)
-        git("pull", "--ff-only", "origin", "main")
+        # Session clones sit on a claude/* working branch, so build the commit on top of origin/main and
+        # push that commit to main explicitly (a plain "push origin main" sends a stale local main and fails).
+        git("fetch", "origin", "main")
+        git("checkout", "-q", "-B", "pages-publish", "origin/main")
         shutil.copy(HERE / "site" / "index.html", repo / "index.html")
-        if not git("status", "--porcelain").stdout.strip():
+        if not git("status", "--porcelain", "index.html").stdout.strip():
             return "GitHub Pages: no change"
         git("add", "index.html")
         git("-c", "user.name=Claude", "-c", "user.email=noreply@anthropic.com", "commit", "-q", "-m", f"Daily refresh {as_of}")
-        git("-c", "push.negotiate=true", "push", "origin", "main")
+        git("-c", "push.negotiate=true", "push", "origin", "HEAD:refs/heads/main")
         return "GitHub Pages: pushed (https://catchymangos.github.io/styles-farm-gm-desk/)"
     except Exception as e:  # noqa: BLE001
         err = getattr(e, "stderr", "") or str(e)
@@ -204,14 +278,22 @@ def push_pages(as_of: str) -> str:
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--date", default=str(date.today()))
+    ap.add_argument("--date", default=None, help="as-of date, default today in Toronto")
     ap.add_argument("--refresh", action="store_true", help="re-download this season's NHL games first")
     ap.add_argument("--no-pages", action="store_true", help="skip pushing the page to GitHub Pages")
     ap.add_argument("--pages-only", action="store_true", help="only push the existing site/index.html to GitHub Pages")
     ap.add_argument("--trade-core", nargs="*", default=["Colton Parayko"], help="players to build trade offers around")
+    ap.add_argument("--lineup-only", action="store_true",
+                    help="fast intraday refresh: fresh espn/roster.json (+ matchup) and live lineup sources on top of the last full build's data.json")
     a = ap.parse_args(argv)
+    if a.date is None:  # Toronto date: evening intraday refreshes run after midnight UTC
+        from zoneinfo import ZoneInfo
+        a.date = str(datetime.now(ZoneInfo("America/Toronto")).date())
     if a.pages_only:
         print(push_pages(a.date))
+        return
+    if a.lineup_only:
+        lineup_only(a)
         return
     as_of = pd.Timestamp(a.date)
     table, ctx = build_table(as_of, a.refresh)
@@ -262,16 +344,8 @@ def main(argv=None):
         scoring=dict(skaters=SK_W, goalies=G_W),
         mine=mine, free_agents=fas, trades=trade_offers, lineup=day_plan,
     )
-    (HERE / "data.json").write_text(json.dumps(data, indent=1, default=lambda o: None))
-    html = (HERE / "template.html").read_text().replace("/*__DATA__*/null", json.dumps(data, default=lambda o: None).replace("</", "<\\/"))
-    (HERE / "index.html").write_text(html)
-    # Standalone copy for GitHub Pages (catchymangos/styles-farm-gm-desk): the Claude artifact host adds the
-    # document skeleton itself, a plain web host does not.
-    (HERE / "site").mkdir(exist_ok=True)
-    (HERE / "site" / "index.html").write_text(
-        '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
-        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
-        '<meta name="robots" content="noindex">\n</head>\n<body style="margin:0">\n' + html + '\n</body>\n</html>\n')
+    data["lineup_refreshed"] = data["built"]
+    write_page(data)
     unmatched = [r["name"] for r in mine + fas if not r.get("model")]
     print(f"Built dashboard: {len(mine)} rostered, {len(fas)} free agents; no model data for: {', '.join(unmatched) or 'none'}")
     if not a.no_pages:
