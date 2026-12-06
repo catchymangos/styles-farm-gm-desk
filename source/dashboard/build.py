@@ -192,7 +192,7 @@ def write_page(data: dict) -> None:
     (HERE / "site" / "index.html").write_text(
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
-        '<meta name="robots" content="noindex">\n</head>\n<body style="margin:0">\n' + html + '\n</body>\n</html>\n')
+        '<meta name="robots" content="noindex,nofollow">\n</head>\n<body style="margin:0">\n' + html + '\n</body>\n</html>\n')
 
 
 ESPN_FIELDS = ("team", "pos", "slot", "injury", "espn_ppg", "espn_gp", "owned")
