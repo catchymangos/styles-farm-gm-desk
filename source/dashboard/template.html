@@ -43,6 +43,13 @@ b { font-weight: 700; }
 .top h1 { font-size: 24px; font-weight: 900; letter-spacing: .08em; }
 .top h1 span { color: var(--accent); }
 .stamp { font: 600 13px var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.stamp b { color: var(--ink); }
+.refresh { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; width: 100%; }
+.refresh[hidden] { display: none; }
+.refresh button { font: 800 15px var(--display); text-transform: uppercase; letter-spacing: .06em; min-height: 44px; padding: 8px 16px;
+  background: var(--ink); color: var(--bg); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--accent); cursor: pointer; }
+.refresh button:disabled { opacity: .55; cursor: default; box-shadow: none; }
+.refresh span { font-size: 14px; color: var(--muted); }
 
 /* Scoreboard */
 .score { background: var(--boards); color: var(--boards-ink); border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--accent);
@@ -200,6 +207,10 @@ details.hu > p { padding: 0 16px 14px; color: var(--muted); font-size: 16px; }
   <header class="top">
     <h1>Styles Farm <span>GM Desk</span></h1>
     <p class="stamp" id="stamp"></p>
+    <div class="refresh" id="refresh" hidden>
+      <button type="button" id="refresh-btn">Refresh lineup now</button>
+      <span id="refresh-msg" aria-live="polite"></span>
+    </div>
   </header>
 
   <section class="score" id="score" aria-label="This week's matchup"></section>
@@ -681,11 +692,50 @@ function render() {
   renderRoster(); renderFA(); renderTrades();
 }
 
+function etTime(iso) {
+  try { return new Date(iso).toLocaleString("en-US", { timeZone: "America/Toronto", weekday: "short", hour: "numeric", minute: "2-digit" }); } catch (_) { return iso; }
+}
+// Refresh button: only inside Claude (the artifact), where the page can start Sameer's on-demand
+// "GM dashboard lineup refresh" scheduled task through his Claude Code Remote connector. The run pulls
+// ESPN through Flaim, rebuilds Today's lineup with live goalie/injury sources and republishes this page.
+async function setupRefresh() {
+  const box = document.getElementById("refresh"), btn = document.getElementById("refresh-btn"), msg = document.getElementById("refresh-msg");
+  if (!DATA.refresh_trigger || !window.claude || typeof window.claude.use !== "function") return;
+  let mcp = null;
+  try { mcp = await window.claude.use("mcp"); } catch (_) { mcp = null; }
+  if (!mcp) return;
+  box.hidden = false;
+  const KEY = "gm-refresh-at", WAIT = 8 * 60e3;
+  let last = 0;
+  try { last = +localStorage.getItem(KEY) || 0; } catch (_) {}
+  const pending = () => last && Date.now() - last < WAIT && new Date(DATA.lineup_refreshed || 0).getTime() < last;
+  const showPending = () => { btn.disabled = true; msg.textContent = `Refresh started ${etTime(new Date(last).toISOString())}. The new lineup lands in about 3 to 5 minutes; this page switches to it on its own (or reopen it).`; };
+  if (pending()) showPending();
+  else msg.textContent = "Pulls your ESPN roster and today's goalie and injury news again (takes 3 to 5 minutes).";
+  btn.addEventListener("click", async () => {
+    if (pending()) return;
+    btn.disabled = true; msg.textContent = "Starting the refresh…";
+    try {
+      if (typeof mcp.server === "function") await (await mcp.server("Claude Code Remote")).fire_trigger({ trigger_id: DATA.refresh_trigger });
+      else await mcp.callTool("Claude Code Remote", "fire_trigger", { trigger_id: DATA.refresh_trigger });
+      last = Date.now();
+      try { localStorage.setItem(KEY, String(last)); } catch (_) {}
+      showPending();
+    } catch (e) {
+      btn.disabled = false;
+      const code = (e && (e.code || e.message)) || "unknown error";
+      msg.textContent = `Couldn't start the refresh (${String(code).slice(0, 120)}). Ask Claude in the project to refresh the dashboard instead.`;
+    }
+  });
+}
+
 if (!DATA) { document.getElementById("wrap").append(el("p", { class: "note", text: "No data embedded. Run python dashboard/build.py to build this page." })); }
 else {
-  let when = DATA.espn_pulled;
-  try { when = new Date(DATA.espn_pulled).toLocaleString("en-US", { timeZone: "America/Toronto", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (_) {}
-  document.getElementById("stamp").textContent = `Updated ${when} ET`;
+  const stamp = document.getElementById("stamp"), luWhen = DATA.lineup_refreshed || DATA.espn_pulled;
+  if (luWhen && luWhen !== DATA.built && DATA.lineup_refreshed) {
+    stamp.append(el("b", { text: `Lineup ${etTime(luWhen)} ET` }), ` · moves and players ${etTime(DATA.espn_pulled)} ET`);
+  } else stamp.textContent = `Updated ${etTime(DATA.espn_pulled)} ET`;
+  setupRefresh();
   document.getElementById("horizon").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.h = b.dataset.h; render(); } });
   document.getElementById("posf").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.k = b.dataset.k; render(); } });
   document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.tab = b.dataset.tab; try { localStorage.setItem("gm-tab2", S.tab); } catch (_) {} render(); } });
