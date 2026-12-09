@@ -65,10 +65,14 @@ def moneypuck_season(start_year: int, current: bool) -> pd.DataFrame:
     """MoneyPuck season summary (skaters), cached in data/moneypuck/. The current season refreshes after 12 h."""
     MP_DIR.mkdir(parents=True, exist_ok=True)
     p = MP_DIR / f"skaters_{start_year}.csv"
+    if p.exists() and not p.read_text(errors="ignore")[:8].startswith("playerId"):
+        p.unlink()  # a cached licence page from an earlier blocked request
     if not p.exists() or (current and time.time() - p.stat().st_mtime > 12 * 3600):
         url = f"https://moneypuck.com/moneypuck/playerData/seasonSummary/{start_year}/regular/skaters.csv"
         r = requests.get(url, timeout=90)
         r.raise_for_status()
+        if not r.text.startswith("playerId"):  # MoneyPuck answers some requests with an HTML licence page; never cache it
+            raise ValueError(f"MoneyPuck {start_year}: got a web page instead of the CSV")
         p.write_text(r.text)
     return pd.read_csv(p)
 
@@ -228,7 +232,13 @@ def build(mine: list[dict], fas: list[dict], table: pd.DataFrame, ctx: dict, as_
     try:
         start = CURRENT_SEASON // 10000
         now = moneypuck_season(start, True)
-        then = pd.concat([moneypuck_season(start - k, False) for k in (3, 2, 1)])
+        prior = []
+        for k in (3, 2, 1):  # past seasons only set the shooting baseline; one failing must not cost the current season
+            try:
+                prior.append(moneypuck_season(start - k, False))
+            except Exception as e:  # noqa: BLE001
+                errors.append(f"MoneyPuck {start - k}: {type(e).__name__}: {e}"[:200])
+        then = pd.concat(prior) if prior else now.iloc[0:0]
 
         def agg(df):
             a = df[df["situation"] == "all"].groupby("playerId").agg(xg=("I_F_xGoals", "sum"), goals=("I_F_goals", "sum"),

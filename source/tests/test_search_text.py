@@ -41,20 +41,28 @@ def test_search_ranks_last_names_and_yours_first():
 
 def test_playing_lines_are_neutral_and_number_led():
     t = run('playingLines(P[0], laf)')
-    assert t[0] == "2.22 pts/gm this season, 2.77 over his last 10 and 3.56 over his last 5: heating up."
+    assert t[0] == "2.22 fantasy pts/gm this season, 2.77 over his last 10 games and 3.56 over his last 5: heating up."
     assert "ice time is up: 20.4 min" in t[1]
     assert "line 1 with Panarin and Kempe, on PP1 (2.9 PP min a game)." in t[2]
-    assert "more should come" in t[3]
+    assert "more goals should come" in t[3]
     assert run('playingLines(P[2], null)')[-1].startswith("No game-by-game data")
 
 
 def test_compare_gives_single_night_odds():
     t = run('compareLines(P[0], P[1])')
-    assert t[0].startswith("The model has Laferriere ahead by 0.51 pts/gm: about a 60/40 edge")
-    assert "Laferriere scores 2.22 pts/gm to Smith's 1.40" in t[1]
-    assert "projects 24 more points" in t[2]
+    assert t[0] == "The model rates Laferriere 0.51 fantasy pts/gm higher: about a 60/40 edge on any one night."
+    assert "Laferriere averages 2.22 fantasy pts/gm to Smith's 1.40" in t[1]
+    assert "projects Laferriere for 24 more fantasy points" in t[2]
 
 
 def test_missing_data_is_named():
     assert run('missingData({status: "unlisted", model: true}, null)') == [
         "ESPN ownership and season stats (he isn't in today's ESPN pull)", "game logs"]
+
+
+def test_goalie_text_never_says_scores():
+    g = dict(name="Filip Gustavsson", kind="G", pos="G", status="mine", proj_fp_start=2.27, espn_ppg=2.47, espn_gp=3, proj_ros=38, games_ros=52)
+    rep = {"kind": "goalie", "form": dict(l5=2.47, season=2.47, starts=3, wins=2, starts_l10=3, team_l10=10), "shoot": dict(svp=0.905, svp_base=0.907)}
+    text = " ".join(run(f'playingLines({json.dumps(g)}, {json.dumps(rep)})') + run(f'compareLines({json.dumps(g)}, P[0])'))
+    assert " scores" not in text and "outscores" not in text
+    assert "fantasy pts a start" in text and "save percentage is .905" in text

@@ -30,3 +30,21 @@ Sameer asked for a search box where he can look up any player and get a recommen
 The card answers, top to bottom: the call (one word plus a sentence naming the other half of the move and the points), why or why not (number-led lines, including the guard that blocked a move), today's start/sit for your players, side-by-side numbers against the other player, how he's playing (league rank, season vs last 10 vs last 5, ice time, line and PP, goals vs xG, scoring floor, schedule), then folded: last 5 games, other options, the trade offer, "compare with another player" (with single-night odds from the lineup audit), and how the call was made with data dates and anything missing.
 Calls: one daily best-lineup simulation (the add/drop scan's method and guards) over your roster, every free agent in the pull (main pull plus the scan's per-position pages when pulled the same morning), and every other roster. First a plan of up to 7 moves is built (best unblocked +10 ROS move, re-scored after each), and every other call is made on top of it so two moves never claim the same spot. Your player: Replace / Keep (naming the closest swap and why it was turned down) / Keep: core / Hold on IR, plus what he could bring back in a 1-for-1. Free agent: Add / Stream (+2 this or next week at most -3 ROS) / Watch (guard blocks it) / Stash / Next in line (+5 to +10) / Pass. Other team: Trade for (1-for-1 or 2-for-1 that gains +10 ROS, does not weaken their best lineup by the model or by this season's ESPN pts/gm, and does not cost you by this season's pts/gm; a 2-for-1 must include a player within 0.25 pts/gm of the target, and you refill the spot with the best free agent) / Not a fit (with the reason) / Not now (injured). Players with no model row are never suggested as drops. Players in the NHL data but on no ESPN list get stats only and "Check ESPN".
 The Moves tab shows the top 3 of the same plan (Sameer chose this 2026-12-09), so the page gives one answer per player. Tests: tests/test_search.py (synthetic league), tests/test_search_text.py (card text in node).
+
+## Live points, signals and the scoring meta (2026-12-09)
+
+- **Live fantasy points.** Once a game on today's slate starts, `lineup.py` pulls the NHL box score and
+  play-by-play for each started game (`gameday.live_box`: PPP/SHP from goal situation codes, an empty-net
+  extra attacker is not a power play) and scores every one of your players with the league's rules. The
+  Lineup tab then opens on "So far today": points in active slots vs what the model expected, then each
+  player's line, with bench points folded away. It updates on every `--lineup-only` run (game-day checks
+  and the Refresh button); the page cannot fetch live data itself (artifact CSP; NHL API sends no CORS headers).
+- **Signal chips** (`signalChips`, in the search-text block): hot/cold (last 5 vs season), ice-time change,
+  PP unit, due/lucky (goals vs expected goals; goalies save % vs normal), injury. A key sits under each list.
+- **Scoring meta** (`meta.py`, built inside `search.build`): points per game by stat and position,
+  value over replacement per lineup slot, split-half and year-to-year reliability, how many slots each of
+  the six rosters fills per night, and what a streaming roster spot would earn. Shown at the top of Moves.
+- **Model change:** goalie slots are scored as if goalies are set after starters are confirmed
+  (`adddrop.goalie_points_confirmed`, `search.GOALIE_MODE = "confirmed"`), so a 3rd/4th goalie gets credit for
+  the nights he fills. The plan also enforces ESPN's 4-goalie roster limit. Effect on 12-09: same plan,
+  smaller goalie-drop gains (McAvoy for Gustavsson +85 to +65, Laferriere for Markstrom +45 to +35).
