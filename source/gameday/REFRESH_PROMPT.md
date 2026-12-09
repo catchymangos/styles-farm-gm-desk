@@ -4,12 +4,15 @@ Rebuilds the "Today's lineup" part of Sameer's "Styles Farm GM Desk" dashboard w
 the live matchup score and live goalie/injury sources, then republishes the page. Takes ~2 min.
 Used by (a) the page's "Refresh lineup now" button (on-demand scheduled task "GM dashboard lineup refresh
 (on demand)") and (b) step 5 of every game-day check (CHECK_PROMPT.md). Work without asking questions.
-It does NOT re-pull free agents: Moves keep the 5:47 AM free-agent pull, and the page says so.
+It does NOT re-pull free agents, but it DOES re-check availability: every refresh pulls the league's rosters and
+transactions, and if anyone the page offers as an Add has been claimed, build.py rebuilds the moves in full.
 
 1. If this session has not already pulled them, pull with the Flaim_Fantasy connector (platform espn,
    sport hockey, league_id 707615099, season_year 2026):
    - get_roster team_id 5 (Styles Farm)
    - get_matchups (current matchup period)
+   - get_roster all_teams true (every team's current roster, one call)
+   - get_transactions count 100
 2. Copy the code locally (the mount is slow) and write the roster:
    ```
    rm -rf ~/work/fantasy-model && mkdir -p ~/work && cp -r /mnt/project-files/fantasy-model ~/work/
@@ -19,12 +22,18 @@ It does NOT re-pull free agents: Moves keep the 5:47 AM free-agent pull, and the
    "matchup": {week, me, opp, opp_pts, ends} from get_matchups (Styles Farm's side is "me"; use each side's
    currentPoints; opp names: strip trailing spaces, straight apostrophes; ends = that week's Sunday).
    Raw Flaim get_roster JSON with a top-level "matchup" key also works.
+   Also write dashboard/espn/league/others.json (every team but Styles Farm, compact format already in that file:
+   name, team, pos, slot, injury + stat columns; keep stat rows for players already there, take a new player's
+   stats from the free-agent files) and dashboard/espn/transactions.json ({"pulled", "rows": [{ts, team, add,
+   drop}]}) from those two pulls. See dashboard/README.md step 1. build.py stamps the pull times itself.
 3. Run: `cd ~/work/fantasy-model && python dashboard/build.py --lineup-only`
-   It prints "Lineup refresh: ..." and the GitHub Pages result. A player new to the roster triggers a
+   It prints "Lineup refresh: ..." and the GitHub Pages result. "Availability changed ... running the full
+   build" means a free agent on the page was claimed; the full build then runs (~30 s, longer cold).
+   "ADDS BLOCKED" means the free-agent list is over 24 h old: say so in the run summary. A player new to the roster triggers a
    ~3 min NHL data download; that is expected.
 4. Copy back: `cp dashboard/data.json dashboard/index.html /mnt/project-files/fantasy-model/dashboard/ &&
    cp dashboard/site/index.html /mnt/project-files/fantasy-model/dashboard/site/ &&
-   cp dashboard/espn/roster.json /mnt/project-files/fantasy-model/dashboard/espn/`
+   cp -r dashboard/espn /mnt/project-files/fantasy-model/dashboard/`
 5. Republish the artifact (slug QvB8eXNx2kVWXdFhyKarE9, title "Styles Farm GM Desk", it is public):
    get_artifact for the live version, then publish_files with files [{as: "index.html", path:
    "/mnt/project-files/fantasy-model/dashboard/index.html"}], slug, base_version, shared_live "public",

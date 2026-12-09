@@ -87,22 +87,27 @@ def load_matchup() -> dict | None:
     return d.get("matchup")
 
 
-FRESH_HOURS = 36  # scan pages count only if pulled with the main free-agent pull (availability is never guessed)
+import fresh  # noqa: E402  pull times from espn/pulls.json, availability cross-check, 24 h Add gate
 
 
 def fa_files() -> list[Path]:
-    """Free-agent pulls: the main pull (top 100 + deeper D/G) and, when pulled the same morning, the add/drop
-    scan's per-position pages (100 each at C, LW, RW, D; 50 G), which reach players outside the top 100."""
+    """Free-agent pulls: the main pull (top 100 by ownership) and, only when pulls.json says they were pulled
+    with it, the per-position pages (100 each at C, LW, RW, D; 50+ G) that reach players outside the top 100.
+    File times are never used: copying the folder resets them (how days-old pages slipped in before 12-09)."""
     main = sorted(ESPN.glob("free_agents_*.json"))
     if not main:
         return []
-    t0 = max(f.stat().st_mtime for f in main)
-    scan = [f for f in sorted((ESPN / "scan").glob("fa_*.json")) if abs(f.stat().st_mtime - t0) < FRESH_HOURS * 3600]
+    scan = sorted((ESPN / "scan").glob("fa_*.json")) if fresh.use_scan() else []
     return main + scan
+
+
+TAKEN_OUT: list[str] = []  # free agents dropped by the availability cross-check in this build
 
 
 def load_free_agents() -> list[dict]:
     seen, out = set(), []
+    taken = fresh.taken()
+    TAKEN_OUT.clear()
     for f in fa_files():
         d = json.loads(f.read_text())
         rows = d["data"]["freeAgents"] if isinstance(d, dict) else d
@@ -120,6 +125,10 @@ def load_free_agents() -> list[dict]:
                            espn_gp=gp, owned=p.get("percentOwned"), state=p.get("acquisitionState") or "")
             key = norm(rec["name"])
             if key in seen:
+                continue
+            if fresh.norm(rec["name"]) in taken:  # claimed after the free-agent pull (league rosters / transactions say so)
+                seen.add(key)
+                TAKEN_OUT.append(f"{rec['name']} ({taken[fresh.norm(rec['name'])]})")
                 continue
             seen.add(key)
             out.append(rec)
@@ -193,14 +202,8 @@ def player_row(rec: dict, table: pd.DataFrame, mp: pd.DataFrame | None, nxt: pd.
 
 
 def pull_dates() -> dict:
-    """When each ESPN input was pulled (file times; others.json also records its own date)."""
-    when = lambda f: datetime.fromtimestamp(f.stat().st_mtime, tz=timezone.utc).isoformat(timespec="minutes") if f.exists() else None
-    out = dict(roster=when(ESPN / "roster.json"), free_agents=max((when(f) for f in fa_files()), default=None),
-               league=when(ESPN / "league" / "others.json"))
-    o = ESPN / "league" / "others.json"
-    if o.exists():
-        out["league_date"] = json.loads(o.read_text()).get("pulled")
-    return out
+    """When each ESPN input was really pulled (espn/pulls.json; None when unknown, never a file time)."""
+    return fresh.check()["pulled"]
 
 
 PAGES_REPO = "https://github.com/catchymangos/styles-farm-gm-desk"
@@ -231,10 +234,11 @@ def lineup_only(a) -> None:
     numbers and free-agent pull; swaps in the fresh ESPN roster (slots, injuries, adds/drops), the matchup
     score if roster.json has one, and rebuilds Today's lineup from live sources. Only a player new to the
     roster since that build needs the NHL model table (slower, ~3 min cold)."""
+    print("New ESPN pulls stamped:", ", ".join(fresh.autostamp()) or "none")
     data = json.loads((HERE / "data.json").read_text())
     old = {norm(r["name"]): r for r in data["mine"]}
-    fresh = load_roster()
-    new = [r for r in fresh if norm(r["name"]) not in old]
+    espn_roster = load_roster()
+    new = [r for r in espn_roster if norm(r["name"]) not in old]
     rows = {}
     if new:
         as_of = pd.Timestamp(a.date)
@@ -245,7 +249,7 @@ def lineup_only(a) -> None:
         mp = moneypuck(season_start)
         rows = {norm(r["name"]): player_row(r, table, mp, nxt, today) for r in new}
     mine = []
-    for r in fresh:
+    for r in espn_roster:
         k = norm(r["name"])
         if k in old:
             row = dict(old[k])
@@ -256,6 +260,21 @@ def lineup_only(a) -> None:
         mine.append(row)
     names = {norm(r["name"]) for r in mine}
     data["free_agents"] = [r for r in data["free_agents"] if norm(r["name"]) not in names]
+    # Availability recheck on every refresh: if anyone the page offers as an Add has been claimed since the
+    # free-agent pull, the plan, search calls and stream picks are stale, so rebuild them in full.
+    taken = fresh.taken()
+    fn = fresh.norm
+    offered = {fn(r["name"]) for r in data["free_agents"]}
+    S = data.get("search") or {}
+    offered |= {fn(st.get("add") or "") for st in S.get("plan") or [] if isinstance(st, dict)}
+    for n in ((S.get("meta") or {}).get("nightly") or {}).get("nights") or []:
+        if n.get("add"):
+            offered.add(fn(n["add"]))
+    gone = sorted(k for k in offered if k and k in taken)
+    if gone:
+        print(f"Availability changed since the free-agent pull ({', '.join(gone)}): running the full build.")
+        return True
+    data["fresh"] = fresh.check()
     data["mine"] = mine
     m = load_matchup()
     if m:
@@ -267,14 +286,17 @@ def lineup_only(a) -> None:
         print("Lineup advice unavailable (kept the previous one):", e, file=sys.stderr)
     now = datetime.now(timezone.utc).isoformat(timespec="minutes")
     data["lineup_refreshed"] = now
-    data["roster_pulled"] = datetime.fromtimestamp((ESPN / "roster.json").stat().st_mtime, tz=timezone.utc).isoformat(timespec="minutes")
+    data["roster_pulled"] = data["fresh"]["pulled"]["roster"]
     write_page(data)
     dropped = sorted(set(old) - names)
     print(f"Lineup refresh: {len(mine)} rostered ({len(new)} new: {', '.join(r['name'] for r in new) or 'none'}; "
           f"gone: {', '.join(old[k]['name'] for k in dropped) or 'none'}); matchup {'updated' if m else 'kept'}; "
           f"moves still use the free-agent pull from {data.get('espn_pulled')}")
+    if not data["fresh"]["adds_ok"]:
+        print("ADDS BLOCKED:", " ".join(data["fresh"]["problems"]))
     if not a.no_pages:
         print(push_pages(f"{a.date} lineup refresh"))
+    return False
 
 
 def push_pages(as_of: str) -> str:
@@ -320,9 +342,9 @@ def main(argv=None):
     if a.pages_only:
         print(push_pages(a.date))
         return
-    if a.lineup_only:
-        lineup_only(a)
+    if a.lineup_only and not lineup_only(a):
         return
+    print("New ESPN pulls stamped:", ", ".join(fresh.autostamp()) or "none")
     as_of = pd.Timestamp(a.date)
     table, ctx = build_table(as_of, a.refresh)
     week_end = ctx["week_end"]
@@ -334,7 +356,13 @@ def main(argv=None):
 
     mine = [player_row(r, table, mp, nxt, today) for r in load_roster()]
     my_names = {norm(r["name"]) for r in mine}
+    fresh_check = fresh.check()
     fas = [player_row(r, table, mp, nxt, today) for r in load_free_agents() if norm(r["name"]) not in my_names]
+    if TAKEN_OUT:
+        print("Left out, no longer available:", "; ".join(TAKEN_OUT))
+    if not fresh_check["adds_ok"]:  # hard gate: no Add call from a stale list (Sameer, 12-09: never > 24 h)
+        print("ADDS BLOCKED:", " ".join(fresh_check["problems"]), file=sys.stderr)
+        fas = []
 
     try:  # daily lineup advice; live sources may fail, the rest of the page still builds
         import lineup as lu
@@ -379,14 +407,13 @@ def main(argv=None):
                     them_next=round(o.them_next, 1), me_week=round(o.me_week, 1),
                     players={n: {k: idx[n].get(k) for k in ("team", "pos", "kind", "espn_ppg", "espn_gp", "rate", "proj_fp_start", "proj_ros", "start_share")}
                              for n in list(o.give) + [o["get"]]}))
-    files = sorted(p.name for p in ESPN.glob("*.json"))
-    pulled = max(datetime.fromtimestamp((ESPN / f).stat().st_mtime, tz=timezone.utc) for f in files)
     data = dict(
         built=datetime.now(timezone.utc).isoformat(timespec="minutes"),
         as_of=str(as_of.date()),
         week_end=str((week_end - pd.Timedelta(days=1)).date()),
         next_week=[str(week_end.date()), str((week_end + pd.Timedelta(days=6)).date())],
-        espn_pulled=pulled.isoformat(timespec="minutes"),
+        espn_pulled=fresh_check["pulled"]["free_agents"],
+        fresh=fresh_check, taken_out=list(TAKEN_OUT),
         xg_source="MoneyPuck season summary" if mp is not None else None,
         matchup=load_matchup(),
         scoring=dict(skaters=SK_W, goalies=G_W),
