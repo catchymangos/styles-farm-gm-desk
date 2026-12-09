@@ -195,12 +195,15 @@ tr.weak td:first-child { box-shadow: inset 6px 0 0 var(--warn); }
 .lu-slot { background: var(--panel); border: 2px solid var(--line); }
 .lu-slot h3 { border-bottom: 2px solid var(--line); font-size: 17px; font-weight: 900; letter-spacing: .1em; padding: 8px 12px; display: flex; justify-content: space-between; }
 .lu-slot h3 span { font-family: var(--body); font-size: 13px; font-weight: 600; letter-spacing: .04em; opacity: .8; text-transform: none; align-self: center; }
-.lu-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 9px 12px; border-top: 1px solid var(--hair); align-items: center; }
+.lu-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 14px; padding: 12px 14px; border-top: 1px solid var(--hair); align-items: center; }
+.lu-row a.plink, .lv-row a.plink { text-decoration: none; }
+.lu-row a.plink:hover, .lv-row a.plink:hover { text-decoration: underline; }
+.lu-empty { margin: 0; padding: 10px 14px; border-top: 1px dashed var(--hair); font-size: 14px; color: var(--muted); }
 .lu-row:first-of-type { border-top: 0; }
 .lu-row .nm { font-weight: 700; font-size: 17px; line-height: 1.2; }
 .lu-row .nm small { font-weight: 600; font-size: 13px; color: var(--muted); margin-left: 6px; }
 .lu-row .mt { grid-column: 1; font-size: 14px; color: var(--muted); }
-.lu-row .pt { grid-row: 1 / span 2; grid-column: 2; text-align: right; font-family: var(--mono); font-weight: 600; font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
+.lu-row .pt { grid-row: 1 / span 3; grid-column: 2; text-align: right; font-family: var(--mono); font-weight: 600; font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
 .lu-row .pt small { display: block; font-family: var(--body); font-size: 11px; white-space: nowrap; font-weight: 600; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; margin-top: 3px; }
 .lu-row.emptyslot .nm { color: var(--muted); font-weight: 600; font-style: italic; }
 .lu-row.change { box-shadow: inset 6px 0 0 var(--good); }
@@ -208,25 +211,27 @@ tr.weak td:first-child { box-shadow: inset 6px 0 0 var(--warn); }
 .lu-list span { white-space: nowrap; }
 .lu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
 
-/* Signal chips: an icon and a number in context instead of a sentence (key: SIGNAL_KEY) */
-.chips { display: inline-flex; flex-wrap: wrap; gap: 4px 6px; vertical-align: middle; }
-.chips.compact { margin-left: 6px; }
-.sig { display: inline-flex; align-items: center; gap: 4px; font: 600 13px var(--body); line-height: 1.2; padding: 2px 7px; border: 1.5px solid var(--hair); background: var(--panel); color: var(--ink); white-space: nowrap; }
-.chips:not(.compact) .sig { white-space: normal; font-size: 14px; padding: 4px 8px; }
-.sig i { font-style: normal; font-size: 13px; }
-.sig.good { border-color: var(--good); background: var(--good-bg); }
-.sig.bad { border-color: var(--bad); background: var(--bad-bg); }
-.sig.warn { border-color: var(--warn); background: var(--warn-bg); }
-.compact .sig { font: 600 12px var(--mono); padding: 1px 5px; }
-.tname-cell .chips { margin-left: 6px; }
-.pc-chips { margin-top: 10px; }
-.sigrow { background: var(--panel); border: 2px solid var(--line); padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+/* Signal tags: same family as the pills, a short word and a number. Colour only where it means good or bad. */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sig { display: inline-flex; align-items: center; font: 800 13px var(--display); text-transform: uppercase; letter-spacing: .07em;
+  line-height: 1; padding: 4px 7px 3px; border: 1.5px solid var(--hair); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sig.good { color: var(--good); border-color: currentColor; }
+.sig.bad { color: var(--bad); border-color: currentColor; }
+.sig.warn { color: var(--warn); border-color: currentColor; }
+.lu-chips { grid-column: 1; margin-top: 6px; }
+.tname-cell .chips { display: inline-flex; margin-left: 6px; vertical-align: 1px; }
+.tname-cell .sig { font-size: 11px; padding: 2px 5px 1px; }
+ul.siglist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 12px; align-items: baseline; }
+ul.siglist li { display: contents; }
+ul.siglist li > span:last-child { font-size: 15px; color: var(--ink); line-height: 1.4; }
+.siglist .sig { justify-self: start; }
+.pc-chips { margin-top: 14px; }
+.sigrow { background: var(--panel); border: 2px solid var(--line); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .sigrow b small { font-weight: 600; color: var(--muted); font-size: 13px; }
 details.key { font-size: 14px; color: var(--muted); }
-details.key summary { cursor: pointer; font: 700 13px var(--body); text-transform: uppercase; letter-spacing: .06em; }
-details.key dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0 0; }
-details.key dt { font-weight: 700; color: var(--ink); } details.key dt i { font-style: normal; margin-right: 6px; }
-details.key dd { margin: 0; }
+details.key summary { cursor: pointer; font: 700 13px var(--body); text-transform: uppercase; letter-spacing: .06em; padding: 4px 0; }
+details.key ul.siglist { margin-top: 10px; }
+details.key ul.siglist li > span:last-child { font-size: 14px; color: var(--muted); }
 
 /* Live scoring: replaces the projections once games start */
 .live { background: var(--panel); border: 3px solid var(--line); box-shadow: 5px 5px 0 var(--led); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
@@ -255,7 +260,7 @@ details.key dd { margin: 0; }
 .meta { background: var(--panel); border: 2px solid var(--line); padding: 14px 16px 4px; display: flex; flex-direction: column; gap: 8px; }
 .meta-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .meta-list li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; }
-.meta-list li > i { font-style: normal; font-size: 20px; line-height: 1.2; }
+.meta-list li > i { font: 600 15px var(--mono); font-style: normal; color: var(--accent); line-height: 1.5; }
 .meta-list b { display: block; font: 800 17px var(--display); text-transform: uppercase; letter-spacing: .03em; }
 .meta-list span { font-size: 15px; color: var(--muted); line-height: 1.45; }
 table.meta-t { font-size: 14px; } table.meta-t td { font-size: 14px; } table.meta-t thead th { font-size: 14px; }
@@ -848,15 +853,17 @@ function scoutBlock(m, taken) {
 
 // ---------- Today's lineup ----------
 const LU = { day: null };
+const tag = c => el("span", { class: "sig " + c.tone, title: c.long, text: c.short });
+// compact: a row of short tags (lineup rows, tables). Full: each tag with its sentence (player card, News).
 function chips(p, compact) {
   const list = signalChips(p, SC(p.name));
   if (!list.length) return null;
-  return el("span", { class: "chips" + (compact ? " compact" : "") }, ...list.map(c =>
-    el("span", { class: "sig " + c.tone, title: c.long, "aria-label": c.long }, el("i", { "aria-hidden": "true", text: c.icon }), compact ? c.short : c.long)));
+  if (compact) return el("span", { class: "chips" }, ...list.map(tag));
+  return el("ul", { class: "siglist" }, ...list.map(c => el("li", {}, tag(c), el("span", { text: c.long.replace(/^[^:]{1,20}: /, "") }))));
 }
 function signalKey() {
-  return el("details", { class: "key" }, el("summary", { text: "What the icons mean" }),
-    el("dl", {}, ...SIGNAL_KEY.flatMap(([i, t, d]) => [el("dt", {}, el("i", { text: i }), t), el("dd", { text: d })])));
+  return el("details", { class: "key" }, el("summary", { text: "What the tags mean" }),
+    el("ul", { class: "siglist" }, ...SIGNAL_KEY.map(([t, tone, d]) => el("li", {}, el("span", { class: "sig " + tone, text: t }), el("span", { text: d })))));
 }
 const TIER_PILL = { confirmed: ["Confirmed", "up"], likely: ["Likely", "up"], projected: ["Not confirmed", "dtd"], unknown: ["Not announced", "dtd"],
   backup: ["Projected backup", "down"], not_starting: ["Not starting", "inj"], no_game: ["No game", "slot"] };
@@ -871,7 +878,7 @@ function luRow(q, changed) {
   if (goalie && q.tier) { const [t, c] = TIER_PILL[q.tier] || [q.tier, "slot"]; nm.append(el("span", { class: "pill " + c, text: t })); }
   if (q.dtd) nm.append(el("span", { class: "pill dtd", text: q.injury }));
   if (changed) nm.append(el("span", { class: "pill up", text: "Move in" }));
-  const c = chips(q, true); if (c) r.querySelector(".mt").append(c);
+  const c = chips(q, true); if (c) { c.classList.add("lu-chips"); r.append(c); }
   return r;
 }
 const SLOT_INFO = { F: ["Forwards", 9], D: ["Defence", 5], UTIL: ["Utility (any skater)", 1], G: ["Goalies", 2] };
@@ -921,8 +928,8 @@ function renderAdvice(d, box, left, nGames) {
     const [title, n] = SLOT_INFO[k], rows = d.lineup[k] || [];
     const card = el("div", { class: "lu-slot" }, el("h3", {}, title, el("span", { text: `${rows.length} of ${n} filled` })));
     for (const q of rows) card.append(luRow(q, moved.has(q.name)));
-    if (d.open_slots[k] > 0) card.append(el("div", { class: "lu-row emptyslot" }, el("span", { class: "nm", text:
-      `${d.open_slots[k]} slot${d.open_slots[k] > 1 ? "s" : ""} with nobody playing. ` + (k === "G" ? "None of your other goalies is set to start." : "No other healthy player of yours plays, so it doesn't matter who sits here.") })));
+    if (d.open_slots[k] > 0) card.append(el("p", { class: "lu-empty", text:
+      `${d.open_slots[k]} open · ` + (k === "G" ? "no other goalie of yours is set to start" : "nobody else of yours plays") }));
     grid.append(card);
   }
   box.append(grid);
@@ -1115,40 +1122,39 @@ function missingData(p, r) {
 // Signals: one small icon + a number in context, instead of a sentence. Same thresholds everywhere on the page.
 const mmss = m => { const t = Math.round(Math.abs(m) * 60); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
 const SIGNAL_KEY = [
-  ["🔥", "Hot", "Last 5 games well above his season average (by 0.6+ fantasy pts/gm and 30%+; goalies 1.5+ per start)"],
-  ["🧊", "Cold", "Last 5 games well below his season average, same test"],
-  ["⏱", "Ice time", "Minutes a game over his last 5 vs the season, when it moved 1:30 or more"],
-  ["⚡", "Power play", "Which power-play unit he's on (Daily Faceoff line combinations)"],
-  ["🎯", "Due", "Scoring below his chances: goals 2.5+ under expected goals (goalies: save % .010+ under his normal)"],
-  ["🍀", "Lucky", "Scoring above his chances: goals 3+ over expected goals (goalies: save % .012+ over his normal); expect a dip"],
-  ["🩹", "Injury", "ESPN injury status"],
+  ["Hot 3.7", "good", "Fantasy pts/gm over his last 5 games, when well above his season average (by 0.6+ and 30%+; goalies 1.5+ per start)"],
+  ["Cold 0.6", "bad", "Same, when well below his season average"],
+  ["TOI −3:18", "bad", "Change in minutes a game, last 5 vs the season, when it moved 1:30 or more"],
+  ["PP1", "info", "Power-play unit (Daily Faceoff line combinations)"],
+  ["Due", "good", "Goals 2.5+ under his expected goals (goalies: save % .010+ under his normal): scoring should rise"],
+  ["Lucky", "warn", "Goals 3+ over his expected goals (goalies: save % .012+ over his normal): expect a dip"],
 ];
 function signalChips(p, r) {
   const out = [], f = r && r.form, sh = r && r.shoot, G = p.kind === "G", u = G ? "pts/start" : "pts/gm";
-  if (p.injury && p.injury !== "Active") out.push({ icon: "🩹", tone: "bad", short: p.injury === "DAY_TO_DAY" ? "DTD" : p.injury, long: `ESPN lists him as ${p.injury}` });
+  if (p.injury && p.injury !== "Active") out.push({ kind: "injury", tone: "bad", short: p.injury === "DAY_TO_DAY" ? "DTD" : p.injury, long: `ESPN lists him as ${p.injury}` });
   if (f && f.l5 !== undefined && f.season !== undefined && f.season !== null) {
     const d = f.l5 - f.season, big = G ? Math.abs(d) >= 1.5 : Math.abs(d) >= 0.6 && Math.abs(d) >= 0.3 * Math.max(f.season, 0.5);
     const n = G ? `${Math.min(5, f.starts || 5)} starts` : "5 games";
     if (big) out.push(d > 0
-      ? { icon: "🔥", tone: "good", short: `${f.l5.toFixed(1)} L5`, long: `Hot: ${f.l5.toFixed(2)} fantasy ${u} over his last ${n}, ${f.season.toFixed(2)} on the season` }
-      : { icon: "🧊", tone: "bad", short: `${f.l5.toFixed(1)} L5`, long: `Cold: ${f.l5.toFixed(2)} fantasy ${u} over his last ${n}, ${f.season.toFixed(2)} on the season` });
+      ? { kind: "hot", tone: "good", short: `Hot ${f.l5.toFixed(1)}`, long: `Hot: ${f.l5.toFixed(2)} fantasy ${u} over his last ${n}, ${f.season.toFixed(2)} on the season` }
+      : { kind: "cold", tone: "bad", short: `Cold ${f.l5.toFixed(1)}`, long: `Cold: ${f.l5.toFixed(2)} fantasy ${u} over his last ${n}, ${f.season.toFixed(2)} on the season` });
   }
   if (!G && f && f.toi_l5 && f.toi_season && Math.abs(f.toi_l5 - f.toi_season) >= 1.5) {
     const d = f.toi_l5 - f.toi_season;
-    out.push({ icon: "⏱", tone: d > 0 ? "good" : "bad", short: `${d > 0 ? "+" : "−"}${mmss(d)}`,
+    out.push({ kind: "toi", tone: d > 0 ? "good" : "bad", short: `TOI ${d > 0 ? "+" : "−"}${mmss(d)}`,
       long: `Ice time ${d > 0 ? "up" : "down"}: ${mmss(f.toi_l5)} a game over his last 5, ${mmss(f.toi_season)} on the season` });
   }
   const pp = r && r.role && r.role.found && r.role.pp;
-  if (pp) out.push({ icon: "⚡", tone: pp === "PP1" ? "good" : "info", short: pp,
+  if (pp) out.push({ kind: "pp", tone: "info", short: pp,
     long: `${pp === "PP1" ? "First" : "Second"} power-play unit` + (sh && sh.pp_toi ? ` (${sh.pp_toi.toFixed(1)} PP min a game)` : "") });
   if (!G && sh && sh.xg !== undefined && sh.g_minus_xg !== undefined) {
-    if (sh.g_minus_xg <= -2.5) out.push({ icon: "🎯", tone: "good", short: "Due", long: `Due: ${sh.g} goals on ${sh.xg.toFixed(1)} expected goals, so more goals should come` });
-    else if (sh.g_minus_xg >= 3) out.push({ icon: "🍀", tone: "warn", short: "Lucky", long: `Lucky: ${sh.g} goals on ${sh.xg.toFixed(1)} expected goals, so expect fewer` });
+    if (sh.g_minus_xg <= -2.5) out.push({ kind: "due", tone: "good", short: "Due", long: `Due: ${sh.g} goals on ${sh.xg.toFixed(1)} expected goals, so more goals should come` });
+    else if (sh.g_minus_xg >= 3) out.push({ kind: "lucky", tone: "warn", short: "Lucky", long: `Lucky: ${sh.g} goals on ${sh.xg.toFixed(1)} expected goals, so expect fewer` });
   }
   if (G && sh && sh.svp && sh.svp_base && (sh.sa || 0) >= 150) {
     const d = sh.svp - sh.svp_base, pct = x => x.toFixed(3).replace(/^0/, "");
-    if (d <= -0.010) out.push({ icon: "🎯", tone: "good", short: "Due", long: `Due: save percentage ${pct(sh.svp)}, against his normal ${pct(sh.svp_base)}` });
-    else if (d >= 0.012) out.push({ icon: "🍀", tone: "warn", short: "Lucky", long: `Lucky: save percentage ${pct(sh.svp)}, against his normal ${pct(sh.svp_base)}` });
+    if (d <= -0.010) out.push({ kind: "due", tone: "good", short: "Due", long: `Due: save percentage ${pct(sh.svp)}, against his normal ${pct(sh.svp_base)}` });
+    else if (d >= 0.012) out.push({ kind: "lucky", tone: "warn", short: "Lucky", long: `Lucky: save percentage ${pct(sh.svp)}, against his normal ${pct(sh.svp_base)}` });
   }
   return out;
 }
@@ -1464,14 +1470,15 @@ function renderMeta() {
   const blk = H.per_game.D, blkPct = Math.round(100 * blk.Blocks / Object.values(blk).reduce((a, b) => a + b, 0));
   const lines = [];
   if (light) lines.push(["📅", "Empty slots are the biggest leak", `On the ${light.nights} light nights left (1–4 NHL games) you fill ${fmt(light.F, 1)} of 9 forward slots and ${fmt(light.D, 1)} of 5 D. Every team has this gap, so games played matter as much as points per game.`]);
-  if (st) lines.push(["🔁", "A stream spot would use it", `Using one roster spot to add whoever plays that night earns about ${fmt(st.per_week, 0)} fantasy pts a week, against ${fmt(st.hold_per_week, 0)} from ${last(st.holder)}, your weakest spot after the moves below. It uses up to 7 adds a week.`]);
+  if (st) lines.push(["", "Your stream spot uses it", `One roster spot that adds whoever plays that night earns about ${fmt(st.per_week, 0)} fantasy pts a week, against ${fmt(st.hold_per_week, 0)} from ${last(st.holder)}, your weakest spot after the moves below. The Lineup tab names each night's pick.`]);
   lines.push(["🥅", "Starting goalies are the scarcest piece", `Over a replacement-level player, per team game: starting goalie +${fmt(over("G"), 1)}, starting forward +${fmt(over("F"), 1)}, starting D +${fmt(over("D"), 1)} fantasy pts.` +
     (gs.length > 2 ? ` Depth pays less: each of your goalies adds, over the rest of the season, ${gs.map(g => `${last(g.name)} ${g.ros}`).join(" · ")}.` : "")]);
   lines.push(["🎲", "But goalie numbers are mostly luck", `An average start is worth ${fmt(H.avg_start, 1)} fantasy pts and an elite one ${fmt(T.G.elite_per_game, 1)}, but one start swings by ±${fmt(H.sd_game.G, 0)}. A goalie's season predicts the next at r = ${fmt(H.year_to_year.G, 2)} (forwards ${fmt(H.year_to_year.F, 2)}). Wins, which come from the team, are the steadiest part.`]);
   lines.push(["🧱", "Blocks carry defencemen", `Blocks (0.5 each) are ${blkPct}% of a defenceman's fantasy points this season, against ${Math.round(100 * blk.Goals / Object.values(blk).reduce((a, b) => a + b, 0))}% for goals.`]);
   const card = el("section", { class: "meta", "aria-label": "How this league scores" }, el("p", { class: "ctl-label", text: "How this league scores: the strategy behind these moves" }));
   const ul = el("ul", { class: "meta-list" });
-  const li = ([i, t, d]) => el("li", {}, el("i", { "aria-hidden": "true", text: i }), el("div", {}, el("b", { text: t }), el("span", { text: d })));
+  let nMeta = 0;
+  const li = ([, t, d]) => el("li", {}, el("i", { "aria-hidden": "true", text: String(++nMeta).padStart(2, "0") }), el("div", {}, el("b", { text: t }), el("span", { text: d })));
   lines.slice(0, 3).forEach(x => ul.append(li(x)));
   card.append(ul);
   const ul2 = el("ul", { class: "meta-list" }); lines.slice(3).forEach(x => ul2.append(li(x)));
@@ -1509,7 +1516,7 @@ function renderSignals() {
   const box = document.getElementById("signals"); box.textContent = "";
   const rowsS = DATA.mine.map(p => [p, signalChips(Object.assign({}, p, { injury: "Active" }), SC(p.name))]).filter(x => x[1].length);
   for (const [p, list] of rowsS) box.append(el("div", { class: "sigrow" }, el("b", {}, plink(p.name), el("small", { text: ` ${p.team} ${p.pos}` })),
-    el("span", { class: "chips" }, ...list.map(c => el("span", { class: "sig " + c.tone, title: c.long }, el("i", { "aria-hidden": "true", text: c.icon }), c.long)))));
+    el("ul", { class: "siglist" }, ...list.map(c => el("li", {}, tag(c), el("span", { text: c.long.replace(/^[^:]{1,20}: /, "") }))))));
   if (rowsS.length) box.append(signalKey());
   const flagBox = el("div", { class: "alerts" });
   for (const p of DATA.mine.filter(p => p.flag)) {

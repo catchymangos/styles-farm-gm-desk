@@ -59,15 +59,16 @@ def test_signal_chips_put_a_number_in_context():
     p = dict(name="William Nylander", kind="F", injury="Active")
     r = dict(form=dict(l5=0.56, season=1.78, toi_l5=16.0, toi_season=19.3), shoot=dict(g=11, xg=9.6, g_minus_xg=1.4, pp_toi=2.57),
              role=dict(found=True, pp="PP1"))
-    c = {x["icon"]: x for x in _chips(p, r)}
-    assert c["🧊"]["long"] == "Cold: 0.56 fantasy pts/gm over his last 5 games, 1.78 on the season"
-    assert c["⏱"]["short"] == "−3:18" and "16:00 a game over his last 5, 19:18 on the season" in c["⏱"]["long"]
-    assert c["⚡"]["short"] == "PP1" and "🎯" not in c and "🍀" not in c
+    c = {x["kind"]: x for x in _chips(p, r)}
+    assert c["cold"]["short"] == "Cold 0.6"
+    assert c["cold"]["long"] == "Cold: 0.56 fantasy pts/gm over his last 5 games, 1.78 on the season"
+    assert c["toi"]["short"] == "TOI −3:18" and "16:00 a game over his last 5, 19:18 on the season" in c["toi"]["long"]
+    assert c["pp"]["short"] == "PP1" and "due" not in c and "lucky" not in c
 
 
 def test_goalie_chips_use_save_percentage_not_goals():
     p = dict(name="Jesper Wallstedt", kind="G", injury="Active")
     r = dict(form=dict(l5=-0.36, season=3.28, starts=26), shoot=dict(svp=0.893, svp_base=0.911, sa=679))
-    c = {x["icon"]: x for x in _chips(p, r)}
-    assert c["🧊"]["long"].startswith("Cold: -0.36 fantasy pts/start over his last 5 starts")
-    assert c["🎯"]["long"] == "Due: save percentage .893, against his normal .911"
+    c = {x["kind"]: x for x in _chips(p, r)}
+    assert c["cold"]["long"].startswith("Cold: -0.36 fantasy pts/start over his last 5 starts")
+    assert c["due"]["long"] == "Due: save percentage .893, against his normal .911"
