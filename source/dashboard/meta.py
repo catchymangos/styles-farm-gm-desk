@@ -159,3 +159,51 @@ def stream_value(sim, roster: list[int], fa_idx: list[int], rows, horizon: int =
     wk = days / 7
     return dict(per_week=round(float(gain.sum() / wk), 1), hold_per_week=round(hold / wk, 1), holder=rows[worst]["name"],
                 days=days, nights_used=int((gain > 0).sum()), first=[p for p in picks[:3]])
+
+
+def nightly_stream(sim, roster: list[int], keep_out: set[int], fa_idx: list[int], rows, nights: int = 2,
+                   min_gain: float = 1.0) -> dict | None:
+    """Tonight's (and tomorrow's) stream pick for one roster spot.
+
+    roster: the roster after today's add/drop plan. The spot is the one whose player adds least to the
+    lineup over the next 14 days (players the plan drops are left out: they're already going). Each night,
+    the free agent who adds the most to that night's lineup takes the spot; the next night, he is the drop
+    unless he's still the best pick. Only instant adds (free agents, not waivers) and healthy players."""
+    from adddrop import lineup_points
+    days = min(14, len(sim.days))
+    if days == 0:
+        return None
+    sl = slice(0, days)
+    def pts(ix, s=sl):
+        g = sim.goalies(tuple(sorted(ix)))
+        return lineup_points(sim.V[ix][:, s], sim.kinds[ix], g[s] if g is not None else None)
+    n_g = sum(1 for j in roster if sim.kinds[j] == "G")
+    cands = [j for j in roster if j not in keep_out and rows[j].get("model") and not (sim.kinds[j] == "G" and n_g <= 2)]
+    if not cands:
+        return None
+    full = pts(roster).sum()
+    loss = {j: full - pts([x for x in roster if x != j]).sum() for j in cands}
+    holder = min(cands, key=lambda j: loss[j])
+    base = [j for j in roster if j != holder]
+    out, occ = [], holder  # occ: whoever holds the spot going into the night
+    for t in range(min(nights, len(sim.days))):
+        one = slice(t, t + 1)
+        bp = pts(base, one)[0]
+        hold_t = pts(base + [occ], one)[0] - bp
+        best, who = 0.0, None
+        for a in fa_idx:
+            if a == occ or sim.V[a, t] <= 0 or sim.kinds[a] == "G":
+                continue
+            v = pts(base + [a], one)[0] - bp
+            if v > best:
+                best, who = v, a
+        day = sim.days[t].date().isoformat()
+        if who is None or best - hold_t < min_gain:
+            out.append(dict(date=day, add=None, keep=rows[occ]["name"], hold=round(float(hold_t), 1)))
+            continue
+        r = rows[who]
+        out.append(dict(date=day, add=r["name"], team=r["team"], pos=r["pos"], rate=round(r.get("rate") or 0, 2),
+                        season=r.get("espn_ppg"), gp=r.get("espn_gp"), gain=round(float(best), 1), hold=round(float(hold_t), 1),
+                        drop=rows[occ]["name"], first=occ == holder))
+        occ = who
+    return dict(spot=rows[holder]["name"], spot_14=round(float(loss[holder]), 1), nights=out)

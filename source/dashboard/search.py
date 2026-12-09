@@ -357,7 +357,11 @@ def build(mine: list[dict], fas: list[dict], league: dict[str, list[dict]], tabl
                         nights=_meta.light_nights(sim, active, sched), goalie_mode=GOALIE_MODE,
                         goalies=sorted(({"name": rows[i]["name"], "ros": round(marg[i]["ros"])} for i in active if rows[i]["kind"] == "G"),
                                        key=lambda x: -x["ros"]),
-                        stream=_meta.stream_value(sim, post, [a for a in left if not _hurt(rows[a])], rows))
+                        stream=_meta.stream_value(sim, post, [a for a in left if not _hurt(rows[a])], rows),
+                        nightly=_meta.nightly_stream(sim, post, {d for _, d, _ in plan} | {a for a, _, _ in plan},
+                                                     [a for a in left if not _hurt(rows[a]) and rows[a].get("state") != "waivers"
+                                                      and (rows[a].get("espn_gp") or 0) >= 10], rows),
+                        plan_adds=len(plan))
     except Exception as e:  # noqa: BLE001
         meta_out = dict(error=str(e))
     return dict(recs=recs, plan=plan_out, league=league_rows, unlisted=unl, pulled=pulled or {}, meta=meta_out,
