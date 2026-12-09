@@ -502,7 +502,8 @@ def _rec_mine(i, r, P, opts, trade) -> dict:
             out["verdict"] = "Keep: core"
         mine_p = r.get("espn_ppg")
         stream = sorted([o for o in ok if o[1]["week"] >= STREAM_WEEK and o[1]["ros"] >= STREAM_ROS_FLOOR
-                         and mine_p is not None and (rows[o[0]].get("espn_ppg") or 0) >= mine_p],  # he'd be gone for good
+                         and mine_p is not None and (rows[o[0]].get("espn_ppg") or 0) >= mine_p
+                         and (rows[o[0]].get("rate") or 0) >= (r.get("rate") or 0)],  # he'd be gone for good
                         key=lambda o: -o[1]["week"])
         if stream:
             a = rows[stream[0][0]]
@@ -609,7 +610,8 @@ def _rec_fa(a, r, P, opts, opts_now) -> dict:
     # Svechnikov, 2.15, to stream Meier, 1.94).
     def _expendable(d):
         a_p, d_p = r.get("espn_ppg"), rows[d].get("espn_ppg")
-        return a_p is not None and d_p is not None and d_p <= a_p
+        # ...and no better by the model's projection either (it carries his past seasons)
+        return a_p is not None and d_p is not None and d_p <= a_p and (rows[d].get("rate") or 0) <= (r.get("rate") or 0)
     stream = sorted([o for o in ok if max(o[1]["week"], o[1]["next"]) >= STREAM_WEEK and o[1]["ros"] >= STREAM_ROS_FLOOR
                      and _expendable(o[0])],
                     key=lambda o: -max(o[1]["week"], o[1]["next"]))

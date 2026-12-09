@@ -140,7 +140,7 @@ def stream_value(sim, roster: list[int], fa_idx: list[int], rows, horizon: int =
     if not cands:
         return None
     sk = [j for j in cands if sim.kinds[j] != "G" and rows[j].get("espn_ppg") is not None] or cands
-    worst = min(sk, key=lambda j: rows[j].get("espn_ppg") or 0)  # same stream spot as nightly_stream
+    worst = min(sk, key=lambda j: rows[j].get("proj_ros") or 0)  # same stream spot as nightly_stream
     base = [j for j in roster if j != worst]
     bp = pts(base)
     hold = float(full.sum() - bp.sum())
@@ -184,10 +184,11 @@ def nightly_stream(sim, roster: list[int], keep_out: set[int], fa_idx: list[int]
         return None
     full = pts(roster).sum()
     loss = {j: full - pts([x for x in roster if x != j]).sum() for j in cands}
-    # The stream spot is your lowest scorer per game this season (Sameer's yardstick), not the one the 14-day
-    # simulation needs least: that picked Pastrnak and Toews on 12-09, players nobody should cut for a one-night add.
+    # The stream spot is your lowest rest-of-season projection: the model blends four seasons, so a veteran in a
+    # cold stretch keeps credit for his track record. Not the 14-day simulation (picked Pastrnak and Toews on
+    # 12-09) and not raw season pts/gm (picked Crosby: 1.48 this season, 1.81 projected).
     sk = [j for j in cands if sim.kinds[j] != "G" and rows[j].get("espn_ppg") is not None] or cands
-    holder = min(sk, key=lambda j: (rows[j].get("espn_ppg") or 0, loss[j]))
+    holder = min(sk, key=lambda j: (rows[j].get("proj_ros") or 0, loss[j]))
     base = [j for j in roster if j != holder]
     out, occ = [], holder  # occ: whoever holds the spot going into the night
     for t in range(min(nights, len(sim.days))):
@@ -199,8 +200,8 @@ def nightly_stream(sim, roster: list[int], keep_out: set[int], fa_idx: list[int]
             if a == occ or sim.V[a, t] <= 0 or sim.kinds[a] == "G":
                 continue
             # never stream away someone who scores more per game this season than the add (he's gone for good)
-            if (rows[a].get("espn_ppg") or 0) < (rows[occ].get("espn_ppg") or 0):
-                continue
+            if (rows[a].get("espn_ppg") or 0) < (rows[occ].get("espn_ppg") or 0) or (rows[a].get("rate") or 0) < (rows[occ].get("rate") or 0):
+                continue  # the add must match him on BOTH season pts/gm and the model's projection
             v = pts(base + [a], one)[0] - bp
             if v > best:
                 best, who = v, a
