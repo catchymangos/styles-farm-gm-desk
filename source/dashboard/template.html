@@ -911,6 +911,8 @@ function renderAdvice(d, box, left, nGames) {
   if (!moves.length) ch.append(el("div", { class: "alert good" }, el("b", { class: "t", text: "Nothing to change" }), el("span", { text: "Everyone healthy who plays is in an active slot." })));
   for (const c of d.changes.filter(c => c.action === "note")) ch.append(el("div", { class: "alert info" }, el("b", { class: "t", text: c.name }), el("span", { text: c.why })));
   box.append(el("p", { class: "ctl-label", text: "Change in ESPN" }), ch);
+  const sp = streamPick(d.date);
+  if (sp) box.append(el("p", { class: "ctl-label", text: "Stream pick" }), sp);
 
   // 3. The lineup itself
   const moved = new Set(d.changes.filter(c => c.action === "start").map(c => c.name));
@@ -957,6 +959,24 @@ function renderAdvice(d, box, left, nGames) {
     el("p", { class: "row", text: `Sources: ${d.sources.join(", ") || "none"}${DATA.lineup.news_ok ? ", ESPN injury news" : ""}, your ESPN roster.` + (errs.length ? ` Unavailable: ${errs.join("; ")}.` : "") }))));
 }
 
+
+// Nightly stream pick (dashboard/meta.py nightly_stream): one roster spot rotates to the free agent who adds most that night.
+function streamPick(date) {
+  const M = DATA.search && DATA.search.meta, N = M && M.nightly;
+  const n = N && (N.nights || []).find(x => x.date === date);
+  if (!n) return null;
+  const adds = M.plan_adds ? " Moves on the Moves tab come first (10+ each over the season)." : "";
+  if (!n.add) return el("div", { class: "alert info" }, el("b", { class: "t", text: `No stream: keep ${n.keep}` }),
+    el("span", { text: `No free agent beats ${last(n.keep)}'s ${fmt(n.hold, 1)} fantasy pts that night by a full point.` }));
+  const fa = (DATA.free_agents || []).find(p => p.name === n.add) || {};
+  const c = chips(Object.assign({ kind: n.pos === "D" ? "D" : "F", injury: "Active" }, fa, { name: n.add }), true);
+  return el("div", { class: "alert good stream" },
+    el("b", { class: "t" }, "Add ", plink(n.add), ", drop ", plink(n.drop)),
+    el("span", { text: `+${fmt(n.gain, 1)} fantasy pts that night` + (n.hold ? ` vs ${fmt(n.hold, 1)} from ${last(n.drop)}` : `: ${last(n.drop)} has no game`) +
+      `. ${last(n.add)}: ${fmt(n.season)} fantasy pts/gm in ${n.gp} games.` +
+      (n.first ? ` ${last(n.drop)}'s spot adds least over the next 2 weeks, so it's your stream spot.` : "") +
+      ` Uses 1 of 7 weekly adds.${adds}` }), c);
+}
 
 function renderLive(d, box) {
   const L = d.live, rows = d.scored || [];
