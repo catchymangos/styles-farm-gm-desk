@@ -133,6 +133,8 @@ details.scout > div { padding: 0 0 8px; display: flex; flex-direction: column; g
 .alert.bad { border-left-color: var(--bad); }
 .alert.info { border-left-color: var(--muted); }
 .alert.good { border-left-color: var(--good); }
+.fresh-box { margin: 0 0 14px; }
+.fa-asof { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
 .alert b.t { font: 800 19px var(--display); text-transform: uppercase; letter-spacing: .02em; line-height: 1.1; }
 .alert span { color: var(--muted); font-size: 15px; }
 details.more { background: var(--panel); border: 2px solid var(--line); }
@@ -359,6 +361,7 @@ ul.why.also li { font-size: 15px; color: var(--muted); }
       <span id="refresh-msg" aria-live="polite"></span>
     </div>
   </header>
+  <div class="alerts fresh-box" id="fresh" hidden></div>
 
   <section class="score" id="score" aria-label="This week's matchup"></section>
 
@@ -968,7 +971,33 @@ function renderAdvice(d, box, left, nGames) {
 
 
 // Nightly stream pick (dashboard/meta.py nightly_stream): one roster spot rotates to the free agent who adds most that night.
+// Freshness gate (dashboard/fresh.py). Checked again here at view time, so an old page stops offering Adds by
+// itself once the free-agent list or the last check of other teams' moves passes 24 h, even if no build ran.
+const FRESH = (DATA && DATA.fresh) || null;
+const ageH = iso => iso ? (Date.now() - new Date(iso).getTime()) / 36e5 : Infinity;
+const FRESH_WHY = (() => {
+  if (!FRESH) return ["This build has no record of when the free-agent list was pulled."];
+  const max = FRESH.max_age_h || 24, why = (FRESH.problems || []).slice();
+  if (!why.length && ageH(FRESH.pulled.free_agents) > max) why.push(`The free-agent list is ${Math.round(ageH(FRESH.pulled.free_agents))} h old (limit ${max} h).`);
+  if (!why.length && ageH(FRESH.available_checked) > max) why.push(`Other teams' moves were last checked ${Math.round(ageH(FRESH.available_checked))} h ago (limit ${max} h).`);
+  return why;
+})();
+const ADDS_OK = !FRESH_WHY.length;
+function faAsOf() {
+  if (!FRESH) return null;
+  const P = FRESH.pulled, chk = FRESH.available_checked;
+  return el("p", { class: "fa-asof", text: `Free agent in ESPN ${etTime(P.free_agents)} ET · other teams' moves checked ${etTime(chk)} ET. Confirm in ESPN before claiming.` });
+}
+function renderFresh() {
+  const box = document.getElementById("fresh"); box.textContent = "";
+  if (!ADDS_OK) box.append(el("div", { class: "alert bad" }, el("b", { class: "t", text: "Add calls are off" }),
+    el("span", { text: FRESH_WHY.join(" ") + " Nothing here is offered as an Add until the next ESPN pull." })));
+  for (const w of (FRESH && FRESH.warnings) || []) box.append(el("div", { class: "alert" }, el("b", { class: "t", text: "Stale input" }), el("span", { text: w })));
+  box.hidden = !box.childNodes.length;
+}
+
 function streamPick(date) {
+  if (!ADDS_OK) return null;
   const M = DATA.search && DATA.search.meta, N = M && M.nightly;
   const n = N && (N.nights || []).find(x => x.date === date);
   if (!n) return null;
@@ -982,7 +1011,7 @@ function streamPick(date) {
     el("span", { text: `+${fmt(n.gain, 1)} fantasy pts that night` + (n.hold ? ` vs ${fmt(n.hold, 1)} from ${last(n.drop)}` : `: ${last(n.drop)} has no game`) +
       `. ${last(n.add)}: ${fmt(n.season)} fantasy pts/gm in ${n.gp} games.` +
       (n.first ? ` ${last(n.drop)}'s spot adds least over the next 2 weeks, so it's your stream spot.` : "") +
-      ` Uses 1 of 7 weekly adds.${adds}` }), c);
+      ` Uses 1 of 7 weekly adds.${adds}` }), c, faAsOf());
 }
 
 function renderLive(d, box) {
@@ -1293,6 +1322,8 @@ function renderPlayer(name) {
     const stale = rec.side && (p.status === "mine") !== (rec.side === "mine");
     if (stale) vb.append(el("p", { class: "note", text: `This call is from the morning build, before ${p.status === "mine" ? "he joined your roster" : "he left your roster"}. Tomorrow's build redoes it.` }));
     const acting = /^(Add|Replace|Stream|Trade for)$/.test(rec.verdict);
+    if (/^(fa|waivers)$/.test(p.status) && !ADDS_OK) vb.append(el("p", { class: "note", text: "Add calls are off: " + FRESH_WHY.join(" ") + " Check ESPN that he's still available." }));
+    else if (/^(fa|waivers)$/.test(p.status)) vb.append(faAsOf());
     if (rec.gains && rec.vs) vb.append(el("p", { class: "ctl-label", text: acting ? "What the move does to your lineup, in fantasy points" : `The closest swap (${rec.vs}) and what it would do, in fantasy points` }));
     if (rec.gains) vb.append(el("div", { class: "vgains" }, ...[["ros", "Rest of season", 0], ["week", "This week", 1], ["next", "Next week", 1]].map(([k, t, d]) =>
       el("div", {}, el("b", { class: rec.gains[k] > 0 ? "pos-txt" : rec.gains[k] < 0 ? "neg-txt" : "", text: sgn(rec.gains[k], d) }), el("span", { text: t })))));
@@ -1428,6 +1459,7 @@ function planMoves() {
 }
 function renderMoves() {
   const box = document.getElementById("moves"); box.textContent = "";
+  if (!ADDS_OK) { box.append(el("p", { class: "empty", text: "Add calls are off until fresh ESPN data comes in: " + FRESH_WHY.join(" ") })); return; }
   const all = planMoves() || bestMoves("ros"), list = all.slice(0, 3);
   const taken = new Set(list.map(x => x.add.name));
   if (!list.length) box.append(el("p", { class: "empty", text: "No free agent is clearly better than anyone on your roster right now. Hold." }));
@@ -1445,6 +1477,7 @@ function renderMoves() {
         ? (depth || `${last(m.drop.name)} is one of ${nG} goalies for 2 goalie slots, so his roster spot is worth more as a skater.`)
         : `This swaps a ${m.drop.kind === "D" ? "defenceman" : "forward"} for a ${m.add.kind === "G" ? "goalie" : m.add.kind === "D" ? "defenceman" : "forward"}; the simulation fills the lineup slots day by day, so it counts only nights each would actually play.` }));
     }
+    card.append(faAsOf());
     card.append(tape(m, SC(m.add.name), SC(m.drop.name)));
     card.append(sb.frag);
     box.append(card);
@@ -1688,6 +1721,7 @@ else {
   if (luWhen && luWhen !== DATA.built && DATA.lineup_refreshed) {
     stamp.append(el("b", { text: `Lineup ${etTime(luWhen)} ET` }), ` · moves and players ${etTime(DATA.espn_pulled)} ET`);
   } else stamp.textContent = `Updated ${etTime(DATA.espn_pulled)} ET`;
+  renderFresh();
   setupRefresh();
   document.getElementById("horizon").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.h = b.dataset.h; render(); } });
   document.getElementById("posf").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.k = b.dataset.k; render(); } });

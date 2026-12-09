@@ -63,8 +63,8 @@ def _raw_player(p: dict, state: str, slot: str = "") -> dict:
 
 
 def load_mine() -> list[dict]:
-    f = SCAN / "roster.json" if (SCAN / "roster.json").exists() else ESPN / "roster.json"
-    d = json.loads(f.read_text())
+    # Always the daily roster pull (espn/roster.json). A separate scan/roster.json was days old on 12-09.
+    d = json.loads((ESPN / "roster.json").read_text())
     if "data" in d:
         return [_raw_player(p, "mine", p["lineupSlot"]) for p in d["data"]["roster"]]
     from build import load_roster  # compact format
@@ -72,7 +72,10 @@ def load_mine() -> list[dict]:
 
 
 def load_pool() -> tuple[list[dict], dict]:
+    import fresh
     seen, out, meta = set(), [], {}
+    taken = fresh.taken()  # claimed since the pull (league rosters / transactions)
+    meta["pulled"] = fresh.check()["pulled"]["scan"] or "unknown"
     for f in sorted(SCAN.glob("fa_*.json")):
         d = json.loads(f.read_text())["data"]
         meta[d.get("position", f.stem)] = len(d["freeAgents"])
@@ -81,7 +84,7 @@ def load_pool() -> tuple[list[dict], dict]:
             if st not in ("free_agent", "waivers"):
                 continue
             k = norm(p["name"])
-            if k in seen:
+            if k in seen or k in taken:
                 continue
             seen.add(k)
             out.append(_raw_player(p, st))

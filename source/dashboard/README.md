@@ -3,9 +3,15 @@
 Self-contained page: `index.html` (data embedded; opens offline in any browser).
 
 ## Refresh
-1. Pull fresh ESPN data into `espn/` (Claude does this with the Flaim ESPN connector):
-   `roster.json` (your team), `league/others.json` (every other team, for the Trades view), `free_agents_all.json` (top 100 by ownership), `free_agents_extra.json` (deeper D and G).
+1. Pull fresh ESPN data into `espn/` with the Flaim ESPN connector (platform espn, sport hockey, league 707615099, season 2026). REQUIRED EVERY DAILY RUN, all in the same session (since 2026-12-09; the page blocks Add calls without them):
+   - `roster.json`: get_roster team_id 5, compact format, with `"matchup"` from get_matchups.
+   - `free_agents_all.json`: get_free_agents count 100.
+   - `scan/fa_C.json`, `fa_LW.json`, `fa_RW.json`, `fa_D.json` (get_free_agents position X, count 100) and `scan/fa_G.json` (position G, count 100). Raw Flaim JSON; when a result comes back inline rather than as a file, write the rows as `{"data": {"position": X, "freeAgents": [{name, position, proTeam, injuryStatus, stats, pointsPerGame, percentOwned, acquisitionState}]}}`. These replace the old `free_agents_extra.json` (delete it if present).
+   - `league/others.json`: get_roster all_teams true (one call), compact format, every team but Styles Farm; team names without trailing spaces and with straight apostrophes.
+   - `transactions.json`: get_transactions count 100, as `{"pulled": ISO, "rows": [{"ts": ISO UTC, "team", "add": [names], "drop": [names]}]}`.
    Raw Flaim JSON or the compact row format both work.
+
+   **Freshness guard (`fresh.py`, added 2026-12-09 after McAvoy was claimed at 7:57 AM and still shown as an Add that night).** Pull times live in `espn/pulls.json`. Every build stamps each input whose CONTENT changed since its last stamp (a rewrite is a new pull; copying the folder is not, which is how days-old scan pages passed the old file-time check). You can also stamp by hand: `python dashboard/fresh.py stamp free_agents scan league transactions roster matchup`. Any free agent found on a league roster or in a transaction is dropped. Add calls are switched off (build and, again, the page itself at view time) when the free-agent list or the last check of other teams' moves (others.json or transactions.json) is over 24 h old; scan pages count only when pulled within 3 h of the main list. `python dashboard/fresh.py` prints the current state.
 2. `python dashboard/build.py` (add `--refresh` to re-download this season's NHL games, `--date YYYY-MM-DD` to run as of another day).
 3. Republish `index.html` to the Claude artifact.
 4. build.py also pushes `site/index.html` (a standalone copy) to GitHub Pages: repo catchymangos/styles-farm-gm-desk, live at https://catchymangos.github.io/styles-farm-gm-desk/. It prints whether the push worked; if not, attach that repo with push access and run `python dashboard/build.py --pages-only`. `--no-pages` skips it.
