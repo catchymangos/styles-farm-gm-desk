@@ -34,7 +34,7 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
 from adddrop import (OUT, ROS_UPGRADE, STREAM_ROS_FLOOR, STREAM_WEEK, blockers, cautions,  # noqa: E402
-                     lineup_points, value_matrix)
+                     goalie_points_confirmed, lineup_points, value_matrix)
 from fmodel.config import LINEUP  # noqa: E402
 from fmodel.players import norm  # noqa: E402
 
@@ -43,6 +43,11 @@ STASH_RATE = 1.8      # injured free agent worth an IR stash (model pts/gm), as 
 OUT_DAYS = 10         # days an IR/Out player is assumed to miss (adddrop default)
 FILL_CANDIDATES = 3   # free agents tried for the open spot a 2-for-1 leaves
 PLAN_STEPS = 7        # moves assumed made before any other call (at most the 7 adds per matchup)
+GOALIE_MAX = 4        # ESPN position limit in this league (get_league_info positionLimits: 4 goalies)
+# How goalie slots are scored. "confirmed": you set goalies after starters are announced (the game-day alerts
+# make that possible), so a 3rd/4th goalie fills the nights a top-two goalie sits. "expected": top two goalies
+# by expected points each day, blind to who starts (the old method; undervalues goalie depth).
+GOALIE_MODE = "confirmed"
 STAR_GAP = 0.25       # in a 2-for-1 they must get one player within this many pts/gm of the one they give (no two-scrubs-for-a-star)
 
 
@@ -64,14 +69,15 @@ def _unit(r):
 
 
 def _gp(r):
-    return f"{r.get('espn_gp') or 0} {'starts' if r['kind'] == 'G' else 'GP'}"
+    n = r.get("espn_gp") or 0
+    return f"{n} {'start' if r['kind'] == 'G' else 'game'}{'' if n == 1 else 's'}"
 
 
 def _season(r) -> str:
     """'1.84 pts/gm in 31 GP' from ESPN's own season totals under league scoring."""
     if r.get("espn_ppg") is None:
         return "no ESPN season stats"
-    return f"{_f(r['espn_ppg'])} {_unit(r)} in {_gp(r)}"
+    return f"{_f(r['espn_ppg'])} fantasy {_unit(r)} in {_gp(r)} this season"
 
 
 def _model(r):
@@ -113,6 +119,9 @@ class Sim:
                 src.append(q)
         self.V = value_matrix(src, sched, self.days, OUT_DAYS)
         self.kinds = np.array([r["kind"] for r in rows])
+        self.share = np.array([(r.get("start_share") or 0.0) if r["kind"] == "G" else 1.0 for r in rows])
+        self.team = [r.get("model_team") or r.get("team") or "" for r in rows]
+        self._g: dict = {}
         self.masks = {"week": np.asarray(self.days < week_end),
                       "next": np.asarray((self.days >= week_end) & (self.days < week_end + pd.Timedelta(days=7))),
                       "ros": np.ones(len(self.days), bool)}
@@ -121,9 +130,18 @@ class Sim:
     def score(self, idx) -> dict:
         key = tuple(sorted(idx))
         if key not in self._cache:
-            per_day = lineup_points(self.V[list(key)], self.kinds[list(key)])
+            per_day = lineup_points(self.V[list(key)], self.kinds[list(key)], self.goalies(key))
             self._cache[key] = {h: float(per_day[m].sum()) for h, m in self.masks.items()}
         return self._cache[key]
+
+    def goalies(self, key):
+        """Goalie-slot points for this roster's goalies, cached by goalie set (skater swaps reuse it)."""
+        if GOALIE_MODE != "confirmed":
+            return None
+        g = tuple(j for j in key if self.kinds[j] == "G")
+        if g not in self._g:
+            self._g[g] = goalie_points_confirmed(self.V[list(g)], self.share[list(g)], [self.team[j] for j in g])
+        return self._g[g]
 
     def delta(self, new, old) -> dict:
         a, b = self.score(new), self.score(old)
@@ -171,6 +189,8 @@ def build(mine: list[dict], fas: list[dict], league: dict[str, list[dict]], tabl
                     continue  # no model data means no evidence he's expendable: never suggested as a drop
                 if sim.kinds[d] == "G" and sim.kinds[a] != "G" and n_g <= LINEUP["G"]:
                     continue  # never leave fewer goalies than goalie slots
+                if sim.kinds[a] == "G" and sim.kinds[d] != "G" and n_g >= GOALIE_MAX:
+                    continue  # ESPN allows at most 4 goalies on a roster in this league
                 new = [j for j in roster if j != d] + [a]
                 out.append((a, d, sim.delta(new, roster), blockers(rows[a], rows[d])))
         return out
@@ -187,6 +207,7 @@ def build(mine: list[dict], fas: list[dict], league: dict[str, list[dict]], tabl
     # Every other call is made on top of it, so two players never claim the same roster spot
     # (with four goalies on the roster, almost any free agent "beats" the fourth goalie).
     plan, plan_alts, post, left = [], [], list(active), list(healthy_fa)
+    pre_roster = []
     for _ in range(PLAN_STEPS):
         m = [o for o in all_moves(post, left) if not o[3] and o[2]["ros"] >= ROS_UPGRADE]
         if not m:
@@ -194,6 +215,7 @@ def build(mine: list[dict], fas: list[dict], league: dict[str, list[dict]], tabl
         # ties (e.g. two bench players who'd never play) go to dropping the less valuable player
         a, d, dd, _bl = max(m, key=lambda o: (round(o[2]["ros"], 1), -vsum[o[1]]))
         plan.append((a, d, dd))
+        pre_roster.append(list(post))
         plan_alts.append(sorted([o for o in m if o[1] == d and o[0] != a], key=lambda o: -o[2]["ros"])[:2])
         post = [j for j in post if j != d] + [a]
         left.remove(a)
@@ -298,8 +320,9 @@ def build(mine: list[dict], fas: list[dict], league: dict[str, list[dict]], tabl
     post_drop, post_add = index(moves_post)
     plan_by_add = {a: (k, d, dd) for k, (a, d, dd) in enumerate(plan, 1)}
     plan_by_drop = {d: (k, a, dd) for k, (a, d, dd) in enumerate(plan, 1)}
-    P = dict(vsum=vsum, rows=rows, active=active, marg=marg, ir_used=ir_used, plan=plan, plan_by_add=plan_by_add,
-             plan_by_drop=plan_by_drop, kind_word=kind_word)
+    P = dict(vsum=vsum, rows=rows, active=active, my_all=my_all, rank_of=rank_of, marg=marg, ir_used=ir_used, plan=plan, plan_by_add=plan_by_add,
+             plan_by_drop=plan_by_drop, kind_word=kind_word, sim=sim,
+             depth={d: _goalie_depth(sim, pre_roster[k - 1], d, a, rows) for k, (a, d, dd) in enumerate(plan, 1) if rows[d]["kind"] == "G" and rows[a]["kind"] != "G"})
     for i in my_all:
         r = rows[i]
         recs[r["name"]] = _rec_mine(i, r, P, post_drop.get(i, []), give_value.get(i)) | {"rank": rank_of(r), "side": "mine"}
@@ -327,7 +350,17 @@ def build(mine: list[dict], fas: list[dict], league: dict[str, list[dict]], tabl
     league_rows = [dict(rows[j], owner=t) for t, idx in teams.items() for j in idx]
     plan_out = [dict(step=k, add=rows[a]["name"], drop=rows[d]["name"], gains=_g(dd),
                      alts=[_alt(rows[o[0]], o[2]) for o in plan_alts[k - 1]]) for k, (a, d, dd) in enumerate(plan, 1)]
-    return dict(recs=recs, plan=plan_out, league=league_rows, unlisted=unl, pulled=pulled or {},
+    try:
+        import meta as _meta
+        idx_by_team = {"Styles Farm": active, **{t: ix for t, ix in teams.items()}}
+        meta_out = dict(history=_meta.history(), usage=_meta.usage(sim, rows, idx_by_team),
+                        nights=_meta.light_nights(sim, active, sched), goalie_mode=GOALIE_MODE,
+                        goalies=sorted(({"name": rows[i]["name"], "ros": round(marg[i]["ros"])} for i in active if rows[i]["kind"] == "G"),
+                                       key=lambda x: -x["ros"]),
+                        stream=_meta.stream_value(sim, post, [a for a in left if not _hurt(rows[a])], rows))
+    except Exception as e:  # noqa: BLE001
+        meta_out = dict(error=str(e))
+    return dict(recs=recs, plan=plan_out, league=league_rows, unlisted=unl, pulled=pulled or {}, meta=meta_out,
                 base={h: round(v, 1) for h, v in base.items()},
                 rules=dict(ros_upgrade=ROS_UPGRADE, stream_week=STREAM_WEEK, stream_ros_floor=STREAM_ROS_FLOOR,
                            trade_min=TRADE_MIN, stash_rate=STASH_RATE))
@@ -359,45 +392,77 @@ def _g(dd):
 def _flag_line(r) -> str | None:
     f = r.get("flag") or ""
     if f.startswith("SELL-HIGH"):
-        return "Shooting well above his norm: expect his scoring to dip toward the model's " + f"{_f(_model(r))} {_unit(r)}."
+        if r["kind"] == "G":
+            return f"His save percentage is well above the model's estimate of his true level, so expect his fantasy points per start to fall toward {_f(_model(r))}."
+        return f"His shooting percentage is well above his three-year norm, so expect his scoring to fall toward the model's {_f(_model(r))} fantasy pts/gm."
     if f.startswith("BUY-LOW"):
-        return "Shooting well below his norm: the model expects him to pick up to " + f"{_f(_model(r))} {_unit(r)}."
+        if r["kind"] == "G":
+            return f"His save percentage is well below the model's estimate of his true level, so expect his fantasy points per start to rise toward {_f(_model(r))}."
+        return f"His shooting percentage is well below his three-year norm, so expect his scoring to rise toward the model's {_f(_model(r))} fantasy pts/gm."
     return None
 
 
-def _plan_words(P, skip=None) -> str:
-    xs = [f"{P['rows'][a]['name']} for {P['rows'][d]['name']}" for a, d, _ in P["plan"] if a != skip]
-    return "; ".join(xs)
+def _fp(x, d=0) -> str:
+    """'27 fantasy points' with the sign spelled out by the caller's verb."""
+    v = abs(x)
+    return f"{v:.{d}f} fantasy point{'' if round(v, d) == 1 else 's'}"
+
+
+def _change(x, d=0) -> str:
+    """'gain you 5 fantasy points' / 'cost you 41 fantasy points' / 'change nothing'."""
+    if round(x, d) == 0:
+        return "change nothing"
+    return ("gain you " if x > 0 else "cost you ") + _fp(x, d)
+
+
+def _sentence(t: str) -> str:
+    return t[0].upper() + t[1:] + ("" if t.endswith(".") else ".")
+
+
+def _rank_words(r, P) -> str | None:
+    """'By the model he's your 2nd-best goalie of 4 (2.47 pts/start).'"""
+    same = sorted([j for j in P["my_all"] if P["rows"][j]["kind"] == r["kind"] and P["rows"][j].get("model")],
+                  key=lambda j: -(_model(P["rows"][j]) or 0))
+    names = [P["rows"][j]["name"] for j in same]
+    if r["name"] not in names:
+        return None
+    k = names.index(r["name"]) + 1
+    best = "best" if k == 1 else f"{k}{_ord(k)}-best"
+    return f"By the model he's your {best} {P['kind_word'][r['kind']]} of {len(names)} ({_f(_model(r))} {_unit(r)})."
+
+
+CORE_RANK = {"F": 60, "D": 30, "G": 12}  # league-wide model rank that makes a player a core piece (about 2 per team)
 
 
 def _rec_mine(i, r, P, opts, trade) -> dict:
-    rows, active, marg = P["rows"], P["active"], P["marg"]
+    rows = P["rows"]
     n = _last(r["name"])
     why, extra = [], []
     if not r.get("model"):
-        return dict(verdict="No call", tone="info", headline=f"The model has no NHL data for {r['name']}, so there's no call on him.",
-                    why=[f"ESPN: {_season(r)}."], missing=["model projection"])
+        return dict(verdict="No call", tone="info", headline=f"The model has no NHL data matching {r['name']}, so there's no call on him.",
+                    why=[f"ESPN: {_season(r)}."], missing=["model projection"], extra=[])
     if r.get("slot") == "IR":
         v = "Hold on IR" if _hurt(r) else "Activate"
-        head = (f"{n} sits in your IR slot. Keep him there until he's cleared." if _hurt(r)
-                else f"{n} is in your IR slot but ESPN lists him active. Activate him or he can't score.")
-        why = [f"{_season(r)}; the model expects {_f(_model(r))} {_unit(r)} once he plays."]
+        head = (f"{n} is in your IR slot. Keep him there until he's cleared." if _hurt(r)
+                else f"{n} is in your IR slot but ESPN lists him as active. Move him to an active slot or he earns you nothing.")
+        why = [f"{_season(r)}; the model expects {_f(_model(r))} {_unit(r)} once he's back."]
         return dict(verdict=v, tone="info" if _hurt(r) else "warn", headline=head, why=why, extra=[])
-    m = marg.get(i, {"ros": 0, "week": 0, "next": 0})
-    rank_in = sorted(active, key=lambda j: -marg[j]["ros"]).index(i) + 1
     why.append(f"{_season(r)}; the model expects {_f(_model(r))} {_unit(r)} from here.")
-    why.append(f"He's worth {_f(m['ros'], 0)} lineup points over the rest of the season, {rank_in}{_ord(rank_in)} of {len(active)} on your active roster.")
+    rw = _rank_words(r, P)
+    if rw:
+        why.append(rw)
     out = dict(vs=None, gains=None, conf=None)
     if i in P["plan_by_drop"]:
         k, a_i, dd = P["plan_by_drop"][i]
         a = rows[a_i]
         out.update(verdict="Replace", tone="bad", vs=a["name"], gains=_g(dd), conf=_conf(dd["ros"], a, r), plan_step=k,
-                   headline=f"Drop him for {a['name']}: {_s(dd['ros'])} pts rest of season (move {k} of today's add/drop plan).")
-        why.append(f"{a['name']} ({a['team']} {a['pos']}): {_season(a)}, model {_f(_model(a))}.")
+                   headline=f"Drop him for {a['name']}: {_s(dd['ros'])} fantasy points over the rest of the season (move {k} of today's add/drop plan).")
+        why.append(f"{a['name']} ({a['team']} {a['pos']}): {_season(a)}, model {_f(_model(a))} {_unit(a)}.")
+        if i in P["depth"]:
+            why.append(P["depth"][i])
         if dd["week"] < 0:
-            why.append(f"It costs {_f(-dd['week'], 1)} pts this week, so make the swap after his last game this week if you're chasing the matchup.")
-        for c in cautions(a, r):
-            extra.append(c[0].upper() + c[1:] + ".")
+            why.append(f"It costs you {_fp(dd['week'], 1)} this week, so make the swap after his last game this week if you're chasing the matchup.")
+        extra += [_sentence(c) for c in cautions(a, r)]
         out.update(why=why, extra=extra)
         return out
     ok = sorted([o for o in opts if not o[2]], key=lambda o: -o[1]["ros"])
@@ -406,39 +471,41 @@ def _rec_mine(i, r, P, opts, trade) -> dict:
     if best and best[1]["ros"] >= ROS_UPGRADE:
         a = rows[best[0]]
         out.update(verdict="Replace", tone="bad", vs=a["name"], gains=_g(best[1]), conf=_conf(best[1]["ros"], a, r),
-                   headline=f"Drop him for {a['name']}: {_s(best[1]['ros'])} pts rest of season, on top of today's add/drop plan.")
-        why.append(f"{a['name']} ({a['team']} {a['pos']}): {_season(a)}, model {_f(_model(a))}.")
+                   headline=f"Drop him for {a['name']}: {_s(best[1]['ros'])} fantasy points over the rest of the season, on top of today's add/drop plan.")
+        why.append(f"{a['name']} ({a['team']} {a['pos']}): {_season(a)}, model {_f(_model(a))} {_unit(a)}.")
         out["alts"] = [_alt(rows[o[0]], o[1]) for o in ok[1:3] if o[1]["ros"] >= ROS_UPGRADE]
-        for c in cautions(a, r):
-            extra.append(c[0].upper() + c[1:] + ".")
+        extra += [_sentence(c) for c in cautions(a, r)]
     else:
         out.update(verdict="Keep", tone="good")
+        same_ok = [o for o in ok if rows[o[0]]["kind"] == r["kind"]]
+        show = same_ok[0] if same_ok else best
         if blocked and blocked[0][1]["ros"] >= ROS_UPGRADE:
             a = rows[blocked[0][0]]
             out.update(vs=a["name"], gains=_g(blocked[0][1]))
-            out["headline"] = f"The model likes {a['name']} by {_s(blocked[0][1]['ros'])}, but the real numbers say wait."
+            out["headline"] = (f"The model rates {a['name']} {_fp(blocked[0][1]['ros'])} better over the rest of the season, "
+                               f"but this season's numbers say keep {n}.")
             why.append(f"Why not {_last(a['name'])}: {blocked[0][2][0]}.")
-        elif best:
-            a = rows[best[0]]
-            out.update(vs=a["name"], gains=_g(best[1]))
-            out["headline"] = (f"No free agent beats him by 10+ points: the best swap, {a['name']}, is "
-                               f"{_s(best[1]['ros'])} rest of season.")
+        elif show:
+            a = rows[show[0]]
+            out.update(vs=a["name"], gains=_g(show[1]))
+            out["headline"] = (f"No free agent gains you 10+ fantasy points in his place. The closest, {a['name']}, would "
+                               f"{_change(show[1]['ros'])} over the rest of the season.")
         else:
             out["headline"] = "No free agent improves your lineup in his place."
-        if rank_in <= max(3, len(active) // 3):
+        rk = P["rank_of"](r).get("model")
+        if rk and rk[0] <= CORE_RANK[r["kind"]]:
             out["verdict"] = "Keep: core"
         stream = sorted([o for o in ok if o[1]["week"] >= STREAM_WEEK and o[1]["ros"] >= STREAM_ROS_FLOOR], key=lambda o: -o[1]["week"])
         if stream:
             a = rows[stream[0][0]]
-            extra.append(f"This week only: streaming {a['name']} in his spot gains {_s(stream[0][1]['week'], 1)} pts this week "
-                         f"at {_s(stream[0][1]['ros'], 1)} rest of season.")
+            extra.append(f"This week only: streaming {a['name']} in his spot would gain you {_fp(stream[0][1]['week'], 1)} this week "
+                         f"and {_change(stream[0][1]['ros'], 1)} over the rest of the season.")
     fl = _flag_line(r)
     if fl:
         extra.append(fl)
     if trade:
-        txt = (f"Trade value: he could bring back {trade['get']} from {trade['team']} "
-               f"({_s(trade['me']['ros'])} for you rest of season, and their lineup doesn't get worse).")
-        extra.append(txt)
+        extra.append(f"Trade value: he could bring back {trade['get']} from {trade['team']}, which would {_change(trade['me']['ros'])} "
+                     "over the rest of the season without weakening their lineup.")
         out["trade"] = _trade_out(trade)
     out["why"] = why
     out["extra"] = extra
@@ -458,20 +525,43 @@ def _trade_out(t):
                 me_paper=round(t.get("me_paper", 0), 1), them=round(t["them"], 1), them_paper=round(t["them_paper"], 1))
 
 
+def _games_words(r) -> str:
+    gw, gn = r.get("games_week") or 0, r.get("games_next") or 0
+    return f"{gw} more game{'s' if gw != 1 else ''} this week and {gn} next week"
+
+
+def _goalie_depth(sim, roster, d, a, rows) -> str:
+    """What a 3rd/4th goalie does for the roster, against the skater who'd take his spot (both in fantasy points)."""
+    g = [j for j in roster if sim.kinds[j] == "G"]
+    rest = [j for j in g if j != d]
+    ones = lambda ix: goalie_points_confirmed((sim.V[ix] > 0).astype(float) * sim.share[ix][:, None], sim.share[ix],
+                                              [sim.team[j] for j in ix]).sum() if ix else 0.0
+    starts = ones(g) - ones(rest)
+    without = [j for j in roster if j != d]
+    keep = sim.score(roster)["ros"] - sim.score(without)["ros"]
+    swap = sim.score(without + [a])["ros"] - sim.score(without)["ros"]
+    nth = {3: "third", 4: "fourth"}.get(len(g), f"{len(g)}th")
+    mate = [rows[j]["name"].split()[-1] for j in rest if sim.team[j] == sim.team[d]]
+    why_few = f" (he backs up {mate[0]})" if mate else ""
+    return (f"As your {nth} goalie, set after starters are confirmed, {_last(rows[d]['name'])} fills about {starts:.0f} starts "
+            f"the rest of the season that your other goalies can't{why_few}: about {keep:.0f} fantasy points. "
+            f"{_last(rows[a]['name'])} in his spot: about {swap:.0f}, because your skater slots sit empty on many nights.")
+
+
 def _rec_fa(a, r, P, opts, opts_now) -> dict:
     rows, active, ir_used, kind_word = P["rows"], P["active"], P["ir_used"], P["kind_word"]
     opts = sorted(opts, key=lambda o: P["vsum"][o[0]])  # equal gains: name the less valuable drop
     n = _last(r["name"])
     why, extra = [], []
     if not r.get("model"):
-        return dict(verdict="No call", tone="info", headline=f"The model has no NHL data for {r['name']}, so there's no call on him.",
+        return dict(verdict="No call", tone="info", headline=f"The model has no NHL data matching {r['name']}, so there's no call on him.",
                     why=[f"ESPN: {_season(r)}."], missing=["model projection"], extra=[])
     why.append(f"{_season(r)}; the model expects {_f(_model(r))} {_unit(r)} from here.")
     out = dict(vs=None, gains=None, conf=None)
     if r.get("state") == "waivers":
         extra.append("He's on waivers: a 1-day claim, not an instant add.")
     if r["kind"] == "G":
-        extra.append("Goalie projections test close to noise; confirm who starts before acting.")
+        extra.append("Goalie projections barely beat chance in backtests, so check who is confirmed to start before acting.")
     fl = _flag_line(r)
     if fl:
         extra.append(fl)
@@ -479,20 +569,22 @@ def _rec_fa(a, r, P, opts, opts_now) -> dict:
     if _hurt(r):
         stash = (r.get("rate") or 0) >= STASH_RATE and r["kind"] != "G"
         if stash and not ir_used:
-            out.update(verdict="Stash", tone="good", headline=f"Grab {n} for your open IR slot: he's out ({r.get('injury')}) but projects {_f(r.get('rate'))} pts/gm when back.")
+            out.update(verdict="Stash", tone="good", headline=f"Put {n} in your open IR slot: ESPN lists him as {r.get('injury')}, and the model expects {_f(r.get('rate'))} fantasy pts/gm once he's back.")
         elif stash:
-            out.update(verdict="Watch", tone="info", headline=f"{n} is worth an IR stash ({_f(r.get('rate'))} pts/gm when healthy), but your IR slot is full.")
+            out.update(verdict="Watch", tone="info", headline=f"{n} would be worth an IR stash ({_f(r.get('rate'))} fantasy pts/gm once healthy), but your IR slot is taken.")
         else:
-            out.update(verdict="Pass", tone="info", headline=f"{n} is listed {r.get('injury')} and doesn't project high enough to stash.")
+            out.update(verdict="Pass", tone="info", headline=f"ESPN lists {n} as {r.get('injury')}, and at {_f(_model(r))} {_unit(r)} once healthy he isn't worth an IR stash (the bar is {STASH_RATE:.2f}).")
         return out
     if a in P["plan_by_add"]:
         k, d_i, dd = P["plan_by_add"][a]
         d = rows[d_i]
         out.update(verdict="Add", tone="good", vs=d["name"], gains=_g(dd), conf=_conf(dd["ros"], r, d), plan_step=k,
-                   headline=f"Add {n}, drop {d['name']}: {_s(dd['ros'])} pts rest of season (move {k} of today's add/drop plan).")
-        why.append(f"{d['name']} ({d['team']} {d['pos']}): {_season(d)}, model {_f(_model(d))}.")
-        why.append(f"This week {_s(dd['week'], 1)}, next week {_s(dd['next'], 1)}." if dd["week"] >= 0 else
-                   f"It costs {_f(-dd['week'], 1)} pts this week, so time it after {_last(d['name'])}'s last game this week if the matchup is close.")
+                   headline=f"Add {n}, drop {d['name']}: {_s(dd['ros'])} fantasy points over the rest of the season (move {k} of today's add/drop plan).")
+        why.append(f"{d['name']} ({d['team']} {d['pos']}): {_season(d)}, model {_f(_model(d))} {_unit(d)}.")
+        if d_i in P["depth"]:
+            why.append(P["depth"][d_i])
+        if dd["week"] < 0:
+            why.append(f"It costs you {_fp(dd['week'], 1)} this week, so time it after {_last(d['name'])}'s last game this week if the matchup is close.")
         return out
     ok = sorted([o for o in opts if not o[2]], key=lambda o: -o[1]["ros"])
     blocked = sorted([o for o in opts if o[2]], key=lambda o: -o[1]["ros"])
@@ -501,8 +593,8 @@ def _rec_fa(a, r, P, opts, opts_now) -> dict:
     if best and best[1]["ros"] >= ROS_UPGRADE:
         d = rows[best[0]]
         out.update(verdict="Add", tone="good", vs=d["name"], gains=_g(best[1]), conf=_conf(best[1]["ros"], r, d),
-                   headline=f"Add {n}, drop {d['name']}: {_s(best[1]['ros'])} pts rest of season, on top of today's add/drop plan.")
-        why.append(f"{d['name']} ({d['team']} {d['pos']}): {_season(d)}, model {_f(_model(d))}.")
+                   headline=f"Add {n}, drop {d['name']}: {_s(best[1]['ros'])} fantasy points over the rest of the season, on top of today's add/drop plan.")
+        why.append(f"{d['name']} ({d['team']} {d['pos']}): {_season(d)}, model {_f(_model(d))} {_unit(d)}.")
         return out
     stream = sorted([o for o in ok if max(o[1]["week"], o[1]["next"]) >= STREAM_WEEK and o[1]["ros"] >= STREAM_ROS_FLOOR],
                     key=lambda o: -max(o[1]["week"], o[1]["next"]))
@@ -510,37 +602,46 @@ def _rec_fa(a, r, P, opts, opts_now) -> dict:
         d, dd = rows[stream[0][0]], stream[0][1]
         wk = "this week" if dd["week"] >= dd["next"] else "next week"
         out.update(verdict="Stream", tone="warn", vs=d["name"], gains=_g(dd),
-                   headline=f"Stream {n} {wk} for {d['name']}: {_s(max(dd['week'], dd['next']), 1)} pts {wk}, {_s(dd['ros'], 1)} rest of season.")
-        why.append(f"{r.get('games_week', 0)} games left this week, {r.get('games_next', 0)} next week; {d['name']} {rows[stream[0][0]].get('games_week', 0)} and {rows[stream[0][0]].get('games_next', 0)}.")
-        why.append(f"Rest of season it's {_s(dd['ros'])}, under the +{ROS_UPGRADE:.0f} bar for a permanent add: on most nights your lineup already has someone who projects as much.")
-        why.append("A stream uses one of your 7 adds this matchup, and you'd swap back afterwards to keep the long-term value.")
+                   headline=f"Stream {n} {wk} in place of {d['name']}: {_s(max(dd['week'], dd['next']), 1)} fantasy points {wk}.")
+        why.append(f"{n} plays {_games_words(r)}; {_last(d['name'])} plays {_games_words(d)}.")
+        why.append(f"Over the rest of the season the swap would {_change(dd['ros'], 1)}, short of the {ROS_UPGRADE:.0f} a permanent add needs, "
+                   "because on most nights your lineup already has someone the model rates as high.")
+        why.append("A stream uses one of your 7 adds this matchup, and a second add to swap back afterwards.")
         return out
     if blocked and blocked[0][1]["ros"] >= ROS_UPGRADE:
         d, dd, bl = rows[blocked[0][0]], blocked[0][1], blocked[0][2]
         out.update(verdict="Watch", tone="warn", vs=d["name"], gains=_g(dd),
-                   headline=f"Watch {n}. The model has him {_s(dd['ros'])} over {d['name']}, but {bl[0]}.")
-        for b in bl[1:]:
-            why.append(b[0].upper() + b[1:] + ".")
+                   headline=f"The model rates him {_fp(dd['ros'])} better than {d['name']} over the rest of the season, but {bl[0]}.")
+        why += [_sentence(b) for b in bl[1:]]
         return out
-    plan_spot = now_ok and now_ok[0][1]["ros"] >= ROS_UPGRADE and P["plan"]
+    # Pass or next in line: name the swap a reader would think of first, the same position if one exists
+    same = [o for o in ok if rows[o[0]]["kind"] == r["kind"]]
+    show = same[0] if same else best
     close = best is not None and best[1]["ros"] >= ROS_UPGRADE / 2
     out.update(verdict="Next in line" if close else "Pass", tone="warn" if close else "info")
-    if best:
-        d, dd = rows[best[0]], best[1]
+    shown = show if not close else best
+    if shown:
+        d, dd = rows[shown[0]], shown[1]
         out.update(vs=d["name"], gains=_g(dd))
-        out["headline"] = ((f"After today's add/drop plan, h" if P["plan"] else "H") +
-                           f"is best swap is {_s(dd['ros'])} pts rest of season for {d['name']}, under the +{ROS_UPGRADE:.0f} bar.")
+        out["headline"] = ((f"After today's add/drop plan, s" if P["plan"] else "S") +
+                           f"wapping him in for {d['name']} would {_change(dd['ros'])} over the rest of the season. A move needs a gain of {ROS_UPGRADE:.0f}.")
     else:
         out["headline"] = "He doesn't improve your lineup for any drop that passes the guards."
-    if plan_spot:
+    if now_ok and now_ok[0][1]["ros"] >= ROS_UPGRADE and P["plan"]:
         d0, dd0 = rows[now_ok[0][0]], now_ok[0][1]
-        why.append(f"He'd beat {d0['name']} by {_s(dd0['ros'])} today, but the plan's pickups fill that spot better "
-                   f"({_plan_words(P)}).")
-    same = [j for j in active if rows[j]["kind"] == r["kind"] and rows[j].get("model") and j not in P["plan_by_drop"]]
-    if same:
-        w = min(same, key=lambda j: rows[j].get("proj_ros") or 0)
-        why.append(f"Your weakest {kind_word[r['kind']]}, {rows[w]['name']}: {_season(rows[w])}, model {_f(_model(rows[w]))}.")
+        taker = P["plan_by_drop"].get(now_ok[0][0])
+        if taker:
+            why.append(f"On today's roster he'd gain you {_fp(dd0['ros'])} in place of {d0['name']}, but the plan gives that spot to "
+                       f"{rows[taker[1]]['name']}, who gains {_fp(taker[2]['ros'])}.")
+    same_mine = [j for j in active if rows[j]["kind"] == r["kind"] and rows[j].get("model") and j not in P["plan_by_drop"]]
+    if same_mine:
+        w = min(same_mine, key=lambda j: _model(rows[j]) or 0)
+        why.append(f"Your weakest {kind_word[r['kind']]} by the model, {rows[w]['name']}: {_season(rows[w])}, model {_f(_model(rows[w]))} {_unit(rows[w])}.")
     return out
+
+
+def _lose_gain(x, d=1) -> str:
+    return ("gains " if x > 0 else "loses " if x < 0 else "changes by ") + (f"{abs(x):.{d}f}" if round(x, d) else "nothing")
 
 
 def _rec_other(x, r, team, P, offer, near, free_gain) -> dict:
@@ -548,42 +649,45 @@ def _rec_other(x, r, team, P, offer, near, free_gain) -> dict:
     n = _last(r["name"])
     why, extra = [], []
     if not r.get("model"):
-        return dict(verdict="No call", tone="info", headline=f"The model has no NHL data for {r['name']}, so there's no call on him.",
-                    why=[f"ESPN: {_season(r)}."], missing=["model projection"], owner=team)
+        return dict(verdict="No call", tone="info", headline=f"The model has no NHL data matching {r['name']}, so there's no call on him.",
+                    why=[f"ESPN: {_season(r)}."], missing=["model projection"], owner=team, extra=[])
     why.append(f"{_season(r)}; the model expects {_f(_model(r))} {_unit(r)} from here.")
     out = dict(vs=None, gains=None, conf=None, owner=team)
     if _hurt(r):
-        out.update(verdict="Not now", tone="info", headline=f"{n} is listed {r.get('injury')}. Revisit when he's back.")
+        out.update(verdict="Not now", tone="info", headline=f"ESPN lists {n} as {r.get('injury')}. Look again once he's back.")
     elif offer:
         give = " + ".join(offer["give"])
-        fill = f", then add {offer['fill'][0]} with the open spot" if offer.get("fill") and len(offer["give"]) > 1 else ""
+        fill = f", then pick up {offer['fill'][0]} with the open roster spot" if offer.get("fill") and len(offer["give"]) > 1 else ""
         out.update(verdict="Trade for", tone="good", trade=_trade_out(offer), gains=_g(offer["me"]),
                    vs=offer["give"][0], conf="lean" if r["kind"] == "G" else ("strong" if offer["me"]["ros"] >= 30 else "lean"),
-                   headline=f"Offer {give} to {team} for {n}{fill}: {_s(offer['me']['ros'])} pts rest of season for you.")
+                   headline=f"Offer {give} to {team} for {n}{fill}: {_s(offer['me']['ros'])} fantasy points for you over the rest of the season.")
         for g in offer["give"]:
             gr = next(q for q in rows if q["name"] == g)
-            why.append(f"You give {g} ({gr['team']} {gr['pos']}): {_season(gr)}, model {_f(_model(gr))}.")
-        why.append(f"Their best lineup changes {_s(offer['them'], 1)} by the model and {_s(offer['them_paper'], 1)} "
-                   "by this season's pts/gm, so it should look fair to them.")
+            why.append(f"You give {g} ({gr['team']} {gr['pos']}): {_season(gr)}, model {_f(_model(gr))} {_unit(gr)}.")
+        why.append(f"{team}'s best lineup {_lose_gain(offer['them'])} fantasy points over the rest of the season by the model and "
+                   f"{_lose_gain(offer['them_paper'])} by this season's scoring rates, so the deal should look fair to them.")
         if offer["me"]["week"] < 0:
-            why.append(f"It costs you {_f(-offer['me']['week'], 1)} pts this week.")
+            why.append(f"It costs you {_fp(offer['me']['week'], 1)} this week.")
     else:
         out.update(verdict="Not a fit", tone="info")
         if free_gain is not None and free_gain < TRADE_MIN:
-            out["headline"] = (f"Even for nothing, {n} adds only {_s(free_gain)} pts to your lineup rest of season: "
-                               f"your {kind_word[r['kind']]}s who'd play ahead of him project as much or more.")
+            add = "add nothing to" if round(free_gain) == 0 else (f"add only {_fp(free_gain)} to" if free_gain > 0 else f"take {_fp(free_gain)} from")
+            out["headline"] = (f"Even for nothing, {n} would {add} your best lineup over the rest of the season: "
+                               f"the {kind_word[r['kind']]}s who'd play ahead of him are rated as high or higher.")
         elif near:
             give = " + ".join(near["give"])
             if near["them"] < 0 or near["them_paper"] < 0:
-                out["headline"] = (f"{give} for {n} gains you {_s(near['me']['ros'])}, but it weakens {team} "
-                                   f"({_s(near['them'], 1)} by the model, {_s(near['them_paper'], 1)} by this season's stats), so they'd likely say no.")
+                out["headline"] = (f"{give} for {n} would gain you {_fp(near['me']['ros'])} over the rest of the season, but {team}'s best lineup "
+                                   f"{_lose_gain(near['them'])} fantasy points by the model and {_lose_gain(near['them_paper'])} by this season's scoring rates, "
+                                   "so they'd likely say no.")
             else:
-                out["headline"] = (f"{give} for {n} gains you {_s(near['me']['ros'])} by the model, but by this season's "
-                                   f"actual scoring your lineup gets worse ({_s(near['me_paper'], 1)}). The evidence is split, so don't chase it.")
+                out["headline"] = (f"{give} for {n} would gain you {_fp(near['me']['ros'])} by the model, but at this season's scoring rates your lineup "
+                                   f"{_lose_gain(near['me_paper'])} fantasy points. The two disagree, so don't chase it.")
         else:
-            out["headline"] = f"No 1-for-1 or 2-for-1 from your roster gains you 10+ pts without weakening {team}."
+            out["headline"] = (f"None of the 1-for-1 or 2-for-1 offers from your roster gains you {TRADE_MIN:.0f}+ fantasy points over the rest of the season "
+                               f"without weakening {team}'s lineup.")
     fl = _flag_line(r)
     if fl:
-        extra.append(("You'd be buying high. " if "above" in fl else "A buy-low candidate. ") + fl)
+        extra.append(("You'd be buying high. " if "above" in fl else "A buy-low target. ") + fl)
     out.update(why=why, extra=extra)
     return out

@@ -36,8 +36,8 @@ def test_take_is_active_and_number_led():
     text = " ".join(t["text"])
     assert "Laferriere plays 20.4 min a night on line 1 and PP1." in text
     assert "Smith has dropped to 15.2 min, down 3.6, on line 1 and PP2." in text
-    assert "Laferriere scores 3.56 pts/gm over his last 5 vs Smith's 0.92." in text
-    assert "7 goals on 11.5 xG: more goals are coming." in text
+    assert "Over the last 5 games Laferriere averages 3.56 fantasy pts/gm to Smith's 0.92." in text
+    assert "7 goals on 11.5 expected goals, so more goals should come." in text
     for label in ("Verdict:", "Role:", "Luck check:", "Production:", "is playing"):
         assert label not in text
     assert t["catch"] is None
@@ -46,10 +46,10 @@ def test_take_is_active_and_number_led():
 @pytest.mark.skipif(not NODE, reason="node not installed")
 def test_catch_and_confidence():
     c = run("confidence(m, ra, rd)")
-    assert c["label"] == "strong" and c["change"][0] == "Laferriere losing PP1 weakens this."
+    assert c["label"] == "strong" and c["change"][0] == "If Laferriere loses his PP1 spot, this move gets weaker."
     flipped = run("scoutTake({...m, add: m.drop, drop: m.add}, rd, ra)")
     assert "Laferriere runs PP1 and Smith doesn't" in flipped["catch"]
-    assert "Laferriere has the hotter last 5, 3.56 pts/gm to Smith's 0.92." in " ".join(flipped["text"])
+    assert "Laferriere has the better last 5 games, 3.56 fantasy pts/gm to Smith's 0.92." in " ".join(flipped["text"])
 
 
 @pytest.mark.skipif(not NODE, reason="node not installed")
@@ -59,11 +59,11 @@ def test_full_report_reads_as_a_story():
     assert "up from 18.3 last year" in usage
     assert "cutting his minutes: 15.2 lately, down from 18.8" in run('usageStory("Smith", rd)')
     form = run('formStory("Laferriere", ra, "add")')
-    assert form.startswith("Laferriere is heating up: 3.56 pts/gm over his last 5, against 2.25 on the season.")
-    assert "only 7 goals on 11.5 xG" in form and "scoring should rise" in form
+    assert form.startswith("Laferriere is heating up: 3.56 fantasy pts/gm over his last 5 games, against 2.25 on the season.")
+    assert "only 7 goals on 11.5 expected goals" in form and "scoring should rise" in form
     assert "this slump isn't bad luck" in run('formStory("Smith", rd, "drop")')
     mix = run("mixStory(m, ra, rd)")
-    assert "Shots, hits and blocks give him 1.04 pts/gm on their own, against 0.33 for Smith" in mix
+    assert "Shots, hits and blocks earn him 1.04 fantasy pts/gm on their own, against 0.33 for Smith" in mix
     assert run("healthStory(m, {risk: {gp: 26, team_gp: 26, missed: 0, injury: 'Active'}}, {risk: {gp: 32, team_gp: 32, missed: 0, injury: 'Active'}})") \
         == "Both are healthy and neither has missed a game."
     for text in (usage, form, mix):  # no stat-dump fragments like "Shoots 8.2% (7 on 85)"

@@ -140,6 +140,9 @@ def plan_day(mine, date, label, now, news, errors_all):
             q.update(value=v, value_src=src)
         players.append(q)
 
+    live = _live(players, games, by_team, now, errors) if any(_started(g, now) for g in games) else None
+    errors_all += [e for e in errors if e not in errors_all]
+
     can_score = lambda q: q["plays"] and not q["out"]
     lineup = {k: [] for k in SLOTS}
     taken = set()
@@ -182,10 +185,11 @@ def plan_day(mine, date, label, now, news, errors_all):
         cands.sort(key=lambda q: (0 if q["out"] else 1 if not q["plays"] or q.get("tier") == "not_starting" else 2, q["value"]))
         for i, q in enumerate(cands):
             if i < need or (q["plays"] and not q["out"] and q.get("tier") != "not_starting"):
-                why = ("He is listed " + q["injury"] + " and won't score." if q["out"]
-                       else "No game today." if not q["plays"]
-                       else f"Not starting tonight ({q['gstatus']})." if q.get("tier") == "not_starting"
-                       else "He plays, but the players ahead of him project more today.")
+                when = "today" if label == "Today" else label.lower()
+                why = (f"ESPN lists him as {q['injury']}, so he won't play." if q["out"]
+                       else f"His team has no game {when}." if not q["plays"]
+                       else f"Not starting {when} ({q['gstatus']})." if q.get("tier") == "not_starting"
+                       else f"He plays {when}, but every player ahead of him in your lineup is rated higher by the model.")
                 changes.append(dict(action="bench", name=q["name"], why=why))
 
     for q in [q for q in players if q["slot"] == "IR" and not q["out"]]:
@@ -225,7 +229,7 @@ def plan_day(mine, date, label, now, news, errors_all):
                 f"Both are {TIER_TEXT[a['tier']].lower()}s. {a['name']}: {_f(a['value'])} model pts/start, {_f(a['season'])} this season "
                 f"({a['gp']} starts). {b['name']}: {_f(b['value'])} model, {_f(b['season'])} this season ({b['gp']} starts). "
                 "One goalie start swings by about 5 points either way, so a gap this small is a toss-up.")))
-    conflicts = _conflicts(lineup, players, by_team, extra_g=[q for q in gout if TIER[q["tier"]] >= TIER["projected"]])
+    conflicts = _conflicts(lineup, players, by_team, when="tonight" if label == "Today" else label.lower() + " night", extra_g=[q for q in gout if TIER[q["tier"]] >= TIER["projected"]])
     return dict(
         date=date, label=label, day=dt.date.fromisoformat(date).strftime("%a %b %-d"),
         games=[dict(away=g["away"], home=g["home"], start=g["start"].strftime("%-I:%M %p"),
@@ -237,8 +241,66 @@ def plan_day(mine, date, label, now, news, errors_all):
         goalies=[_pub(q) for q in sorted((q for q in players if q["kind"] == "G"), key=lambda q: (-TIER[q["tier"]], -q["value"]))],
         changes=changes, close=close, conflicts=conflicts,
         playing=sum(1 for q in players if can_score(q)),
-        sources=used, errors=errors,
+        sources=used, errors=errors, live=live,
+        scored=[_pub(q) for q in sorted((q for q in players if q.get("live")),
+                                        key=lambda q: (not q["live"]["active"], -(q["live"]["fp"] if q["live"]["fp"] is not None else -99)))],
     )
+
+
+def _started(g, now):
+    return g.get("state") in gd.STARTED or (g["start"] <= now and g.get("state") not in ("FUT", "PRE", "PPD", "CNCL"))
+
+
+def _statline(b, final=True):
+    if b["goalie"]:
+        if not b.get("toi") or b["toi"] in ("00:00", "0:00"):
+            return "Did not play"
+        dec = {"W": "Win", "L": "Loss", "O": "OT loss"}.get(b.get("decision"), "No decision yet")
+        ga = b["GA"]
+        return f"{dec}, {b['SV']} saves, {ga} goal{'' if ga == 1 else 's'} against" + (", shutout" if b["SO"] else "")
+    parts = [(b["G"], "G"), (b["A"], "A"), (b["PPP"], "PPP"), (b["SHP"], "SHP"), (b["SOG"], "SOG"), (b["HIT"], "HIT"), (b["BLK"], "BLK")]
+    return " · ".join(f"{n} {k}" for n, k in parts if n) or ("No goals, assists, shots, hits or blocks" if final else "Nothing yet")
+
+
+def _live(players, games, by_team, now, errors):
+    """Fantasy points each of your players has earned today, from the NHL box score and play-by-play,
+    scored with the league's rules. A player counts for you only if he sits in an active ESPN slot."""
+    boxes = {}
+    for g in games:
+        if g.get("id") and _started(g, now):
+            b = gd.safe(gd.live_box, g["id"], errors=errors, label="NHL box score")
+            if b:
+                boxes[(g["away"], g["home"])] = b
+    if not boxes:
+        return None
+    counted = bench = proj = 0.0
+    rows = 0
+    for q in players:
+        gm = by_team.get(q["team"])
+        if not gm:
+            continue
+        g = gm[0]
+        b = boxes.get((g["away"], g["home"]))
+        if not b:
+            continue
+        st = b["players"].get((q["team"], gd.norm(q["name"])))
+        active = q["slot"] not in ("Bench", "IR")
+        played = bool(st) and (not st["goalie"] or (st.get("toi") not in (None, "00:00", "0:00")))
+        fp = round(gd.fpts(st, st["goalie"]), 1) if st else 0.0
+        q["live"] = dict(label=b["label"], final=b["final"], fp=fp if played else None, counts=active and played,
+                         line=_statline(st, b["final"]) if st else "Not in the box score (scratched or hurt)", active=active)
+        if not played:
+            continue
+        rows += 1
+        if active:
+            counted += fp
+            proj += q["value"] or 0.0
+        else:
+            bench += fp
+    n_final = sum(1 for b in boxes.values() if b["final"])
+    return dict(as_of=now.strftime("%-I:%M %p"), counted=round(counted, 1), proj=round(proj, 1), bench=round(bench, 1),
+                players=rows, games_final=n_final, games_live=len(boxes) - n_final,
+                games_left=sum(1 for g in games if not _started(g, now)))
 
 
 def _start_why(q):
@@ -249,14 +311,14 @@ def _start_why(q):
 
 def _pub(q):
     keep = ("name", "team", "pos", "kind", "slot", "injury", "season", "gp", "plays", "opp", "vs", "start", "locked",
-            "value", "value_src", "dtd", "out", "news", "tier", "gstatus", "share")
+            "value", "value_src", "dtd", "out", "news", "tier", "gstatus", "share", "live")
     out = {k: q.get(k) for k in keep if k in q}
     if out.get("value") is not None:
         out["value"] = round(out["value"], 2)
     return out
 
 
-def _conflicts(lineup, players, by_team, extra_g=()):
+def _conflicts(lineup, players, by_team, when="tonight", extra_g=()):
     """Your goalie facing a team you have skaters on; your two goalies facing each other; two goalies on one team."""
     starters = [q for k in ("F", "D", "UTIL") for q in lineup[k]]
     out = []
@@ -269,8 +331,8 @@ def _conflicts(lineup, players, by_team, extra_g=()):
             names = [s["name"] for s in mine]
             out.append(dict(kind="goalie_vs_skaters", goalie=g["name"], opp=opp, skaters=names,
                 title=f"{g['name']} faces {opp}, where you have {_join(names)}",
-                text=(("He is on your bench tonight for other reasons; this matchup is not a reason to sit anyone. " if benched
-                       else "Start them all. ") + f"Each player's expected points simply add up: {g['name']} {_f(g['value'])} pts a start, "
+                text=((f"He is on your bench {when} for other reasons; this matchup is not a reason to sit anyone. " if benched
+                       else "Start them all. ") + f"Each player's expected fantasy points simply add up: {g['name']} {_f(g['value'])} a start, "
                       + ", ".join(f"{s['name']} {_f(s['value'])}" for s in mine)
                       + f" = about {g['value'] + sk_total:.1f} together. When one of your skaters scores on your goalie, the skater gets "
                         "+2 for the goal (+0.1 for the shot) and the goalie gets −2 and misses a 0.2 save, so that goal is roughly a wash, "
@@ -281,8 +343,8 @@ def _conflicts(lineup, players, by_team, extra_g=()):
     if len(gs) == 2 and gs[0].get("opp") == gs[1]["team"]:
         out.append(dict(kind="goalies_face_off", goalie=gs[0]["name"], opp=gs[1]["team"], skaters=[gs[1]["name"]],
             title=f"Your two goalies face each other ({gs[0]['name']} vs {gs[1]['name']})",
-            text=("Only one can get the win (4 pts), but both collect saves (0.2 each), and expected points still add up. "
-                  "Start both if both are confirmed and no other goalie of yours starts tonight.")))
+            text=("Only one can get the win (4 fantasy points), but both collect saves (0.2 each), and expected fantasy points still add up. "
+                  f"Start both if both are confirmed and no other goalie of yours starts {when}.")))
     teams = {}
     for q in players:
         if q["kind"] == "G" and q["plays"] and not q["out"]:
@@ -294,7 +356,7 @@ def _conflicts(lineup, players, by_team, extra_g=()):
             out.append(dict(kind="same_team_goalies", goalie=qs[0]["name"], opp=t, skaters=[q["name"] for q in qs[1:]],
                 title=f"{_join([q['name'] for q in qs])} both play for {t}",
                 text=(f"Only one can start. {qs[0]['name']} is the {qs[0]['tier']} starter ({qs[0]['gstatus']}), so start him and sit "
-                      f"{_join([q['name'] for q in qs[1:]])}, who scores nothing as the backup." if sure else
+                      f"{_join([q['name'] for q in qs[1:]])}, who earns no fantasy points as the backup." if sure else
                       "Only one can start, and neither is confirmed yet. The lineup uses the projected starter; "
                       "the game-day alerts will tell you if the other one gets the net.")))
     return out
@@ -305,7 +367,7 @@ def _join(names):
 
 
 def build(mine, now=None, days=2):
-    """Lineup plans for today and the next day(s), Toronto dates. Today is skipped once all its games have started."""
+    """Lineup plans for today and the next day(s), Toronto dates. Once a game has started, today also carries live fantasy points from the NHL box scores."""
     now = now or dt.datetime.now(TZ)
     errors = []
     news = gd.safe(gd.espn_injury_news, errors=errors, label="ESPN injury news") or {}

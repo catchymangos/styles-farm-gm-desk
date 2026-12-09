@@ -121,8 +121,48 @@ def value_matrix(rows: list[dict], sched: pd.DataFrame, days: pd.DatetimeIndex, 
     return V
 
 
-def lineup_points(V: np.ndarray, kinds: np.ndarray) -> np.ndarray:
-    """Daily best-lineup points (9 F, 5 D, 1 UTIL skater, 2 G) for one roster. Returns per-day totals."""
+def goalie_points_confirmed(V: np.ndarray, share: np.ndarray, teams: list[str]) -> np.ndarray:
+    """Expected daily points from the 2 goalie slots when you set goalies AFTER starters are confirmed.
+
+    V[i, d] is goalie i's expected points per team game (pts/start x start share), so pts/start = V / share.
+    Each night a goalie starts with probability share (two goalies from one NHL team never both start);
+    you then play the best two who actually start. Averaging over every start/no-start combination gives
+    more than "top two by expected value" whenever you hold 3+ goalies: the extra goalies fill the nights
+    a top-two goalie sits. With 2 goalies on different teams both methods agree.
+    """
+    n, days = V.shape
+    if n == 0:
+        return np.zeros(days)
+    sh = np.clip(np.asarray(share, float), 0.01, 1.0)
+    per_start = V / sh[:, None]
+    p = np.where(V > 0, sh[:, None], 0.0)
+    groups: dict[str, list[int]] = {}
+    for i, t in enumerate(teams):
+        groups.setdefault(t, []).append(i)
+    # options per NHL team: one of its goalies starts, or none of yours does
+    opts = []
+    for idx in groups.values():
+        none = 1.0 - p[idx].sum(axis=0)
+        opts.append([(np.clip(none, 0, 1), None)] + [(p[i], i) for i in idx])
+    total = np.zeros(days)
+    import itertools
+    for combo in itertools.product(*opts):
+        prob = np.ones(days)
+        starters = []
+        for pr, i in combo:
+            prob = prob * pr
+            if i is not None:
+                starters.append(per_start[i])
+        if not starters:
+            continue
+        s = -np.sort(-np.vstack(starters), axis=0)
+        total += prob * s[:LINEUP["G"]].sum(axis=0)
+    return total
+
+
+def lineup_points(V: np.ndarray, kinds: np.ndarray, g_points: np.ndarray | None = None) -> np.ndarray:
+    """Daily best-lineup points (9 F, 5 D, 1 UTIL skater, 2 G) for one roster. Returns per-day totals.
+    g_points, when given, replaces the goalie part (see goalie_points_confirmed)."""
     def top(k, n):
         sub = V[kinds == k]
         if sub.shape[0] == 0:
@@ -133,7 +173,7 @@ def lineup_points(V: np.ndarray, kinds: np.ndarray) -> np.ndarray:
         return best, nxt
     f, f_next = top("F", LINEUP["F"])
     d, d_next = top("D", LINEUP["D"])
-    g, _ = top("G", LINEUP["G"])
+    g = g_points if g_points is not None else top("G", LINEUP["G"])[0]
     return f + d + g + np.maximum(f_next, d_next)
 
 
@@ -143,32 +183,40 @@ def _sample_ok(r: dict) -> bool:
     return (r.get("espn_gp") or 0) >= (MIN_GS if r["kind"] == "G" else MIN_GP)
 
 
+def _per(r: dict) -> str:
+    return "per start" if r["kind"] == "G" else "per game"
+
+
 def blockers(a: dict, d: dict) -> list[str]:
-    """Reasons a move may not be recommended (it goes to the watch list instead)."""
+    """Reasons a move may not be recommended (it goes to the watch list instead). Full sentences without the
+    final period, since the page and the report both quote them."""
     out = []
     pa, pd_ = a.get("espn_ppg"), d.get("espn_ppg")
     same = (a["kind"] == "G") == (d["kind"] == "G")
     if not _sample_ok(a):
-        out.append(f"{a['name']} has only {a.get('espn_gp') or 0} {'GS' if a['kind'] == 'G' else 'GP'}")
+        n = a.get("espn_gp") or 0
+        out.append(f"{a['name']} has {'started' if a['kind'] == 'G' else 'played'} only {n} game{'s' if n != 1 else ''} "
+                   f"this season, too few to trust (the bar is {MIN_GS if a['kind'] == 'G' else MIN_GP})")
     if same and pa is not None and pd_ is not None and pa < pd_ - PPG_GUARD:
-        out.append(f"{d['name']} outscores {a['name']} this season ({_f(pd_)} vs {_f(pa)} ESPN pts/gm)")
+        out.append(f"{d['name']} averages more fantasy points {_per(d)} this season than {a['name']} ({_f(pd_)} vs {_f(pa)})")
     if not _sample_ok(d) and same and pd_ is not None and (pa is None or pd_ >= pa):
-        out.append(f"{d['name']} has a small but strong sample")
+        out.append(f"{d['name']} has {'started' if d['kind'] == 'G' else 'played'} only {d.get('espn_gp') or 0} games but averages "
+                   f"{_f(pd_)} fantasy points {_per(d)}, so cutting him now is premature")
     if d.get("flag", "").startswith("BUY-LOW") and (pa is None or pd_ is None or pa < pd_ + PPG_GUARD):
-        out.append(f"{d['name']} is a BUY-LOW (shooting below his norm): selling low")
+        out.append(f"{d['name']} is shooting well below his three-year norm, so cutting him now sells low")
     return out
 
 
 def cautions(a: dict, d: dict) -> list[str]:
     out = []
     if "G" in (a["kind"], d["kind"]):
-        out.append("goalie projections are weak (backtest corr ~0.1); confirm starters")
+        out.append("goalie projections barely beat chance in backtests (correlation about 0.1 per start), so check who is confirmed to start before acting")
     if a.get("flag", "").startswith("SELL-HIGH"):
-        out.append(f"{a['name']} is shooting above his norm")
+        out.append(f"{a['name']}'s shooting percentage is well above his three-year norm, so expect fewer goals")
     if a.get("state") == "waivers":
-        out.append(f"{a['name']} is on waivers (1 day), not an instant add")
+        out.append(f"{a['name']} is on waivers: a 1-day claim, not an instant add")
     if a.get("injury") not in ("", "Active", "ACTIVE", None):
-        out.append(f"{a['name']} is listed {a['injury']}")
+        out.append(f"ESPN lists {a['name']} as {a['injury']}")
     return out
 
 
