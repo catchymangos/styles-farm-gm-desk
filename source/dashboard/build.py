@@ -87,12 +87,28 @@ def load_matchup() -> dict | None:
     return d.get("matchup")
 
 
+FRESH_HOURS = 36  # scan pages count only if pulled with the main free-agent pull (availability is never guessed)
+
+
+def fa_files() -> list[Path]:
+    """Free-agent pulls: the main pull (top 100 + deeper D/G) and, when pulled the same morning, the add/drop
+    scan's per-position pages (100 each at C, LW, RW, D; 50 G), which reach players outside the top 100."""
+    main = sorted(ESPN.glob("free_agents_*.json"))
+    if not main:
+        return []
+    t0 = max(f.stat().st_mtime for f in main)
+    scan = [f for f in sorted((ESPN / "scan").glob("fa_*.json")) if abs(f.stat().st_mtime - t0) < FRESH_HOURS * 3600]
+    return main + scan
+
+
 def load_free_agents() -> list[dict]:
     seen, out = set(), []
-    for f in sorted(ESPN.glob("free_agents_*.json")):
+    for f in fa_files():
         d = json.loads(f.read_text())
         rows = d["data"]["freeAgents"] if isinstance(d, dict) else d
         for p in rows:
+            if isinstance(p, dict) and (p.get("acquisitionState") or "free_agent") not in ("free_agent", "waivers"):
+                continue  # rostered somewhere in the league
             if isinstance(p, list):  # compact: name, team, pos, injury, gp, season pts, ppg, owned%
                 name, team, pos, inj, gp, _pts, ppg, owned = p
                 rec = dict(name=name, team=team, pos=pos, injury=inj, espn_ppg=ppg, espn_gp=gp, owned=owned,
@@ -174,6 +190,17 @@ def player_row(rec: dict, table: pd.DataFrame, mp: pd.DataFrame | None, nxt: pd.
             row.update(ixg60=num(a["ixg60"]), g_minus_xg=num(a["g_minus_xg"], 1), pp_toi=num(a["pp_toi_gp"]),
                        xgf_pct=num(a["xgf_pct"] * 100, 1))
     return row
+
+
+def pull_dates() -> dict:
+    """When each ESPN input was pulled (file times; others.json also records its own date)."""
+    when = lambda f: datetime.fromtimestamp(f.stat().st_mtime, tz=timezone.utc).isoformat(timespec="minutes") if f.exists() else None
+    out = dict(roster=when(ESPN / "roster.json"), free_agents=max((when(f) for f in fa_files()), default=None),
+               league=when(ESPN / "league" / "others.json"))
+    o = ESPN / "league" / "others.json"
+    if o.exists():
+        out["league_date"] = json.loads(o.read_text()).get("pulled")
+    return out
 
 
 PAGES_REPO = "https://github.com/catchymangos/styles-farm-gm-desk"
@@ -316,17 +343,30 @@ def main(argv=None):
         print("Lineup advice unavailable:", e, file=sys.stderr)
         day_plan = None
 
-    try:  # scouting evidence for the Moves tab (last games, role, luck, scoring mix); optional like the lineup
+    teams = {}
+    if (ESPN / "league" / "others.json").exists():
+        import trades as tr
+        teams = tr.load_league(table, mp, nxt, mine)
+
+    try:  # scouting evidence for the Moves tab and the player search (last games, role, luck, scoring mix)
         import scout
-        scout_data = scout.build(mine, fas, table, ctx, as_of)
+        everyone = [r for r in mine + fas + [p for t, rs in teams.items() if t != "Styles Farm" for p in rs] if r.get("model")]
+        scout_data = scout.build(mine, fas, table, ctx, as_of, only=everyone)
     except Exception as e:  # noqa: BLE001
         print("Scout reports unavailable:", e, file=sys.stderr)
         scout_data = None
 
+    try:  # player search: a recommendation for every player in today's ESPN pull
+        import search
+        search_data = search.build(mine, fas, teams, table, ctx, as_of, pulled=pull_dates())
+    except Exception as e:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        print("Player search unavailable:", e, file=sys.stderr)
+        search_data = None
+
     trade_offers = []
-    if (ESPN / "league" / "others.json").exists():
-        import trades as tr
-        teams = tr.load_league(table, mp, nxt, mine)
+    if teams:
         mine_names = {r["name"] for r in mine}
         for core in [c for c in a.trade_core if c in mine_names]:  # skip trade cores no longer rostered
             df = tr.search(teams, core=core)
@@ -350,7 +390,7 @@ def main(argv=None):
         xg_source="MoneyPuck season summary" if mp is not None else None,
         matchup=load_matchup(),
         scoring=dict(skaters=SK_W, goalies=G_W),
-        mine=mine, free_agents=fas, trades=trade_offers, lineup=day_plan, scout=scout_data,
+        mine=mine, free_agents=fas, trades=trade_offers, lineup=day_plan, scout=scout_data, search=search_data,
     )
     data["lineup_refreshed"] = data["built"]
     write_page(data)

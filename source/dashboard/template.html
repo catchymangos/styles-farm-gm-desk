@@ -209,8 +209,8 @@ tr.weak td:first-child { box-shadow: inset 6px 0 0 var(--warn); }
 .lu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
 
 /* Top navigation: one job per view */
-.viewnav { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  background: var(--panel); border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--shadow); margin-top: -12px; }
+.navbar { position: sticky; top: 0; z-index: 20; margin-top: -12px; box-shadow: 4px 4px 0 var(--shadow); background: var(--panel); }
+.viewnav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--panel); border: 3px solid var(--line); }
 .viewnav button { font: 900 19px var(--display); text-transform: uppercase; letter-spacing: .05em; color: var(--ink); background: none;
   border: 0; padding: 12px 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
 .viewnav button + button { border-left: 3px solid var(--line); }
@@ -223,7 +223,56 @@ details.hu.info { border-left-color: var(--muted); }
 details.hu > summary { cursor: pointer; padding: 12px 16px; font: 800 20px var(--display); text-transform: uppercase; letter-spacing: .02em; line-height: 1.15; }
 details.hu > summary small { display: block; font: 600 15px var(--body); text-transform: none; letter-spacing: 0; color: var(--muted); margin-top: 3px; }
 details.hu > p { padding: 0 16px 14px; color: var(--muted); font-size: 16px; }
+/* Player search: in the sticky bar on every tab; picking a player opens his card */
+.psearch { position: relative; border: 3px solid var(--line); border-top: 0; background: var(--panel); display: flex; align-items: center; }
+.psearch svg { flex: none; margin-left: 12px; color: var(--muted); }
+.psearch input { flex: 1; min-width: 0; width: auto; border: 0; font: 500 17px var(--body); padding: 11px 12px; background: transparent; color: var(--ink); }
+.psearch input:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#ps-list { position: absolute; left: -3px; right: -3px; top: 100%; margin: 0; padding: 0; list-style: none; background: var(--panel);
+  border: 3px solid var(--line); box-shadow: 5px 5px 0 var(--shadow); max-height: min(70vh, 520px); overflow-y: auto; z-index: 30; }
+#ps-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 9px 12px; border-top: 1px solid var(--hair); cursor: pointer; align-items: center; }
+#ps-list li:first-child { border-top: 0; }
+#ps-list li[aria-selected="true"] { background: var(--ice); box-shadow: inset 6px 0 0 var(--accent); }
+#ps-list .nm { font-weight: 700; font-size: 17px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ps-list .nm small { font-weight: 600; font-size: 13px; color: var(--muted); margin-left: 6px; }
+#ps-list .st { grid-column: 1; font-size: 13px; color: var(--muted); }
+#ps-list .vd { grid-row: 1 / span 2; grid-column: 2; font: 900 15px var(--display); text-transform: uppercase; letter-spacing: .08em; text-align: right; }
+#ps-list .empty-li { cursor: default; color: var(--muted); display: block; }
+.tone-good { color: var(--good); } .tone-bad { color: var(--bad); } .tone-warn { color: var(--warn); } .tone-info { color: var(--muted); }
+.st-tag { display: inline-block; font: 800 12px var(--display); text-transform: uppercase; letter-spacing: .08em; padding: 1px 6px; border: 1.5px solid currentColor; margin-right: 6px; vertical-align: 1px; }
+.st-tag.mine { color: var(--accent); } .st-tag.fa, .st-tag.waivers { color: var(--good); } .st-tag.team { color: var(--muted); } .st-tag.unlisted { color: var(--warn); }
+a.plink { color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--hair); }
+a.plink:hover { text-decoration-color: var(--accent); }
+
+.pc-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pc-back { font: 800 15px var(--display); text-transform: uppercase; letter-spacing: .08em; background: none; border: 2px solid var(--line); color: var(--ink); padding: 6px 12px; cursor: pointer; min-height: 40px; }
+.pc-name { font: 900 44px var(--display); text-transform: uppercase; line-height: .95; margin: 0; }
+.pc-sub { font-size: 16px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin-top: 6px; }
+.pc-sub b { color: var(--ink); }
+.verdict-box { background: var(--panel); border: 3px solid var(--line); padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 6px 6px 0 var(--shadow); }
+.verdict-box.good { box-shadow: 6px 6px 0 var(--good); } .verdict-box.bad { box-shadow: 6px 6px 0 var(--bad); } .verdict-box.warn { box-shadow: 6px 6px 0 var(--warn); }
+.vtop { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.vword { font: 900 46px var(--display); text-transform: uppercase; line-height: .9; letter-spacing: .01em; }
+.vhead { font-size: 19px; line-height: 1.45; font-weight: 600; max-width: 62ch; }
+.vgains { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 2px solid var(--hair); padding-top: 12px; gap: 8px; }
+.vgains div { display: flex; flex-direction: column; }
+.vgains b { font: 600 28px var(--mono); font-variant-numeric: tabular-nums; line-height: 1.05; }
+.vgains span { font: 700 12px var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+ul.why { margin: 0; padding: 0 0 0 20px; display: flex; flex-direction: column; gap: 6px; max-width: 66ch; }
+ul.why li { font-size: 17px; line-height: 1.45; }
+ul.why.also li { font-size: 15px; color: var(--muted); }
+.pc-sec { display: flex; flex-direction: column; gap: 10px; }
+.pc-sec h3 { font: 900 22px var(--display); text-transform: uppercase; letter-spacing: .04em; border-bottom: 3px solid var(--ink); padding-bottom: 4px; }
+.pc-sec p { max-width: 66ch; }
+.pc-today { font-weight: 700; font-size: 18px; }
+.cmp { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; position: relative; }
+.cmp .psearch { flex: 1 1 260px; border-top: 3px solid var(--line); }
 @media (max-width: 520px) {
+  .pc-name { font-size: 34px; }
+  .vword { font-size: 36px; }
+  .vgains b { font-size: 22px; }
+  .vhead { font-size: 17px; }
   .viewnav button { font-size: 15px; padding: 11px 2px; letter-spacing: .02em; }
   .viewnav i { font-size: 11px; min-width: 18px; padding: 1px 4px; }
   body { font-size: 16px; }
@@ -254,12 +303,21 @@ details.hu > p { padding: 0 16px 14px; color: var(--muted); font-size: 16px; }
 
   <section class="score" id="score" aria-label="This week's matchup"></section>
 
+  <div class="navbar" id="navbar">
   <nav class="viewnav" id="viewnav" aria-label="Sections">
     <button type="button" data-view="lineup" aria-current="page"><span>Lineup</span><i id="badge-lineup" hidden></i></button>
     <button type="button" data-view="moves"><span>Moves</span><i id="badge-moves" hidden></i></button>
     <button type="button" data-view="health"><span>News</span><i id="badge-health" hidden></i></button>
     <button type="button" data-view="players"><span>Players</span></button>
   </nav>
+  <div class="psearch" role="search">
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 15l6 6" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>
+    <label for="ps-q" class="sr">Look up any player</label>
+    <input type="search" id="ps-q" placeholder="Look up any player" autocomplete="off" spellcheck="false"
+      role="combobox" aria-expanded="false" aria-controls="ps-list" aria-autocomplete="list">
+    <ul id="ps-list" role="listbox" aria-label="Players" hidden></ul>
+  </div>
+  </div>
 
   <div class="view" data-view="lineup">
   <section class="section" aria-labelledby="h-lineup">
@@ -292,6 +350,10 @@ details.hu > p { padding: 0 16px 14px; color: var(--muted); font-size: 16px; }
 
   </div>
 
+  <div class="view" data-view="player" hidden>
+    <div id="pcard" class="section"></div>
+  </div>
+
   <div class="view" data-view="players" hidden>
   <section class="section detail" aria-labelledby="h-detail">
     <h2 id="h-detail">Players</h2>
@@ -317,7 +379,7 @@ details.hu > p { padding: 0 16px 14px; color: var(--muted); font-size: 16px; }
           <button type="button" data-k="D" aria-pressed="false">D</button>
           <button type="button" data-k="G" aria-pressed="false">G</button>
         </span></div>
-      <input type="search" id="q" placeholder="Find a player" aria-label="Find a player">
+      <input type="search" id="q" placeholder="Filter this table" aria-label="Filter this table">
       <label class="check"><input type="checkbox" id="adv"> Advanced stats</label>
     </div>
 
@@ -338,7 +400,7 @@ details.hu > p { padding: 0 16px 14px; color: var(--muted); font-size: 16px; }
         <p><b>Your scoring.</b> Skaters: goal 2, assist 1, power-play point 0.5, shorthanded point 0.5, shot 0.1, hit 0.1, block 0.5. Goalies: win 4, goal against −2, save 0.2, shutout 3, OT loss 1. Season pts/gm applies those weights to ESPN's own season totals.</p>
         <p><b>Model pts/gm.</b> The projection model's estimate of a player's true scoring rate. It uses every NHL game since 2023-24, gives recent games more weight, and does not expect hot shooting streaks to last. In backtests it beats season average and last-10 games, and only slightly beats last season's average.</p>
         <p><b>Projections.</b> Rest of season, next week and this week multiply the model rate by real team games left and by how often the player has been dressing. ESPN injury status is not in the model, so a newly hurt player is still projected as healthy.</p>
-        <p><b>How moves are picked.</b> The best healthy free agent at each position is compared with your weakest healthy player there over the rest of the season, and must gain at least 10 points. A move is skipped if the free agent is scoring over 0.25 pts/gm less this season, if either player has fewer than 10 games (5 starts for goalies), or if your player's projection is low only because he missed games and is now healthy.</p>
+        <p><b>How moves are picked.</b> Every free agent in today's ESPN pull is tried in place of every player on your roster with a day-by-day lineup simulation (9 F, 5 D, 1 UTIL, 2 G) over the rest of the season, so a bench player only counts on nights a starter is idle and an extra goalie's spot shows its real worth. The best move must gain at least 10 points; the roster is re-scored after each move, so two moves never claim the same spot. A move is skipped if the free agent is scoring over 0.25 pts/gm less this season, has fewer than 10 games (5 starts for goalies), or if your player is a buy-low (shooting below his norm). This is the same plan the player search uses.</p>
         <p><b>Goalies.</b> Goalie projections tested close to noise. Treat goalie moves as a lean and check confirmed starters.</p>
         <p><b>Advanced stats.</b> TOI and TOI change come from NHL game logs. Power-play TOI, expected goals (xG) per 60, goals minus xG and on-ice xG share come from MoneyPuck.</p>
         <p><b>Free agents</b> come from ESPN for your league: the top 100 by ownership plus deeper D and G pools.</p>
@@ -358,7 +420,7 @@ const H = { ros: { key: "proj_ros", unit: "pts rest of season", d: 0, min: 2 },
 const OUT = /^(IR|Out|O|Suspension|SSPD)$/i;
 const ACTIVE_SLOTS = new Set(["F", "D", "G", "UTIL", "C", "LW", "RW"]);
 const fmt = (v, d = 2) => (v === null || v === undefined || Number.isNaN(v)) ? "–" : Number(v).toFixed(d);
-const sgn = (v, d) => (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toFixed(d);
+const sgn = (v, d) => { const x = +Number(v).toFixed(d); return (x > 0 ? "+" : x < 0 ? "−" : "±") + Math.abs(x).toFixed(d); };
 const val = (p, h = S.h) => { const v = p[H[h].key]; return v === null || v === undefined ? null : v; };
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else e.setAttribute(k, v); }
@@ -483,6 +545,15 @@ function luckLine(n, s, side) {
 // The scout's take: short, active, number-led sentences. Returns {text, catch, watch}.
 function scoutTake(m, ra, rd) {
   const a = last(m.add.name), d = last(m.drop.name);
+  if (m.cross) { // skater for a spare goalie (or the reverse): per-game numbers don't compare, so speak to the add only
+    const out = [];
+    if (ra) {
+      const l = minutesLine(a, ra); if (l) out.push(l);
+      if (ra.form.l5 !== null && ra.form.l5 !== undefined) out.push(`${a} scores ${fmt(ra.form.l5)} ${unitOf(m.add)} over his last 5, ${fmt(m.add.espn_ppg ?? ra.form.season)} on the season.`);
+      const lk = ra.shoot && luckLine(a, ra.shoot, "add"); if (lk) out.push(lk);
+    } else out.push(`Game logs are missing for ${a}, so this rests on season totals.`);
+    return { text: out, catch: null, watch: m.drop.kind === "G" ? `${d} only scores on nights both your top goalies sit, which the simulation already counts.` : null };
+  }
   if (m.kind === "G") {
     const out = [];
     if (ra && rd) {
@@ -516,6 +587,7 @@ function scoutTake(m, ra, rd) {
 
 // Confidence label plus the one thing that would flip the call.
 function confidence(m, ra, rd) {
+  if (m.cross) return { label: (m.gain >= 40 ? 2 : m.gain >= 20 ? 1 : 0) - ((m.add.espn_gp ?? 0) < 15 ? 1 : 0) >= 2 ? "strong" : m.gain >= 20 ? "lean" : "marginal", change: [] };
   let score = m.gain >= 40 ? 2 : m.gain >= 20 ? 1 : 0;
   const change = [];
   const a = last(m.add.name), d = last(m.drop.name);
@@ -629,6 +701,7 @@ function healthStory(m, ra, rd) {
 
 // Next two free agents the model ranks for the same drop, and why the pick beats them.
 function alternatives(m, taken) {
+  if (m.alts) return m.alts.filter(a => !taken.has(a.name)).map((a, i) => `${i ? "Then" : "Next up is"} ${a.name} (${a.team} ${a.pos}) at ${sgn(a.gains.ros, 0)}, scoring ${a.season}.`);
   const h = "ros";
   const pool = DATA.free_agents.filter(p => p.kind === m.kind && p.model && !OUT.test(p.injury || "") && val(p, h) !== null && p.name !== m.add.name && !taken.has(p.name))
     .sort((a, b) => val(b, h) - val(a, h)).slice(0, 2);
@@ -645,7 +718,7 @@ function alternatives(m, taken) {
 }
 
 function gameTable(p, r, tag) {
-  const box = el("div", { class: "gl" }, el("h4", {}, el("span", { class: tag, text: tag === "add" ? "Add " : "Drop " }), p.name));
+  const box = el("div", { class: "gl" }, el("h4", {}, tag ? el("span", { class: tag, text: tag === "add" ? "Add " : "Drop " }) : null, p.name));
   if (!r || !r.games.length) { box.append(el("p", { class: "note", text: "No games this season in the NHL data." })); return box; }
   const goalie = r.kind === "goalie";
   const cols = goalie ? ["Date", "Opp", "Dec", "SA", "SV", "GA", "SV%", "Pts"] : ["Date", "Opp", "G", "A", "PPP", "SOG", "HIT", "BLK", "TOI", "Pts"];
@@ -803,19 +876,328 @@ function renderLineup() {
 }
 
 
+// ---------- Player search: look up anyone, get a call on him (data from dashboard/search.py) ----------
+// Pure helpers between the search-text markers have no DOM; tests/test_search_text.py runs them in node.
+// <search-text>
+const fold = s => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+const STATUS_ORDER = { mine: 0, fa: 1, waivers: 1, team: 2, unlisted: 3 };
+const STATUS_WORD = { mine: "Yours", fa: "Free agent", waivers: "On waivers", unlisted: "Not in ESPN pull" };
+function matchScore(p, q) {
+  const n = fold(p.name), w = n.split(" ");
+  if (!q) return 0;
+  if (n === q) return 100;
+  if (w.slice(1).join(" ").startsWith(q) || w[w.length - 1].startsWith(q)) return 80;
+  if (n.startsWith(q)) return 70;
+  if (w.some(x => x.startsWith(q))) return 60;
+  const t = q.split(" ");
+  if (t.length > 1 && t.every(x => w.some(y => y.startsWith(x)))) return 55;
+  if (n.includes(q)) return 40;
+  return 0;
+}
+function searchPlayers(list, raw, n = 8) {
+  const q = fold(raw);
+  if (!q) return [];
+  return list.map(p => [matchScore(p, q), p]).filter(x => x[0] > 0)
+    .sort((a, b) => b[0] - a[0] || STATUS_ORDER[a[1].status] - STATUS_ORDER[b[1].status] || (modelRate(b[1]) ?? -9) - (modelRate(a[1]) ?? -9))
+    .slice(0, n).map(x => x[1]);
+}
+// How he's playing, in neutral words (no add/drop side): form, minutes, role, finishing, where the points come from.
+function playingLines(p, r) {
+  const out = [];
+  if (!r) {
+    if (p.espn_ppg !== null && p.espn_ppg !== undefined) out.push(`${fmt(p.espn_ppg)} ${unitOf(p)} this season in ${p.espn_gp ?? 0} ${gpWord(p)}.`);
+    out.push("No game-by-game data for him in this build, so there's no form or role check.");
+    return out;
+  }
+  const f = r.form;
+  if (r.kind === "goalie") {
+    if (!f.starts) return ["No starts this season."];
+    out.push(`${fmt(f.season)} pts a start this season, ${fmt(f.l5)} over his last ${Math.min(5, f.starts)} starts; ${f.wins} wins in ${f.starts} starts.`);
+    out.push(`He has started ${f.starts_l10} of his team's last ${f.team_l10} games.`);
+    const s = r.shoot || {};
+    if (s.svp !== null && s.svp !== undefined) out.push(`He stops ${svp(s.svp)}` + (s.svp_base ? `, against ${svp(s.svp_base)} over his last three seasons.` : "."));
+    return out;
+  }
+  if (f.season === null || f.season === undefined) return ["No games this season."];
+  // Season rate from ESPN's totals when we have them, so it matches the table above; NHL game data otherwise.
+  const season = p.espn_ppg !== null && p.espn_ppg !== undefined ? p.espn_ppg : f.season;
+  const tw = trendWord({ l5: f.l5, season });
+  out.push(`${fmt(season)} pts/gm this season, ${fmt(f.l10)} over his last 10 and ${fmt(f.l5)} over his last 5` +
+    (tw === "heating up" ? ": heating up." : tw === "cooling off" ? ": cooling off." : "."));
+  if (f.toi_l5 !== null && f.toi_season !== null) {
+    const x = f.toi_l5 - f.toi_season;
+    out.push(x >= 1.5 ? `His ice time is up: ${fmt(f.toi_l5, 1)} min a night over his last 5, from ${fmt(f.toi_season, 1)} on the season.`
+      : x <= -1.5 ? `His ice time is down: ${fmt(f.toi_l5, 1)} min a night over his last 5, from ${fmt(f.toi_season, 1)} on the season.`
+      : `Steady minutes: ${fmt(f.toi_l5, 1)} a night lately, ${fmt(f.toi_season, 1)} on the season.`);
+  }
+  const ro = r.role;
+  if (ro && ro.found && ro.line) {
+    const mates = (ro.mates || []).map(last);
+    out.push(`He plays ${lineWord(ro.line)}${mates.length ? " with " + andList(mates) : ""}, ${ro.pp ? "on " + ro.pp : "with no power-play role"}` +
+      (r.shoot && r.shoot.pp_toi ? ` (${fmt(r.shoot.pp_toi, 1)} PP min a game).` : "."));
+  } else if (ro && ro.found) out.push("He is out of his team's current lineup.");
+  else if (ro) out.push("He isn't on Daily Faceoff's current lines, so confirm he dresses.");
+  const s = r.shoot || {}, w = luckWord(s);
+  if (w === "hot") out.push(`He has ${goalsOn(s)}: his goals run ahead of his chances, so expect fewer.`);
+  else if (w === "cold") out.push(`He has ${goalsOn(s)}: his goals lag his chances, so more should come.`);
+  else if (w === "even") out.push(`He has ${goalsOn(s)}, in line with his chances, so the scoring is real.`);
+  if (r.mix) {
+    const per = r.mix.HIT.pg + r.mix.BLK.pg + r.mix.SOG.pg, pts = r.mix.G.pg + r.mix.A.pg + r.mix.PPP.pg + r.mix.SHP.pg;
+    out.push(`Shots, hits and blocks give him ${fmt(per)} pts/gm, his floor; goals and assists add ${fmt(pts)}.`);
+  }
+  return out;
+}
+// Two players side by side in words: model gap with what it's worth on a single night, season scoring, rest of season.
+function compareLines(a, b) {
+  const out = [], ra = modelRate(a), rb = modelRate(b);
+  if ((a.kind === "G") !== (b.kind === "G")) out.push("One is a goalie and one a skater, so per-game numbers don't compare; the rest-of-season projection does.");
+  else if (ra !== null && ra !== undefined && rb !== null && rb !== undefined) {
+    const gap = Math.abs(ra - rb), hi = ra >= rb ? a : b;
+    const odds = gap < 0.2 ? "close to a coin flip on any one night (the higher projection wins 52-55% of nights at gaps under 0.2)"
+      : gap < 0.6 ? "about a 60/40 edge on any one night" : "about a 70/30 edge on any one night";
+    out.push(`The model has ${last(hi.name)} ahead by ${fmt(gap)} ${unitOf(hi)}: ${odds}.`);
+  }
+  if (a.espn_ppg !== null && a.espn_ppg !== undefined && b.espn_ppg !== null && b.espn_ppg !== undefined && (a.kind === "G") === (b.kind === "G")) {
+    const hi = a.espn_ppg >= b.espn_ppg ? a : b, lo = hi === a ? b : a;
+    out.push(`This season ${last(hi.name)} scores ${fmt(hi.espn_ppg)} ${unitOf(hi)} to ${last(lo.name)}'s ${fmt(lo.espn_ppg)}.`);
+  }
+  if (a.proj_ros !== null && a.proj_ros !== undefined && b.proj_ros !== null && b.proj_ros !== undefined) {
+    const hi = a.proj_ros >= b.proj_ros ? a : b, lo = hi === a ? b : a;
+    out.push(`Rest of season ${last(hi.name)} projects ${fmt(hi.proj_ros - lo.proj_ros, 0)} more points (${fmt(hi.proj_ros, 0)} to ${fmt(lo.proj_ros, 0)}, ${hi.games_ros ?? "?"} and ${lo.games_ros ?? "?"} games left).`);
+  }
+  return out;
+}
+// What data is missing for this player, so the card never fills a gap with a guess.
+function missingData(p, r) {
+  const out = [];
+  if (p.status === "unlisted") out.push("ESPN ownership and season stats (he isn't in today's ESPN pull)");
+  if (!p.model) out.push("model projection (no matching NHL player)");
+  if (p.model && !r) out.push("game logs");
+  if (r && r.kind === "skater") {
+    if (!r.role) out.push("Daily Faceoff lines for his team");
+    if (!r.shoot || r.shoot.xg === undefined || r.shoot.xg === null) out.push("MoneyPuck expected goals");
+  }
+  return out;
+}
+// </search-text>
+
+const PS = { list: null, sel: -1, prev: "lineup", cmp: null };
+function playerIndex() {
+  if (PS.list) return PS.list;
+  const X = DATA.search || {}, out = [], seen = new Set();
+  const add = (p, status, owner) => { if (seen.has(p.name)) return; seen.add(p.name); out.push(Object.assign({}, p, { status, owner: owner || null })); };
+  for (const p of DATA.mine) add(p, "mine", "Styles Farm");
+  for (const p of DATA.free_agents) add(p, p.state === "waivers" ? "waivers" : "fa");
+  for (const p of X.league || []) add(p, "team", p.owner);
+  for (const u of X.unlisted || []) add({ name: u.name, team: u.team, pos: u.pos, kind: u.kind, model: true, espn_ppg: null, espn_gp: null,
+    nhl_season: u.season, nhl_gp: u.gp, rate: u.kind === "G" ? null : u.model_rate, proj_fp_start: u.kind === "G" ? u.model_rate : null,
+    games_week: u.games_week, proj_ros: u.proj_ros, flag: u.flag, toi: u.toi, rank_u: u.rank }, "unlisted");
+  PS.list = out;
+  return out;
+}
+const findPlayer = name => playerIndex().find(p => p.name === name) || null;
+const REC = name => (DATA.search && DATA.search.recs && DATA.search.recs[name]) || null;
+const statusText = p => p.status === "team" ? p.owner : p.status === "mine" ? `Yours · ${p.slot === "IR" ? "IR" : p.slot === "Bench" ? "bench" : "active"}` : STATUS_WORD[p.status];
+const plink = (name, text) => el("a", { class: "plink", href: "#player/" + encodeURIComponent(name), text: text || name });
+
+// Typeahead used by the bar search and the card's "Compare with" box.
+function attachSearch(input, list, onPick) {
+  let items = [], sel = -1;
+  const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); };
+  const paint = () => {
+    list.textContent = "";
+    items.forEach((p, i) => {
+      const rec = REC(p.name), id = `${list.id}-${i}`;
+      const li = el("li", { role: "option", id, "aria-selected": String(i === sel) },
+        el("span", { class: "nm" }, p.name, el("small", { text: `${p.team} ${p.pos}` })),
+        el("span", { class: "st" }, el("span", { class: "st-tag " + p.status, text: statusText(p) }),
+          p.espn_ppg !== null && p.espn_ppg !== undefined ? `${fmt(p.espn_ppg)} ${unitOf(p)}` : p.nhl_season !== undefined ? `${fmt(p.nhl_season)} ${unitOf(p)} (NHL data)` : ""),
+        rec ? el("span", { class: "vd tone-" + rec.tone, text: rec.verdict }) : null);
+      li.addEventListener("mousedown", e => { e.preventDefault(); pick(i); });
+      list.append(li);
+    });
+    if (!items.length && input.value.trim()) list.append(el("li", { class: "empty-li", text: "No player by that name in this build (NHL players with a game this season or last)." }));
+    list.hidden = !input.value.trim();
+    input.setAttribute("aria-expanded", String(!list.hidden));
+    if (sel >= 0) input.setAttribute("aria-activedescendant", `${list.id}-${sel}`);
+  };
+  const pick = i => { const p = items[i]; if (!p) return; close(); input.value = ""; input.blur(); onPick(p); };
+  input.addEventListener("input", () => { items = searchPlayers(playerIndex(), input.value); sel = items.length ? 0 : -1; paint(); });
+  input.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(items.length - 1, sel + 1); paint(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(0, sel - 1); paint(); }
+    else if (e.key === "Enter") { e.preventDefault(); pick(sel < 0 ? 0 : sel); }
+    else if (e.key === "Escape") { close(); }
+  });
+  input.addEventListener("blur", () => setTimeout(close, 120));
+  input.addEventListener("focus", () => { if (input.value.trim()) paint(); });
+}
+
+function openPlayer(name) {
+  const cur = location.hash.slice(1);
+  if (!cur.startsWith("player/")) PS.prev = VIEWS.includes(cur) ? cur : "lineup";
+  PS.cmp = null;
+  try { history.pushState(null, "", "#player/" + encodeURIComponent(name)); } catch (_) {}
+  showView("player/" + encodeURIComponent(name));
+  window.scrollTo({ top: 0 });
+}
+
+function todayLine(p) {
+  const L = DATA.lineup, d = L && L.days && (L.days.find(x => x.games.some(g => !g.locked)) || L.days[0]);
+  if (!d || p.status !== "mine") return null;
+  const when = d.label === "Today" ? "today" : d.label.toLowerCase();
+  const inL = Object.values(d.lineup).flat().find(q => q.name === p.name);
+  if (inL) return `Start him ${when}: ${inL.vs}, ${inL.start}${inL.locked ? " (locked)" : ""}.`;
+  const sit = d.sits.find(q => q.name === p.name);
+  if (sit) return `He plays ${when} (${sit.vs}) but sits: everyone ahead of him projects more.`;
+  const h = d.hurt.find(q => q.name === p.name);
+  if (h) return `Hurt ${when} (${h.injury}${h.slot === "IR" ? ", on IR" : ""}).`;
+  const i = d.idle.find(q => q.name === p.name);
+  if (i) return i.plays ? `${cap(when)}: ${i.gstatus || "not starting"}.` : `No game ${when}.`;
+  return null;
+}
+
+function cardTape(p, q, r, rq) {
+  const g = p.kind === "G", season = x => x.espn_ppg !== null && x.espn_ppg !== undefined ? fmt(x.espn_ppg) : x.nhl_season !== undefined ? fmt(x.nhl_season) + "*" : "–";
+  const role = r => r && r.role && r.role.found ? [r.role.line ? r.role.line.replace("F", "L").replace("D", "P") : "out", r.role.pp].filter(Boolean).join(" · ") : "–";
+  const games = x => x.espn_gp ?? x.nhl_gp ?? 0;
+  const rows = [[g ? "Pts/start, season" : "Pts/gm, season", season(p), q && season(q), true],
+    [g ? "Starts" : "Games", String(games(p)), q && String(games(q))],
+    [g ? "Model pts/start" : "Model pts/gm", fmt(modelRate(p)), q && fmt(modelRate(q))],
+    [g ? "Last 5 starts" : "Last 5", r ? fmt(r.form.l5) : "–", q && (rq ? fmt(rq.form.l5) : "–")]];
+  if (!g) rows.push(["Min, last 5", r ? fmt(r.form.toi_l5, 1) : "–", q && (rq ? fmt(rq.form.toi_l5, 1) : "–")], ["Role", role(r), q && role(rq)]);
+  else rows.push(["Started, last 10", r ? `${r.form.starts_l10}/${r.form.team_l10}` : "–", q && (rq ? `${rq.form.starts_l10}/${rq.form.team_l10}` : "–")]);
+  rows.push(["Games left this week", String(p.games_week ?? "–"), q && String(q.games_week ?? "–")],
+    ["Proj. rest of season", fmt(p.proj_ros, 0), q && fmt(q.proj_ros, 0)]);
+  const tb = el("tbody");
+  for (const [k, x, y, big] of rows) tb.append(el("tr", big ? { class: "big" } : {}, el("th", { scope: "row", text: k }), el("td", { text: x }), q ? el("td", { text: y }) : null));
+  const head = (x, cls) => el("th", { scope: "col" }, el("span", { class: cls, text: last(x.name) }), el("small", { text: `${x.team} ${x.pos} · ${statusText(x)}` }));
+  return el("table", { class: "tape" }, el("thead", {}, el("tr", {}, el("th", {}), head(p, ""), q ? head(q, "") : null)), tb);
+}
+
+function renderPlayer(name) {
+  const box = document.getElementById("pcard"); box.textContent = "";
+  const p = findPlayer(name);
+  const back = el("button", { type: "button", class: "pc-back", text: `← Back to ${cap(PS.prev === "health" ? "news" : PS.prev)}` });
+  back.addEventListener("click", () => { try { history.pushState(null, "", "#" + PS.prev); } catch (_) {} showView(PS.prev); });
+  box.append(el("div", { class: "pc-top" }, back));
+  if (!p) { box.append(el("p", { class: "empty", text: `${name} isn't in this build.` })); return; }
+  const rec = REC(p.name), r = SC(p.name);
+
+  // 1. Who and where
+  const sub = el("p", { class: "pc-sub" }, el("span", { class: "st-tag " + p.status, text: statusText(p) }), el("b", { text: `${p.team} ${p.pos}` }));
+  if (hurt(p)) sub.append(el("span", { class: "pill " + (OUT.test(p.injury) ? "inj" : "dtd"), text: p.injury }));
+  if (p.flag) sub.append(el("span", { class: "pill " + (/BUY|UP/.test(p.flag) ? "up" : "down"), text: p.flag.split(":")[0] }));
+  box.append(el("header", {}, el("h2", { class: "pc-name", text: p.name }), sub));
+
+  // 2. The call
+  const vb = el("section", { class: "verdict-box " + (rec ? rec.tone : "info"), "aria-label": "Recommendation" });
+  if (p.status === "unlisted") {
+    vb.append(el("div", { class: "vword tone-warn", text: "Check ESPN" }),
+      el("p", { class: "vhead", text: "He isn't on your roster, another team's roster or the free-agent lists in today's ESPN pull, so there's no add or trade call. Look him up in ESPN before acting." }));
+  } else if (!rec) {
+    vb.append(el("div", { class: "vword tone-info", text: "No call" }), el("p", { class: "vhead", text: "The recommendation wasn't built this time. The numbers below still apply." }));
+  } else {
+    vb.append(el("div", { class: "vtop" }, el("div", { class: "vword tone-" + rec.tone, text: rec.verdict }), rec.conf ? el("span", { class: "conf " + rec.conf, text: rec.conf }) : null),
+      el("p", { class: "vhead", text: rec.headline }));
+    const stale = rec.side && (p.status === "mine") !== (rec.side === "mine");
+    if (stale) vb.append(el("p", { class: "note", text: `This call is from the morning build, before ${p.status === "mine" ? "he joined your roster" : "he left your roster"}. Tomorrow's build redoes it.` }));
+    const acting = /^(Add|Replace|Stream|Trade for)$/.test(rec.verdict);
+    if (rec.gains && rec.vs) vb.append(el("p", { class: "ctl-label", text: acting ? "What the move gains you" : `Closest swap (${rec.vs}), which the call turns down` }));
+    if (rec.gains) vb.append(el("div", { class: "vgains" }, ...[["ros", "Rest of season", 0], ["week", "This week", 1], ["next", "Next week", 1]].map(([k, t, d]) =>
+      el("div", {}, el("b", { class: rec.gains[k] > 0 ? "pos-txt" : rec.gains[k] < 0 ? "neg-txt" : "", text: sgn(rec.gains[k], d) }), el("span", { text: t })))));
+  }
+  const tl = todayLine(p);
+  if (tl) vb.append(el("p", { class: "pc-today", text: tl }));
+  box.append(vb);
+
+  // 3. Why (and why not)
+  if (rec && (rec.why || []).length) box.append(el("section", { class: "pc-sec" }, el("h3", { text: /Keep|Pass|Not|Watch|Next/.test(rec.verdict) ? "Why, and why not" : "Why" }),
+    el("ul", { class: "why" }, ...rec.why.map(t => el("li", { text: t })))));
+  if (rec && (rec.extra || []).length) box.append(el("ul", { class: "why also" }, ...rec.extra.map(t => el("li", { text: t }))));
+
+  // 4. Side by side with the other half of the move
+  const other = rec && (rec.trade ? findPlayer(rec.trade.give[0]) : rec.vs ? findPlayer(rec.vs) : null);
+  if (other) {
+    const label = rec.trade ? `${last(p.name)} vs ${last(other.name)}, who you'd give` : p.status === "mine" ? `${last(p.name)} vs ${last(other.name)}, his best replacement` : `${last(p.name)} vs ${last(other.name)}, who he'd replace`;
+    box.append(el("section", { class: "pc-sec" }, el("h3", { text: label }), cardTape(p, other, r, SC(other.name))));
+  } else box.append(el("section", { class: "pc-sec" }, el("h3", { text: "The numbers" }), cardTape(p, null, r, null)));
+
+  // 5. How he's playing
+  const rk = (rec && rec.rank) || p.rank_u || {};
+  const kw = { F: "forwards", D: "defencemen", G: "goalies" }[p.kind];
+  const rankTxt = rk.model ? `The model ranks him ${ordinal(rk.model[0])} of ${rk.model[1]} ${kw}` + (rk.season ? `; on this season's scoring he's ${ordinal(rk.season[0])}.` : ".") : null;
+  const play = el("section", { class: "pc-sec" }, el("h3", { text: "How he's playing" }));
+  for (const t of [rankTxt, ...playingLines(p, r)].filter(Boolean)) play.append(el("p", { text: t }));
+  if (p.nhl_season !== undefined) play.append(el("p", { class: "note", text: "* Season pts/gm from NHL game data under your scoring (ESPN has no row for him in today's pull)." }));
+  if (r && r.sched) {
+    const ws = r.sched.week.map(g => `${g.opp} ${dayName(g.date).split(" ")[0]}`), ns = r.sched.next.length;
+    play.append(el("p", { text: `Schedule: ${ws.length ? `${ws.length} more this week (${ws.join(", ")})` : "no more games this week"}, ${ns} next week, ${r.sched.ros ?? "?"} left this season.` }));
+  } else if (p.games_week !== undefined) play.append(el("p", { text: `Schedule: ${p.games_week} more this week${p.games_next !== undefined ? `, ${p.games_next} next week` : ""}.` }));
+  box.append(play);
+
+  // 6. Folded: game log, other options, trade details, compare, how the call was made
+  if (r && r.games && r.games.length) box.append(el("details", { class: "scout" }, el("summary", {}, "Last 5 games", el("small", { text: `${fmt(r.form.l5)} ${unitOf(p)}` })),
+    el("div", {}, gameTable(p, r, null))));
+  if (rec && rec.alts && rec.alts.length) box.append(el("details", { class: "scout" }, el("summary", { text: "Other options" }),
+    el("div", {}, ...rec.alts.map(a => el("p", {}, plink(a.name), ` (${a.team} ${a.pos}): ${a.season}; ${sgn(a.gains.ros, 0)} rest of season, ${sgn(a.gains.week, 1)} this week.`)))));
+  if (rec && rec.trade) {
+    const t = rec.trade;
+    box.append(el("details", { class: "scout", open: "" }, el("summary", { text: p.status === "mine" ? "What he could bring back" : "The offer" }), el("div", {},
+      el("p", {}, `Give ${t.give.join(" + ")} to ${t.team}, get ${t.get}` + (t.fill.length && t.give.length > 1 ? `, then add ${t.fill[0]} with the open spot.` : ".")),
+      el("p", { text: `Your best lineup: ${sgn(t.me.ros, 0)} rest of season, ${sgn(t.me.week, 1)} this week, ${sgn(t.me.next, 1)} next week (${sgn(t.me_paper, 1)} rest of season if everyone keeps scoring at this season's pace).` }),
+      el("p", { text: `${t.team}'s best lineup: ${sgn(t.them, 1)} by the model, ${sgn(t.them_paper, 1)} by this season's pts/gm. An offer only shows if neither is negative, so it should look fair to them.` }))));
+  }
+  const cmpBox = el("div", { class: "pc-sec" }, el("h3", { text: "Compare with another player" }));
+  const cs = el("div", { class: "cmp" }, el("div", { class: "psearch" }, el("label", { for: "cmp-q", class: "sr", text: "Compare with" }),
+    el("input", { type: "search", id: "cmp-q", placeholder: "Type a name", autocomplete: "off", role: "combobox", "aria-expanded": "false", "aria-controls": "cmp-list", "aria-autocomplete": "list" }),
+    el("ul", { id: "cmp-list", role: "listbox", hidden: "" })));
+  const cmpOut = el("div", { class: "pc-sec" });
+  cmpBox.append(cs, cmpOut);
+  const showCmp = q => { PS.cmp = q.name; cmpOut.textContent = ""; cmpOut.append(cardTape(p, q, r, SC(q.name)), ...compareLines(p, q).map(t => el("p", { text: t })),
+    el("p", {}, "Full call on him: ", plink(q.name))); };
+  attachSearch(cs.querySelector("input"), cs.querySelector("ul"), showCmp);
+  if (PS.cmp && findPlayer(PS.cmp)) showCmp(findPlayer(PS.cmp));
+  box.append(cmpBox);
+
+  const how = el("div", {});
+  const X = DATA.search || {}, R = X.rules || {};
+  const rule = {
+    mine: `For your players: every free agent in today's ESPN pull is tried in his spot with a day-by-day lineup simulation (9 F, 5 D, 1 UTIL, 2 G) over the rest of the season. "Replace" needs a gain of ${R.ros_upgrade ?? 10}+ points that passes the guards: the free agent needs 10 games (5 starts), can't be scoring more than 0.25 pts/gm less this season, and a buy-low player is never sold. Otherwise it's "Keep", and the card says which swap came closest and why it was held back.`,
+    fa: `For free agents: he is tried against every player on your roster with the same day-by-day lineup simulation. "Add" needs ${R.ros_upgrade ?? 10}+ points rest of season and passes the guards; "Stream" gains ${R.stream_week ?? 2}+ this week or next for at most ${-(R.stream_ros_floor ?? -3)} points rest of season; "Watch" means the model likes him but a guard (games played, this season's scoring) says wait; "Pass" shows how close he came.`,
+    team: `For other teams' players: offers of one or two of your players are scored for both teams with the same lineup simulation. An offer shows only if it gains you ${R.trade_min ?? 10}+ points rest of season and leaves their best lineup no worse, both by the model and by this season's actual scoring. In a 2-for-1 you must give one player within 0.25 pts/gm of him, and you refill the open spot with the best free agent.`,
+    unlisted: "He isn't in today's ESPN pull (not on any roster or free-agent list it covers), so the page makes no add or trade call. Availability only ever comes from ESPN.",
+  }[p.status === "waivers" ? "fa" : p.status];
+  how.append(el("p", { text: rule }));
+  if ((X.plan || []).length && p.status !== "unlisted") how.append(el("p", { text: `Every call is made after today's add/drop plan, so two moves never claim the same roster spot: ${X.plan.map(m => `${m.step}. ${m.add} for ${m.drop} (${sgn(m.gains.ros, 0)})`).join("; ")}. You have 7 adds per matchup; check how many are left in ESPN.` }));
+  how.append(el("p", { text: "Model pts/gm is the project's projection model (re-weighted by games played; backtested on past seasons). Season pts/gm applies your league's scoring to ESPN's own totals. Goalie projections test close to noise, so goalie calls are never rated above lean." }));
+  const P = X.pulled || {};
+  how.append(el("p", { class: "src", text: `Data: ESPN roster ${P.roster ? etTime(P.roster) : "?"} ET, free agents ${P.free_agents ? etTime(P.free_agents) : "?"} ET, other rosters ${P.league_date || (P.league ? etTime(P.league) : "?")}. Calls built ${etTime(DATA.built)} ET.` }));
+  const miss = missingData(p, r);
+  if (miss.length) how.append(el("p", { class: "src", text: `Missing for him: ${miss.join("; ")}. Nothing above is estimated to fill the gap.` }));
+  box.append(el("details", { class: "scout" }, el("summary", { text: "How this call was made" }), how));
+}
+
 // ---------- Top navigation ----------
 const VIEWS = ["lineup", "moves", "health", "players"];
 function showView(v, push) {
+  if (v && v.startsWith("player/")) {
+    const name = decodeURIComponent(v.slice(7));
+    for (const s of document.querySelectorAll(".view")) s.hidden = s.dataset.view !== "player";
+    for (const b of document.querySelectorAll("#viewnav button")) b.removeAttribute("aria-current");
+    renderPlayer(name);
+    return;
+  }
   if (!VIEWS.includes(v)) v = "lineup";
   for (const s of document.querySelectorAll(".view")) s.hidden = s.dataset.view !== v;
   for (const b of document.querySelectorAll("#viewnav button")) { if (b.dataset.view === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
-  if (push) { try { history.replaceState(null, "", "#" + v); } catch (_) {} window.scrollTo({ top: 0 }); }
+  if (push) { try { history.pushState(null, "", "#" + v); } catch (_) {} window.scrollTo({ top: 0 }); }
 }
 function setBadge(id, n) { const b = document.getElementById(id); if (!b) return; b.hidden = !n; b.textContent = n; }
 function updateBadges() {
   const L = DATA.lineup, d = L && L.days && (L.days.find(x => x.games.some(g => !g.locked)) || L.days[0]);
   setBadge("badge-lineup", d ? d.changes.filter(c => c.action !== "note").length : 0);
-  setBadge("badge-moves", Math.min(3, bestMoves("ros").length));
+  setBadge("badge-moves", Math.min(3, (planMoves() || bestMoves("ros")).length));
   setBadge("badge-health", document.querySelectorAll("#alerts .alert:not(.info)").length);
 }
 
@@ -840,9 +1222,21 @@ function renderScore() {
   b.append(v);
 }
 
+// Moves come from the same simulated add/drop plan as the player search (dashboard/search.py), so the page gives
+// one answer per player. Falls back to the position-by-position pick if the search data wasn't built.
+function planMoves() {
+  const X = DATA.search;
+  if (!X || !X.plan) return null;
+  const row = n => DATA.mine.find(p => p.name === n) || DATA.free_agents.find(p => p.name === n);
+  const out = X.plan.map(m => ({ add: row(m.add), drop: row(m.drop), gain: m.gains.ros, gains: m.gains, step: m.step, alts: m.alts || [] }))
+    .filter(m => m.add && m.drop).map(m => Object.assign(m, { kind: m.add.kind, cross: m.add.kind !== m.drop.kind }));
+  out.held = Object.entries(X.recs || {}).filter(([, r]) => r.verdict === "Watch" && r.vs && r.side === "fa")
+    .map(([n, r]) => ({ add: row(n), drop: row(r.vs), why: r.headline.replace(/^Watch [^.]*\. /, "").replace(/\.$/, "") })).filter(m => m.add && m.drop);
+  return out;
+}
 function renderMoves() {
   const box = document.getElementById("moves"); box.textContent = "";
-  const all = bestMoves("ros"), list = all.slice(0, 3);
+  const all = planMoves() || bestMoves("ros"), list = all.slice(0, 3);
   const taken = new Set(list.map(x => x.add.name));
   if (!list.length) box.append(el("p", { class: "empty", text: "No free agent is clearly better than anyone on your roster right now. Hold." }));
   list.forEach((m, i) => {
@@ -850,8 +1244,14 @@ function renderMoves() {
     const sb = scoutBlock(m, taken);
     card.append(el("div", { class: "mhead" }, el("span", { class: "eyebrow", text: i === 0 ? "Best move" : `Option ${i + 1}` }),
       sb.label ? el("span", { class: "conf " + sb.label, text: sb.label }) : null));
-    card.append(el("div", { class: "what" }, el("span", { class: "add", text: `Add ${m.add.name}` }), el("span", { class: "drop", text: `Drop ${m.drop.name}` })));
+    card.append(el("div", { class: "what" }, el("span", { class: "add" }, "Add ", plink(m.add.name)), el("span", { class: "drop" }, "Drop ", plink(m.drop.name))));
     card.append(el("p", { class: "gain" }, el("b", { text: `${sgn(m.gain, 0)}` }), el("span", { text: "pts rest of season" })));
+    if (m.cross) {
+      const nG = DATA.mine.filter(p => p.kind === "G" && p.slot !== "IR").length;
+      card.append(el("p", { class: "note", text: m.drop.kind === "G"
+        ? `${last(m.drop.name)} is one of ${nG} goalies for 2 goalie slots, so his roster spot is worth more as a skater. The simulation plays your best lineup every day and counts what each spot actually scores.`
+        : `This swaps a ${m.drop.kind === "D" ? "defenceman" : "forward"} for a ${m.add.kind === "G" ? "goalie" : m.add.kind === "D" ? "defenceman" : "forward"}; the simulation fills the lineup slots day by day, so it counts only nights each would actually play.` }));
+    }
     card.append(tape(m, SC(m.add.name), SC(m.drop.name)));
     card.append(sb.frag);
     box.append(card);
@@ -924,7 +1324,7 @@ function pills(p) {
     f.append(el("span", { class: "pill " + (/SELL|DOWN/.test(t) ? "down" : "up"), title: t, text: t.split(":")[0].replace("-", " ") }));
   return f;
 }
-const nameCell = p => el("td", { class: "tname-cell" }, el("b", { text: p.name }), el("small", { text: `${p.team} ${p.pos}` }), pills(p));
+const nameCell = p => el("td", { class: "tname-cell" }, el("b", {}, plink(p.name)), el("small", { text: `${p.team} ${p.pos}` }), pills(p));
 function headerRow(cols, extra, st, onSort) {
   const tr = el("tr", {}, el("th", { scope: "col" }, sortBtn("name", "Player", st, onSort)));
   for (const [k, l] of [...cols, ...extra]) tr.append(el("th", { scope: "col" }, sortBtn(k, l, st, onSort)));
@@ -1064,6 +1464,8 @@ else {
   renderScore(); renderLineup(); renderMoves(); renderAlerts(); renderSignals(); render(); updateBadges();
   document.getElementById("viewnav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showView(b.dataset.view, true); });
   window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
+  attachSearch(document.getElementById("ps-q"), document.getElementById("ps-list"), p => openPlayer(p.name));
+  document.addEventListener("click", e => { const a = e.target.closest("a.plink"); if (!a) return; e.preventDefault(); openPlayer(decodeURIComponent(a.getAttribute("href").slice(8))); });
   showView(location.hash.slice(1) || "lineup");
 }
 </script>
