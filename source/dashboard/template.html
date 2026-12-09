@@ -1010,7 +1010,7 @@ function streamPick(date) {
     el("b", { class: "t" }, "Add ", plink(n.add), ", drop ", plink(n.drop)),
     el("span", { text: `+${fmt(n.gain, 1)} fantasy pts that night` + (n.hold ? ` vs ${fmt(n.hold, 1)} from ${last(n.drop)}` : `: ${last(n.drop)} has no game`) +
       `. ${last(n.add)}: ${fmt(n.season)} fantasy pts/gm in ${n.gp} games.` +
-      (n.first ? ` ${last(n.drop)}'s spot adds least over the next 2 weeks, so it's your stream spot.` : "") +
+      (n.first ? ` ${last(n.drop)} scores the fewest fantasy pts/gm on your roster this season (${fmt((DATA.mine.find(p => p.name === n.drop) || {}).espn_ppg)}), so his spot is your stream spot.` : "") +
       ` Uses 1 of 7 weekly adds.${adds}` }), c, faAsOf());
 }
 
