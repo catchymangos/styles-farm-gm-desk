@@ -357,7 +357,8 @@ def build(mine: list[dict], fas: list[dict], league: dict[str, list[dict]], tabl
                         nights=_meta.light_nights(sim, active, sched), goalie_mode=GOALIE_MODE,
                         goalies=sorted(({"name": rows[i]["name"], "ros": round(marg[i]["ros"])} for i in active if rows[i]["kind"] == "G"),
                                        key=lambda x: -x["ros"]),
-                        stream=_meta.stream_value(sim, post, [a for a in left if not _hurt(rows[a])], rows),
+                        stream=_meta.stream_value(sim, post, [a for a in left if not _hurt(rows[a])], rows,
+                                                  keep_out={a for a, _, _ in plan}),
                         nightly=_meta.nightly_stream(sim, post, {d for _, d, _ in plan} | {a for a, _, _ in plan},
                                                      [a for a in left if not _hurt(rows[a]) and rows[a].get("state") != "waivers"
                                                       and (rows[a].get("espn_gp") or 0) >= 10], rows),
@@ -499,7 +500,10 @@ def _rec_mine(i, r, P, opts, trade) -> dict:
         rk = P["rank_of"](r).get("model")
         if rk and rk[0] <= CORE_RANK[r["kind"]]:
             out["verdict"] = "Keep: core"
-        stream = sorted([o for o in ok if o[1]["week"] >= STREAM_WEEK and o[1]["ros"] >= STREAM_ROS_FLOOR], key=lambda o: -o[1]["week"])
+        mine_p = r.get("espn_ppg")
+        stream = sorted([o for o in ok if o[1]["week"] >= STREAM_WEEK and o[1]["ros"] >= STREAM_ROS_FLOOR
+                         and mine_p is not None and (rows[o[0]].get("espn_ppg") or 0) >= mine_p],  # he'd be gone for good
+                        key=lambda o: -o[1]["week"])
         if stream:
             a = rows[stream[0][0]]
             extra.append(f"This week only: streaming {a['name']} in his spot would gain you {_fp(stream[0][1]['week'], 1)} this week "
@@ -600,7 +604,14 @@ def _rec_fa(a, r, P, opts, opts_now) -> dict:
                    headline=f"Add {n}, drop {d['name']}: {_s(best[1]['ros'])} fantasy points over the rest of the season, on top of today's add/drop plan.")
         why.append(f"{d['name']} ({d['team']} {d['pos']}): {_season(d)}, model {_f(_model(d))} {_unit(d)}.")
         return out
-    stream = sorted([o for o in ok if max(o[1]["week"], o[1]["next"]) >= STREAM_WEEK and o[1]["ros"] >= STREAM_ROS_FLOOR],
+    # A dropped player is gone for good (other teams can claim him), so a stream may only drop someone who
+    # scores no more per game this season than the player streamed in (12-09: Sameer was told to drop
+    # Svechnikov, 2.15, to stream Meier, 1.94).
+    def _expendable(d):
+        a_p, d_p = r.get("espn_ppg"), rows[d].get("espn_ppg")
+        return a_p is not None and d_p is not None and d_p <= a_p
+    stream = sorted([o for o in ok if max(o[1]["week"], o[1]["next"]) >= STREAM_WEEK and o[1]["ros"] >= STREAM_ROS_FLOOR
+                     and _expendable(o[0])],
                     key=lambda o: -max(o[1]["week"], o[1]["next"]))
     if stream:
         d, dd = rows[stream[0][0]], stream[0][1]
@@ -610,7 +621,8 @@ def _rec_fa(a, r, P, opts, opts_now) -> dict:
         why.append(f"{n} plays {_games_words(r)}; {_last(d['name'])} plays {_games_words(d)}.")
         why.append(f"Over the rest of the season the swap would {_change(dd['ros'], 1)}, short of the {ROS_UPGRADE:.0f} a permanent add needs, "
                    "because on most nights your lineup already has someone the model rates as high.")
-        why.append("A stream uses one of your 7 adds this matchup, and a second add to swap back afterwards.")
+        why.append(f"{_last(d['name'])} scores {_f(d.get('espn_ppg'))} fantasy pts/gm this season, no more than {_last(n)}'s {_f(r.get('espn_ppg'))}, "
+                   "so losing him for good costs nothing on season numbers. It uses one of your 7 adds this matchup.")
         return out
     if blocked and blocked[0][1]["ros"] >= ROS_UPGRADE:
         d, dd, bl = rows[blocked[0][0]], blocked[0][1], blocked[0][2]
