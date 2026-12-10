@@ -122,7 +122,7 @@ def light_nights(sim, ix, sched) -> list[dict]:
     return out
 
 
-def stream_value(sim, roster: list[int], fa_idx: list[int], rows, horizon: int = 14) -> dict | None:
+def stream_value(sim, roster: list[int], fa_idx: list[int], rows, horizon: int = 14, keep_out: set[int] = frozenset()) -> dict | None:
     """What one roster spot earns if used to stream: each day, add the free agent who adds the most to that
     night's lineup (one add a day, the league allows 7 per matchup week). Compared with the player who holds
     that spot now: the roster player who adds least to the lineup over the same days."""
@@ -136,10 +136,11 @@ def stream_value(sim, roster: list[int], fa_idx: list[int], rows, horizon: int =
         return lineup_points(sim.V[ix][:, sl], sim.kinds[ix], g[sl] if g is not None else None)
     full = pts(roster)
     n_g = sum(1 for j in roster if sim.kinds[j] == "G")
-    cands = [j for j in roster if rows[j].get("model") and not (sim.kinds[j] == "G" and n_g <= 2)]
+    cands = [j for j in roster if j not in keep_out and rows[j].get("model") and not (sim.kinds[j] == "G" and n_g <= 2)]
     if not cands:
         return None
-    worst = min(cands, key=lambda j: full.sum() - pts([x for x in roster if x != j]).sum())
+    sk = [j for j in cands if sim.kinds[j] != "G" and rows[j].get("espn_ppg") is not None] or cands
+    worst = min(sk, key=lambda j: rows[j].get("proj_ros") or 0)  # same stream spot as nightly_stream
     base = [j for j in roster if j != worst]
     bp = pts(base)
     hold = float(full.sum() - bp.sum())
@@ -183,7 +184,11 @@ def nightly_stream(sim, roster: list[int], keep_out: set[int], fa_idx: list[int]
         return None
     full = pts(roster).sum()
     loss = {j: full - pts([x for x in roster if x != j]).sum() for j in cands}
-    holder = min(cands, key=lambda j: loss[j])
+    # The stream spot is your lowest rest-of-season projection: the model blends four seasons, so a veteran in a
+    # cold stretch keeps credit for his track record. Not the 14-day simulation (picked Pastrnak and Toews on
+    # 12-09) and not raw season pts/gm (picked Crosby: 1.48 this season, 1.81 projected).
+    sk = [j for j in cands if sim.kinds[j] != "G" and rows[j].get("espn_ppg") is not None] or cands
+    holder = min(sk, key=lambda j: (rows[j].get("proj_ros") or 0, loss[j]))
     base = [j for j in roster if j != holder]
     out, occ = [], holder  # occ: whoever holds the spot going into the night
     for t in range(min(nights, len(sim.days))):
@@ -194,6 +199,9 @@ def nightly_stream(sim, roster: list[int], keep_out: set[int], fa_idx: list[int]
         for a in fa_idx:
             if a == occ or sim.V[a, t] <= 0 or sim.kinds[a] == "G":
                 continue
+            # never stream away someone who scores more per game this season than the add (he's gone for good)
+            if (rows[a].get("espn_ppg") or 0) < (rows[occ].get("espn_ppg") or 0) or (rows[a].get("rate") or 0) < (rows[occ].get("rate") or 0):
+                continue  # the add must match him on BOTH season pts/gm and the model's projection
             v = pts(base + [a], one)[0] - bp
             if v > best:
                 best, who = v, a
