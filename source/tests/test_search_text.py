@@ -66,3 +66,30 @@ def test_goalie_text_never_says_scores():
     text = " ".join(run(f'playingLines({json.dumps(g)}, {json.dumps(rep)})') + run(f'compareLines({json.dumps(g)}, P[0])'))
     assert " scores" not in text and "outscores" not in text
     assert "fantasy pts a start" in text and "save percentage is .905" in text
+
+
+def test_reason_tags_mark_each_factor_for_or_against():
+    # Laferriere (a, favoured) vs Will Smith (b): scoring, forecast, luck back the call; no Smith scout -> "none"
+    tags = run('reasonTags(Object.assign({}, P[0], {games_week: 3, games_next: 3}), Object.assign({}, P[1], {games_week: 2, games_next: 2}), laf, null)')
+    tone = {t["key"]: t["tone"] for t in tags}
+    assert tone["Scoring"] == "good" and tone["Forecast"] == "good" and tone["Games"] == "good"
+    assert tone["Minutes"] == "none" and tone["Luck"] == "none"
+    assert "2.22 fantasy pts/gm this season" in tags[0]["line"]
+    assert run('reasonCount(%s)' % json.dumps(tags))["for"] == 3
+
+
+def test_reason_tags_against_and_cross_position():
+    smith = {"form": {"toi_season": 18.7}, "shoot": {"g": 10, "xg": 12.0}, "role": {"found": True, "pp": "PP2"}}
+    tags = run('reasonTags(P[1], P[0], %s, laf)' % json.dumps(smith))
+    tone = {t["key"]: t["tone"] for t in tags}
+    assert tone["Scoring"] == "bad" and tone["Power play"] == "bad"
+    assert any("1 goal" not in t["line"] or "goals" in t["line"] for t in tags)
+    # forward vs defenceman: minutes are not comparable, so no Minutes tag
+    assert "Minutes" not in {t["key"] for t in run('reasonTags(P[0], P[4], laf, null)')}
+    # skater vs goalie: compare playing time per team game, not minutes or luck
+    g = dict(name="Filip Gustavsson", kind="G", pos="G", espn_ppg=0.15, proj_fp_start=2.26)
+    keys = run('reasonTags(P[0], %s, laf, {form: {starts_l10: 3, team_l10: 10}})' % json.dumps(g))
+    k = {t["key"]: t for t in keys}
+    assert set(k) == {"Scoring", "Starts", "Forecast", "Games"} - ({"Games"} if "Games" not in k else set())
+    assert k["Starts"]["tone"] == "good" and "30%" in k["Starts"]["line"]
+    assert k["Forecast"]["tone"] == "good" and "0.68" in k["Forecast"]["line"]
