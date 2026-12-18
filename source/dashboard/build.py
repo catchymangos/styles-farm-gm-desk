@@ -270,6 +270,7 @@ def lineup_only(a) -> None:
     for n in ((S.get("meta") or {}).get("nightly") or {}).get("nights") or []:
         if n.get("add"):
             offered.add(fn(n["add"]))
+    offered |= {fn(m.get("add") or "") for m in (data.get("week") or {}).get("plan") or []}
     gone = sorted(k for k in offered if k and k in taken)
     if gone:
         print(f"Availability changed since the free-agent pull ({', '.join(gone)}): running the full build.")
@@ -393,6 +394,19 @@ def main(argv=None):
         print("Player search unavailable:", e, file=sys.stderr)
         search_data = None
 
+    try:  # "This week": matchup projection, adds left and a stream plan for the nights left (week.py)
+        import week
+        tx = ESPN / "transactions.json"
+        week_data = week.build(mine, fas, teams, ctx["sched"], week_end, as_of, load_matchup(),
+                               json.loads(tx.read_text()).get("rows") if tx.exists() else None,
+                               adds_ok=fresh_check["adds_ok"],
+                               verdicts={n: r.get("verdict") or "" for n, r in ((search_data or {}).get("recs") or {}).items()})
+    except Exception as e:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        print("This week block unavailable:", e, file=sys.stderr)
+        week_data = None
+
     trade_offers = []
     if teams:
         mine_names = {r["name"] for r in mine}
@@ -418,6 +432,7 @@ def main(argv=None):
         matchup=load_matchup(),
         scoring=dict(skaters=SK_W, goalies=G_W),
         mine=mine, free_agents=fas, trades=trade_offers, lineup=day_plan, scout=scout_data, search=search_data,
+        week=week_data,
     )
     data["lineup_refreshed"] = data["built"]
     write_page(data)
