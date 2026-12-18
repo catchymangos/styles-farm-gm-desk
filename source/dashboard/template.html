@@ -1,501 +1,418 @@
 <title>Styles Farm GM Desk</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
-/* Layout: one calm column, read top to bottom. "What to do today" first, details folded behind it.
-   Soft 1px borders, rounded cards, sentence-case headings, one accent colour. */
+/* GM Desk layout
+   Phone: one column, bottom tab bar, every row a full-width tap target.
+   Computer (900px and up): tabs move into the top bar and Tonight splits into two columns.
+   Four screens: Tonight (lineup), Pickups (add/drop), My team (roster and injuries), Players (search and free agents).
+   Every player row opens that player's page. */
 :root {
-  --bg: #f4f6f8; --panel: #ffffff; --ink: #17212b; --muted: #5b6875; --line: #dfe4ea; --hair: #e9edf1;
-  --boards: #ffffff; --boards-ink: #17212b; --led: #17212b; --accent: #1f56c3; --accent-bg: #e8eefb; --ice: #f0f3f7;
-  --good: #187a46; --good-bg: #e3f4ea; --warn: #9a5c00; --warn-bg: #fdf1dc; --bad: #b8261c; --bad-bg: #fce6e3;
-  --shadow: rgba(16, 24, 32, .06); --radius: 12px;
-  --display: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --bg: #f4f5f7; --surface: #ffffff; --surface-2: #f0f2f5; --line: #e2e5ea; --line-2: #d3d7de;
+  --text: #16191f; --muted: #5d6470; --faint: #8a909b;
+  --accent: #2155d0; --accent-soft: #e8eefc;
+  --good: #17784a; --good-soft: #e6f4ec; --bad: #b8362b; --bad-soft: #fbeceb; --warn: #9a5c00; --warn-soft: #fdf3e2;
+  --radius: 14px; --shadow: 0 1px 2px rgba(16,24,40,.05);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --tabbar-h: 64px;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0f151b; --panel: #172029; --ink: #e9eef2; --muted: #9aabb8; --line: #2a3642; --hair: #222d37;
-  --boards: #172029; --boards-ink: #e9eef2; --led: #e9eef2; --accent: #7ea6ff; --accent-bg: #1d2a44; --ice: #1c2631;
-  --good: #5fd39a; --good-bg: #12301f; --warn: #f2b65a; --warn-bg: #33260f; --bad: #ff7d72; --bad-bg: #3a1714;
-  --shadow: rgba(0, 0, 0, .25); color-scheme: dark } }
-:root[data-theme="dark"] {
-  --bg: #0f151b; --panel: #172029; --ink: #e9eef2; --muted: #9aabb8; --line: #2a3642; --hair: #222d37;
-  --boards: #172029; --boards-ink: #e9eef2; --led: #e9eef2; --accent: #7ea6ff; --accent-bg: #1d2a44; --ice: #1c2631;
-  --good: #5fd39a; --good-bg: #12301f; --warn: #f2b65a; --warn-bg: #33260f; --bad: #ff7d72; --bad-bg: #3a1714;
-  --shadow: rgba(0, 0, 0, .25); color-scheme: dark }
-[hidden] { display: none !important; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #111317; --surface: #1a1d23; --surface-2: #22262e; --line: #2c313a; --line-2: #3a404b;
+    --text: #eef0f3; --muted: #a3a9b4; --faint: #7d8490; --accent: #7ea3ff; --accent-soft: #1f2a44;
+    --good: #5bd09a; --good-soft: #15291f; --bad: #ff8a7d; --bad-soft: #33191a; --warn: #f2b45a; --warn-soft: #2f2414;
+    --shadow: none; color-scheme: dark; }
+}
 * { box-sizing: border-box; }
-body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5; }
-.wrap { max-width: 720px; margin: 0 auto; padding-block: 20px 72px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  display: flex; flex-direction: column; gap: 20px; }
-.wrap.wide { max-width: 1180px; }
-h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
-h2 { font-size: 22px; font-weight: 700; line-height: 1.2; }
-p { margin: 0; }
-b { font-weight: 600; }
-.muted { color: var(--muted); }
-.section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.section > .intro { color: var(--muted); max-width: 60ch; }
-.top { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 16px; flex-wrap: wrap; }
-.top h1 { font-size: 22px; font-weight: 700; }
-.top h1 span { color: var(--muted); font-weight: 500; }
-.stamp { font-size: 14px; color: var(--muted); }
-.stamp b { color: var(--ink); font-weight: 600; }
-.refresh { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; width: 100%; }
-.refresh[hidden] { display: none; }
-.refresh button { font: 600 15px var(--body); min-height: 40px; padding: 8px 16px; border-radius: 999px;
-  background: var(--accent); color: #fff; border: 0; cursor: pointer; }
-.refresh button:disabled { opacity: .55; cursor: default; }
-.refresh span { font-size: 14px; color: var(--muted); }
-
-/* Cards: one look for every panel */
-.score, .move, .empty, .alert, details.more, .seg, .tabs, .tbl, .trade, .lu-slot, .sigrow, .live, .meta, details.hu, .verdict-box, .todo {
-  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 1px 2px var(--shadow); }
-
-/* What to do today */
-.todo { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
-.todo h2 { font-size: 20px; }
-.todo ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
-.todo li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px 10px; padding: 12px 0; border-top: 1px solid var(--hair); align-items: start; }
-.todo li:first-child { border-top: 0; padding-top: 2px; }
-.todo .num { grid-row: 1 / span 2; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 600 14px var(--body); background: var(--ice); color: var(--muted); }
-.todo li.act .num { background: var(--accent); color: #fff; }
-.todo li.ok .num { background: var(--good-bg); color: var(--good); }
-.todo .what { font-weight: 600; font-size: 17px; line-height: 1.35; }
-.todo .why { grid-column: 2; font-size: 15px; color: var(--muted); }
-.todo .go { grid-column: 2; justify-self: start; margin-top: 4px; font: 600 14px var(--body); color: var(--accent); background: none; border: 0; padding: 4px 0; cursor: pointer; }
-.todo .go:hover { text-decoration: underline; }
-
-/* Scoreboard */
-.score { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
-.score .lab { font-size: 14px; color: var(--muted); }
-.score .teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 10px; }
-.score .side { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
-.score .side.r { text-align: right; }
-.score .tname { font-size: 15px; font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
-.score .pts { font-family: var(--mono); font-weight: 600; font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--ink); }
-.score .dash { font-size: 15px; color: var(--muted); padding-bottom: 8px; }
-.score .verdict { font-size: 16px; line-height: 1.5; border-top: 1px solid var(--hair); padding-top: 10px; }
-.chip { display: inline-block; font: 600 14px var(--body); padding: 2px 10px; margin-right: 8px; border-radius: 999px; vertical-align: 1px; }
-.chip.behind { background: var(--bad-bg); color: var(--bad); }
-.chip.ahead { background: var(--good-bg); color: var(--good); }
-
-/* Pickups */
-.move { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
-.move.lead { border-color: var(--good); }
-.mhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.move .eyebrow { font-size: 14px; font-weight: 600; color: var(--muted); }
-.move .what { font-size: 22px; font-weight: 700; line-height: 1.25; display: flex; flex-wrap: wrap; column-gap: 14px; }
-.move.small .what { font-size: 19px; }
-.move .what .add { color: var(--good); }
-.move .what .drop { color: var(--bad); }
-.move .what a.plink { text-decoration-color: currentColor; }
-.move .take p { font-size: 16px; }
-p.gain { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 0; background: none; font-family: var(--body); }
-p.gain b { font: 600 22px var(--mono); color: var(--good); font-variant-numeric: tabular-nums; }
-p.gain span { font-size: 15px; color: var(--muted); font-weight: 500; }
-.conf { display: inline-block; font: 600 13px var(--body); padding: 3px 10px; border-radius: 999px; white-space: nowrap; background: var(--ice); color: var(--muted); }
-.conf.strong { background: var(--good-bg); color: var(--good); }
-.conf.lean { background: var(--warn-bg); color: var(--warn); }
-.conf.marginal { background: var(--ice); color: var(--muted); }
-.empty { padding: 16px 18px; color: var(--muted); }
-
-/* Side-by-side numbers */
-table.tape { width: 100%; border-collapse: collapse; font-size: 15px; table-layout: fixed; }
-table.tape th, table.tape td { padding: 7px 0 7px 8px; border-bottom: 1px solid var(--hair); border-right: 0; text-align: right; background: none; color: inherit; position: static; min-width: 0; white-space: normal; box-shadow: none; }
-table.tape tbody th { text-align: left; padding-left: 0; font: 400 15px var(--body); color: var(--muted); width: 38%; }
-table.tape td { font: 500 15px var(--mono); font-variant-numeric: tabular-nums; }
-table.tape thead th { background: none; color: var(--ink); border-bottom: 1px solid var(--line); vertical-align: bottom; font: 600 16px var(--body); line-height: 1.2; overflow-wrap: anywhere; }
-table.tape thead th small { display: block; font: 400 12px var(--body); color: var(--muted); margin-top: 2px; }
-table.tape thead .add { color: var(--good); } table.tape thead .drop { color: var(--bad); }
-table.tape tr.big td { font-size: 18px; font-weight: 600; }
-table.tape tbody tr:last-child th, table.tape tbody tr:last-child td { border-bottom: 0; }
-
-/* Scout's take and folds */
-.take { display: flex; flex-direction: column; gap: 8px; max-width: 64ch; }
-.take p { font-size: 16px; line-height: 1.55; margin: 0; }
-.take p.aside { font-size: 15px; color: var(--muted); }
-.take p.aside b { color: var(--ink); }
-details.scout { border-top: 1px solid var(--hair); }
-details.scout > summary { cursor: pointer; padding: 10px 0; font-size: 15px; font-weight: 600; color: var(--accent); display: flex; align-items: baseline; gap: 10px; list-style: none; }
-details.scout > summary::-webkit-details-marker { display: none; }
-details.scout > summary::after { content: "Show"; margin-left: auto; font-size: 13px; font-weight: 500; color: var(--muted); }
-details.scout[open] > summary::after { content: "Hide"; }
-details.scout > summary small { font: 400 13px var(--body); color: var(--muted); }
-details.scout > div { padding: 0 0 8px; display: flex; flex-direction: column; gap: 16px; }
-.gl h4 { font-size: 15px; font-weight: 600; margin: 0 0 6px; }
-.gl h4 .add { color: var(--good); } .gl h4 .drop { color: var(--bad); }
-.gl .tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
-.gl table { font-size: 13px; }
-.gl th, .gl td { padding: 5px 6px; min-width: 0; }
-.gl thead th { font-size: 12px; min-width: 0; }
-.gl thead th:first-child { min-width: 0; }
-.gl td:first-child { font-family: var(--mono); font-size: 13px; position: static; }
-.gl td.fp { font-weight: 700; }
-.gl .sum { font-size: 14px; color: var(--muted); margin-top: 6px; }
-.ev { padding-bottom: 8px; }
-.ev h4 { font-size: 14px; font-weight: 600; color: var(--muted); margin: 14px 0 4px; }
-.ev h4:first-child { margin-top: 0; }
-.ev p { font-size: 15px; line-height: 1.55; margin: 4px 0; max-width: 70ch; }
-.src { font-size: 13px; color: var(--muted); }
-.fold-sec { display: flex; flex-direction: column; gap: 8px; }
-.fold-sec > h4 { font-size: 14px; font-weight: 600; color: var(--muted); margin: 6px 0 0; }
-
-/* Alerts and notes */
-.alerts { display: flex; flex-direction: column; gap: 8px; }
-.alert { border-left: 4px solid var(--warn); padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
-.alert.bad { border-left-color: var(--bad); }
-.alert.info { border-left-color: var(--line); }
-.alert.good { border-left-color: var(--good); }
-.fresh-box { margin: 0; }
-.fa-asof { color: var(--muted); font-size: 13px; margin: 0; }
-.alert b.t { font-size: 16px; font-weight: 600; line-height: 1.3; }
-.alert span { color: var(--muted); font-size: 15px; }
-details.more > summary { cursor: pointer; padding: 12px 16px; font-size: 16px; font-weight: 600; }
-details.more > div { padding: 0 16px 14px; display: flex; flex-direction: column; gap: 10px; }
-details.more .row { border-top: 1px solid var(--hair); padding-top: 10px; }
-details.more .row b { font-weight: 600; }
-details.more .row span { display: block; color: var(--muted); font-size: 15px; }
-.note { font-size: 14px; color: var(--muted); max-width: 70ch; }
-.sub-label { font-size: 14px; font-weight: 600; color: var(--muted); margin-top: 6px; }
-
-/* Full tables */
-.detail { padding-top: 0; }
-.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
-.seg { display: inline-flex; flex-wrap: wrap; padding: 3px; gap: 2px; box-shadow: none; }
-.seg button { font: 500 15px var(--body); color: var(--ink); background: transparent; border: 0; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.ctl-label { font-size: 14px; font-weight: 600; color: var(--muted); margin-right: 6px; }
-input[type="search"] { font: 16px var(--body); padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); width: 200px; max-width: 100%; }
-label.check { font-weight: 500; display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
-label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
-.tabs { display: flex; flex-wrap: wrap; padding: 3px; gap: 2px; }
-.tabs button { flex: 1 1 auto; font: 500 15px var(--body); color: var(--ink); background: none; border: 0; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
-.tabs button[aria-selected="true"] { background: var(--accent); color: #fff; }
-.tbl { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; font-size: 15px; }
-th, td { padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--hair); white-space: nowrap; }
-th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--panel); z-index: 1; border-right: 1px solid var(--hair); }
-thead th { background: var(--ice); color: var(--muted); font: 600 13px var(--body); white-space: normal; vertical-align: bottom; min-width: 66px; line-height: 1.2; }
-thead th:first-child { background: var(--ice); z-index: 2; min-width: 160px; }
-th button { all: unset; cursor: pointer; }
-th button[data-dir]::after { content: attr(data-dir); margin-left: 3px; color: var(--accent); }
-td { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 14px; }
-td:first-child { font-family: var(--body); font-size: 15px; }
-tr.group td { background: var(--panel); font: 600 14px var(--body); color: var(--muted); text-align: left; border-bottom: 1px solid var(--line); padding-top: 14px; }
-tr.weak td:first-child { box-shadow: inset 4px 0 0 var(--warn); }
-.tname-cell b { font-weight: 600; }
-.tname-cell small { font-size: 12px; color: var(--muted); margin-left: 5px; }
-.pill { display: inline-block; font: 600 12px var(--body); padding: 1px 8px; margin-left: 6px; vertical-align: 1px; border-radius: 999px; background: var(--ice); color: var(--muted); }
-.pill.inj { color: var(--bad); background: var(--bad-bg); }
-.pill.dtd { color: var(--warn); background: var(--warn-bg); }
-.pill.slot { color: var(--muted); }
-.pill.up { color: var(--good); background: var(--good-bg); }
-.pill.down { color: var(--bad); background: var(--bad-bg); }
-.na { color: var(--muted); }
-.pos-txt { color: var(--good); } .neg-txt { color: var(--bad); }
-.gain { font-family: var(--mono); font-weight: 600; padding: 1px 7px; border-radius: 6px; }
-.gain.pos { background: var(--good-bg); color: var(--good); }
-.gain.neg { background: var(--bad-bg); color: var(--bad); }
-.gain.flat { color: var(--muted); }
-.trade { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
-.prose { display: flex; flex-direction: column; gap: 12px; max-width: 68ch; font-size: 16px; }
-.prose b { color: var(--ink); }
-
-/* Today's lineup */
-.lu-head { font-size: 15px; color: var(--muted); }
-.lu-head b { color: var(--ink); }
-.lu-slot { overflow: hidden; }
-.lu-slot h3 { border-bottom: 1px solid var(--hair); font-size: 15px; font-weight: 600; padding: 10px 14px; display: flex; justify-content: space-between; background: var(--ice); }
-.lu-slot h3 span { font-size: 13px; font-weight: 500; color: var(--muted); align-self: center; }
-.lu-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; padding: 10px 14px; border-top: 1px solid var(--hair); align-items: center; }
-.lu-row a.plink, .lv-row a.plink { text-decoration: none; }
-.lu-row a.plink:hover, .lv-row a.plink:hover { text-decoration: underline; }
-.lu-empty { margin: 0; padding: 10px 14px; border-top: 1px dashed var(--line); font-size: 14px; color: var(--muted); }
-.lu-row:first-of-type { border-top: 0; }
-.lu-row .nm { font-weight: 600; font-size: 16px; line-height: 1.3; }
-.lu-row .nm small { font-weight: 400; font-size: 13px; color: var(--muted); margin-left: 6px; }
-.lu-row .mt { grid-column: 1; font-size: 14px; color: var(--muted); }
-.lu-row .pt { grid-row: 1 / span 2; grid-column: 2; text-align: right; font-family: var(--mono); font-weight: 500; font-size: 18px; line-height: 1; font-variant-numeric: tabular-nums; }
-.lu-row .pt small { display: block; font-family: var(--body); font-size: 11px; white-space: nowrap; color: var(--muted); margin-top: 3px; }
-.lu-row.emptyslot .nm { color: var(--muted); font-weight: 500; font-style: italic; }
-.lu-row.change { box-shadow: inset 4px 0 0 var(--good); }
-.lu-list { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 16px; }
-.lu-list span { white-space: nowrap; }
-.lu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
-
-/* Signal tags: a short word and a number. Colour only where it means good or bad. */
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.sig { display: inline-flex; align-items: center; font: 600 12px var(--body); line-height: 1; padding: 4px 8px; border-radius: 999px;
-  background: var(--ice); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.sig.good { color: var(--good); background: var(--good-bg); }
-.sig.bad { color: var(--bad); background: var(--bad-bg); }
-.sig.warn { color: var(--warn); background: var(--warn-bg); }
-.lu-chips { grid-column: 1; margin-top: 6px; }
-.tname-cell .chips { display: inline-flex; margin-left: 6px; vertical-align: 1px; }
-.tname-cell .sig { font-size: 11px; padding: 2px 6px; }
-ul.siglist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 12px; align-items: baseline; }
-ul.siglist li { display: contents; }
-ul.siglist li > span:last-child { font-size: 15px; color: var(--ink); line-height: 1.45; }
-.siglist .sig { justify-self: start; }
-.sig.rs.even { color: var(--muted); }
-.sig.rs.none { color: var(--muted); opacity: .7; }
-.reasons { display: flex; flex-direction: column; gap: 8px; }
-.reasons .rs-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 0; }
-.reasons .rs-head b { font-size: 15px; font-weight: 600; }
-.rs-sum { font-size: 13px; color: var(--muted); }
-.reasons.compact { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; }
-.rs-key summary { font-size: 14px; color: var(--muted); cursor: pointer; }
-.rs-key dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 6px 0 0; font-size: 14px; }
-.rs-key dt { font-weight: 600; font-size: 13px; }
-.rs-key dd { margin: 0; color: var(--muted); }
-.pc-chips { margin-top: 12px; }
-.sigrow { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
-.sigrow b small { font-weight: 400; color: var(--muted); font-size: 13px; }
-details.key { font-size: 14px; color: var(--muted); }
-details.key summary { cursor: pointer; font-size: 14px; padding: 4px 0; }
-details.key ul.siglist { margin-top: 10px; }
-details.key ul.siglist li > span:last-child { font-size: 14px; color: var(--muted); }
-
-/* Live scoring: replaces the projections once games start */
-.live { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-.live-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px 16px; flex-wrap: wrap; }
-.live-top > div { display: flex; flex-direction: column; }
-.live-lab { font-size: 14px; font-weight: 600; color: var(--muted); }
-.live-num { font: 600 36px var(--mono); line-height: 1.1; font-variant-numeric: tabular-nums; }
-.live-unit { font-size: 14px; color: var(--muted); }
-.live-vs { text-align: right; max-width: 22ch; }
-.live-vs b { font: 600 20px var(--mono); }
-.live-vs span { font-size: 13px; color: var(--muted); line-height: 1.3; }
-.live-meta { font-size: 13px; color: var(--muted); border-top: 1px solid var(--hair); padding-top: 8px; }
-.live-list { display: flex; flex-direction: column; }
-.lv-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; padding: 8px 0; border-top: 1px solid var(--hair); align-items: center; }
-.lv-row:first-child { border-top: 0; }
-.lv-row .nm { font-weight: 600; font-size: 16px; }
-.lv-row .nm small { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 6px; }
-.lv-row .mt { grid-column: 1; font-size: 13px; color: var(--muted); }
-.lv-row .gs { font: 600 11px var(--body); padding: 1px 6px; border-radius: 999px; background: var(--ice); margin-right: 4px; }
-.lv-row .gs.on { background: var(--accent-bg); color: var(--accent); }
-.lv-row .pt { grid-row: 1 / span 2; grid-column: 2; text-align: right; font: 500 18px var(--mono); line-height: 1; font-variant-numeric: tabular-nums; }
-.lv-row .pt small { display: block; font: 400 11px var(--body); color: var(--muted); margin-top: 3px; }
-.lv-row.benched { opacity: .7; }
-
-/* Strategy (scoring meta), folded */
-details.meta { padding: 0; }
-details.meta > summary { cursor: pointer; padding: 12px 16px; font-size: 16px; font-weight: 600; }
-details.meta > summary small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
-details.meta > div { padding: 0 16px 14px; display: flex; flex-direction: column; gap: 10px; }
-.meta-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.meta-list li { display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: start; }
-.meta-list li > i { font: 500 14px var(--mono); font-style: normal; color: var(--muted); line-height: 1.5; }
-.meta-list b { display: block; font-size: 16px; font-weight: 600; }
-.meta-list span { font-size: 15px; color: var(--muted); line-height: 1.5; }
-table.meta-t { font-size: 14px; } table.meta-t td { font-size: 14px; } table.meta-t thead th { font-size: 13px; }
-table.meta-t tbody th { width: 34%; }
-table.meta-t tr.me th, table.meta-t tr.me td { color: var(--accent); font-weight: 600; }
-
-/* Top navigation: one job per view */
-.navbar { position: sticky; top: 0; z-index: 20; background: var(--bg); padding: 8px 0; margin: -8px 0; display: flex; flex-direction: column; gap: 8px; }
-.viewnav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 1px 2px var(--shadow); }
-.viewnav button { font: 600 15px var(--body); color: var(--muted); background: none; border: 0; border-radius: 9px;
-  padding: 9px 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
-.viewnav button[aria-current="page"] { background: var(--accent); color: #fff; }
-.viewnav button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.viewnav i { font: 600 12px var(--body); font-style: normal; background: var(--bad); color: #fff; min-width: 20px; padding: 1px 6px; border-radius: 10px; }
-.viewnav button[aria-current="page"] i { background: #fff; color: var(--accent); }
-.view { display: flex; flex-direction: column; gap: 28px; }
-details.hu { border-left: 4px solid var(--warn); }
-details.hu.info { border-left-color: var(--line); }
-details.hu > summary { cursor: pointer; padding: 10px 14px; font-size: 16px; font-weight: 600; line-height: 1.3; }
-details.hu > summary small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); margin-top: 2px; }
-details.hu > p { padding: 0 14px 12px; color: var(--muted); font-size: 15px; }
-/* Player search: in the sticky bar on every tab; picking a player opens his card */
-.psearch { position: relative; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); display: flex; align-items: center; }
-.psearch svg { flex: none; margin-left: 12px; color: var(--muted); }
-.psearch input, .psearch input[type="search"] { flex: 1; min-width: 0; width: auto; border: 0; font: 400 16px var(--body); padding: 10px 12px; background: transparent; color: var(--ink); }
-.psearch input:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+html, body { margin: 0; }
+body, .app { background: var(--bg); color: var(--text); font: 16px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+.app { min-height: 100vh; padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 16px); }
+a { color: var(--accent); }
+button, input, select { font: inherit; color: inherit; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-#ps-list, #cmp-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 0; list-style: none; background: var(--panel);
-  border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 8px 24px var(--shadow); max-height: min(70vh, 520px); overflow-y: auto; z-index: 30; }
-#ps-list li, #cmp-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 9px 12px; border-top: 1px solid var(--hair); cursor: pointer; align-items: center; }
-#ps-list li:first-child, #cmp-list li:first-child { border-top: 0; }
-#ps-list li[aria-selected="true"], #cmp-list li[aria-selected="true"] { background: var(--accent-bg); }
-#ps-list .nm, #cmp-list .nm { font-weight: 600; font-size: 16px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#ps-list .nm small, #cmp-list .nm small { font-weight: 400; font-size: 13px; color: var(--muted); margin-left: 6px; }
-#ps-list .st, #cmp-list .st { grid-column: 1; font-size: 13px; color: var(--muted); }
-#ps-list .vd, #cmp-list .vd { grid-row: 1 / span 2; grid-column: 2; font-size: 14px; font-weight: 600; text-align: right; }
-#ps-list .empty-li, #cmp-list .empty-li { cursor: default; color: var(--muted); display: block; }
-.tone-good { color: var(--good); } .tone-bad { color: var(--bad); } .tone-warn { color: var(--warn); } .tone-info { color: var(--muted); }
-.st-tag { display: inline-block; font: 600 12px var(--body); padding: 1px 8px; border-radius: 999px; margin-right: 6px; vertical-align: 1px; background: var(--ice); }
-.st-tag.mine { color: var(--accent); background: var(--accent-bg); } .st-tag.fa, .st-tag.waivers { color: var(--good); background: var(--good-bg); } .st-tag.team { color: var(--muted); } .st-tag.unlisted { color: var(--warn); background: var(--warn-bg); }
-a.plink { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--line); }
-a.plink:hover { text-decoration-color: var(--accent); }
+[hidden] { display: none !important; }
+.num { font-variant-numeric: tabular-nums; }
 
-.pc-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-.pc-back { font: 600 15px var(--body); background: none; border: 0; color: var(--accent); padding: 6px 0; cursor: pointer; min-height: 40px; }
-.pc-name { font-size: 30px; font-weight: 700; line-height: 1.1; margin: 0; }
-.pc-sub { font-size: 15px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin-top: 6px; }
-.pc-sub b { color: var(--ink); }
-.verdict-box { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; border-left-width: 4px; }
-.verdict-box.good { border-left-color: var(--good); } .verdict-box.bad { border-left-color: var(--bad); } .verdict-box.warn { border-left-color: var(--warn); }
-.vtop { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.vword { font-size: 26px; font-weight: 700; line-height: 1.1; }
-.vhead { font-size: 16px; line-height: 1.5; max-width: 62ch; }
-.vgains { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--hair); padding-top: 10px; gap: 8px; }
-.vgains div { display: flex; flex-direction: column; }
-.vgains b { font: 600 20px var(--mono); font-variant-numeric: tabular-nums; line-height: 1.1; }
-.vgains span { font-size: 13px; color: var(--muted); }
-ul.why { margin: 0; padding: 0 0 0 20px; display: flex; flex-direction: column; gap: 6px; max-width: 66ch; }
-ul.why li { font-size: 16px; line-height: 1.5; }
-ul.why.also li { font-size: 15px; color: var(--muted); }
-.pc-sec { display: flex; flex-direction: column; gap: 10px; }
-.pc-sec h3 { font-size: 18px; font-weight: 600; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
-.pc-sec p { max-width: 66ch; }
-.pc-today { font-weight: 600; font-size: 16px; }
-.cmp { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; position: relative; }
-.cmp .psearch { flex: 1 1 260px; }
-@media (max-width: 520px) {
-  .pc-name { font-size: 26px; }
-  .vword { font-size: 22px; }
-  .vgains b { font-size: 18px; }
-  .viewnav button { font-size: 14px; padding: 9px 2px; }
-  .viewnav i { font-size: 11px; min-width: 18px; padding: 1px 4px; }
-  h2 { font-size: 20px; }
-  .score .pts { font-size: 28px; }
-  .move { padding: 14px; }
-  .move .what { font-size: 19px; }
-  .move.small .what { font-size: 17px; }
-  .tabs button { font-size: 14px; padding: 8px 6px; }
+/* ---------- Top bar and tab bar ---------- */
+.appbar { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line);
+  padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; }
+.appbar-in { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+.brand { flex: 1; min-width: 0; }
+.brand b { display: block; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.brand small { display: block; font-size: 13px; color: var(--muted); }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface); cursor: pointer; color: var(--text); font-size: 15px; }
+.icon-btn:hover { background: var(--surface-2); }
+.icon-btn svg { width: 20px; height: 20px; }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; background: var(--surface);
+  border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.tabbar button { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  height: var(--tabbar-h); border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 12px; font-weight: 600; }
+.tabbar button svg { width: 24px; height: 24px; }
+.tabbar button[aria-current="page"] { color: var(--accent); }
+.tabbar .badge { position: absolute; top: 7px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--bad); color: #fff; font-size: 11px; line-height: 18px; text-align: center; font-weight: 700; }
+@media (min-width: 900px) {
+  .app { padding-bottom: 32px; }
+  .tabbar { position: static; border: 0; padding: 0; background: none; gap: 4px; flex: 0 0 auto; }
+  .tabbar button { flex: 0 0 auto; flex-direction: row; height: 44px; padding: 0 14px; border-radius: 999px; font-size: 15px; gap: 8px; }
+  .tabbar button svg { width: 20px; height: 20px; }
+  .tabbar button:hover { background: var(--surface-2); color: var(--text); }
+  .tabbar button[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+  .tabbar .badge { position: static; margin-left: 2px; }
+  .brand { flex: 0 0 auto; margin-right: auto; }
 }
-@media (prefers-reduced-motion: no-preference) { .seg button, .tabs button, .viewnav button { transition: background .12s, color .12s; } }
-</style>
 
-<div class="wrap" id="wrap">
-  <header class="top">
-    <h1>Styles Farm <span>GM Desk</span></h1>
-    <p class="stamp" id="stamp"></p>
-    <div class="refresh" id="refresh" hidden>
-      <button type="button" id="refresh-btn">Refresh lineup now</button>
-      <span id="refresh-msg" aria-live="polite"></span>
+/* ---------- Page and cards ---------- */
+main { max-width: 1120px; margin: 0 auto; padding: 16px; }
+.page-title { margin: 4px 2px 14px; }
+.page-title h1 { margin: 0; font-size: 24px; line-height: 1.2; letter-spacing: -.01em; }
+.page-title p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 14px; overflow: hidden; }
+.card-h { padding: 14px 16px 4px; }
+.card-h h2 { margin: 0; font-size: 17px; line-height: 1.3; }
+.card-h p { margin: 3px 0 0; color: var(--muted); font-size: 14px; }
+.card-b { padding: 10px 16px 16px; }
+.card-b > p { margin: 0 0 10px; }
+.card-b > p:last-child { margin-bottom: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.note { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+.empty { color: var(--muted); padding: 4px 0; margin: 0; }
+.grid2 { display: grid; gap: 0 18px; grid-template-columns: 1fr; grid-template-areas: "top" "main" "side"; }
+.grid2 > .a-top { grid-area: top; } .grid2 > .a-main { grid-area: main; min-width: 0; } .grid2 > .a-side { grid-area: side; min-width: 0; }
+@media (min-width: 900px) {
+  main { padding: 24px 24px; }
+  .grid2 { grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); grid-template-areas: "main top" "main side"; align-items: start; }
+  .grid2 > .a-side { align-self: start; }
+}
+
+/* Banner for stale data */
+.banner { border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px; font-size: 15px; background: var(--warn-soft); color: var(--text); border: 1px solid transparent; }
+.banner b { display: block; margin-bottom: 2px; }
+.banner.bad { background: var(--bad-soft); }
+
+/* Segmented control */
+.seg { display: flex; gap: 4px; padding: 4px; background: var(--surface-2); border-radius: 12px; margin-bottom: 12px; }
+.seg button { flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: none; cursor: pointer; color: var(--muted); font-weight: 600; font-size: 15px; padding: 6px 10px; line-height: 1.2; }
+.seg button small { display: block; font-weight: 500; font-size: 12px; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(16,24,40,.12); }
+.seg.inline { display: inline-flex; margin: 0; }
+.seg.inline button { flex: 0 0 auto; min-height: 36px; padding: 4px 12px; font-size: 14px; }
+.live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); margin-right: 5px; vertical-align: 1px; }
+
+/* ---------- Matchup ---------- */
+.mu { padding: 14px 16px 16px; }
+.mu-top { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+.mu-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 2px 0; }
+.mu-row span { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mu-row b { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.mu-row.me span { font-weight: 600; }
+.mu-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 10px 0 10px; }
+.mu-bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.mu-line { margin: 0; font-size: 15px; }
+.mu-line .tag { margin-right: 6px; }
+
+/* ---------- Tags and pills ---------- */
+.tag { display: inline-block; font-size: 12px; font-weight: 700; line-height: 1; padding: 5px 8px; border-radius: 999px; white-space: nowrap; vertical-align: 2px;
+  background: var(--surface-2); color: var(--muted); }
+.tag.good { background: var(--good-soft); color: var(--good); }
+.tag.bad { background: var(--bad-soft); color: var(--bad); }
+.tag.warn { background: var(--warn-soft); color: var(--warn); }
+.tag.info { background: var(--accent-soft); color: var(--accent); }
+
+/* ---------- To-do list (changes) ---------- */
+.todo { list-style: none; margin: 0; padding: 0; }
+.todo li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); }
+.todo li:first-child { border-top: 0; padding-top: 4px; }
+.verb { flex: 0 0 auto; min-width: 76px; text-align: center; font-size: 13px; font-weight: 700; padding: 6px 0; border-radius: 8px; }
+.verb.start { background: var(--good-soft); color: var(--good); }
+.verb.bench { background: var(--bad-soft); color: var(--bad); }
+.verb.activate, .verb.ir { background: var(--accent-soft); color: var(--accent); }
+.verb.note { background: var(--surface-2); color: var(--muted); }
+.todo .t { flex: 1; min-width: 0; }
+.todo .t b { display: block; font-weight: 600; }
+.todo .t span { display: block; color: var(--muted); font-size: 14px; }
+.allset { display: flex; gap: 12px; align-items: center; }
+.allset svg { flex: 0 0 auto; width: 28px; height: 28px; color: var(--good); }
+
+/* ---------- Player rows (lineup, roster, free agents) ---------- */
+.group-h { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 6px; font-size: 13px; font-weight: 700; color: var(--muted); background: var(--surface); }
+.group-h + .rows { border-top: 1px solid var(--line); }
+.rows { margin: 0; padding: 0; list-style: none; }
+.prow { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 16px; border-bottom: 1px solid var(--line);
+  color: var(--text); text-decoration: none; position: relative; }
+.rows > :last-child .prow, .rows > .prow:last-child { border-bottom: 0; }
+a.prow:hover { background: var(--surface-2); }
+.prow .who { flex: 1; min-width: 0; }
+.prow .nm { font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.prow .sub { display: block; color: var(--muted); font-size: 14px; margin-top: 1px; }
+.prow .val { flex: 0 0 auto; text-align: right; font-variant-numeric: tabular-nums; }
+.prow .val b { display: block; font-size: 17px; font-weight: 700; }
+.prow .val small { display: block; color: var(--faint); font-size: 12px; }
+.prow .val.extra { display: none; min-width: 72px; }
+.prow.changed::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 4px; border-radius: 0 3px 3px 0; background: var(--good); }
+.prow.weak::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 4px; border-radius: 0 3px 3px 0; background: var(--warn); }
+.prow.out { opacity: .72; }
+.prow .chev { flex: 0 0 auto; color: var(--faint); width: 16px; height: 16px; }
+.open-slot { padding: 12px 16px; color: var(--muted); font-size: 14px; border-bottom: 1px solid var(--line); }
+@media (min-width: 640px) { .prow .val.extra { display: block; } }
+.cols-h { display: none; }
+@media (min-width: 640px) {
+  .cols-h { display: flex; gap: 12px; padding: 6px 16px; font-size: 12px; color: var(--faint); border-bottom: 1px solid var(--line); }
+  .cols-h .who { flex: 1; } .cols-h span:not(.who) { flex: 0 0 auto; min-width: 72px; text-align: right; }
+  .cols-h .pad { min-width: 16px !important; }
+}
+.more-btn { display: block; width: 100%; min-height: 48px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--accent); font-weight: 600; cursor: pointer; }
+
+/* ---------- Folds ---------- */
+details.fold { border-top: 1px solid var(--line); }
+details.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 52px; padding: 12px 16px; font-weight: 600; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::after { content: ""; flex: 0 0 auto; width: 9px; height: 9px; border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint); transform: rotate(45deg); margin: -4px 4px 0 0; transition: transform .15s; }
+details.fold[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+details.fold > summary small { color: var(--muted); font-weight: 500; font-size: 14px; margin-left: auto; text-align: right; }
+details.fold > .fold-b { padding: 0 16px 16px; }
+details.fold > .fold-b > p { margin: 0 0 10px; }
+.card > details.fold:first-child { border-top: 0; }
+details.fold.flat { border-top: 0; }
+.fold-b h3 { font-size: 15px; margin: 16px 0 6px; }
+.fold-b h3:first-child { margin-top: 4px; }
+.fold-b p { margin: 0 0 8px; }
+
+/* ---------- Pickups ---------- */
+.move { padding: 16px; }
+.move-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.move-top .step { font-size: 13px; font-weight: 700; color: var(--muted); }
+.swap { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; gap: 8px; }
+.swap a { display: block; text-decoration: none; color: var(--text); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.swap .add { background: var(--good-soft); }
+.swap .drop { background: var(--surface-2); }
+.swap .lab { display: block; font-size: 12px; font-weight: 700; text-transform: none; color: var(--good); }
+.swap .drop .lab { color: var(--muted); }
+.swap .nm { display: block; font-weight: 700; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
+.swap .sub { display: block; font-size: 13px; color: var(--muted); }
+.swap .arrow { align-self: center; color: var(--faint); }
+.swap .arrow svg { width: 20px; height: 20px; display: block; }
+.gainline { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 14px 0 4px; }
+.gainline b { font-size: 28px; font-weight: 700; color: var(--good); font-variant-numeric: tabular-nums; line-height: 1; }
+.gainline span { color: var(--muted); font-size: 15px; }
+.take { margin: 10px 0 0; font-size: 15px; }
+.take + .take { margin-top: 6px; }
+.take b { font-weight: 600; }
+.move.compact { padding: 14px 16px; }
+.move.compact .swap .nm { font-size: 16px; }
+.move.compact .gainline b { font-size: 22px; }
+.move-intro { margin: 0 2px 12px; color: var(--muted); font-size: 15px; }
+
+/* For and against */
+.fa { margin-top: 14px; }
+.fa h3 { font-size: 15px; margin: 0 0 8px; }
+.fa-cols { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 640px) { .fa-cols { grid-template-columns: 1fr 1fr; } }
+.fa-col { border-radius: 12px; padding: 10px 12px; background: var(--surface-2); }
+.fa-col h4 { margin: 0 0 6px; font-size: 13px; }
+.fa-col.pro h4 { color: var(--good); } .fa-col.con h4 { color: var(--bad); }
+.fa-col ul { margin: 0; padding: 0; list-style: none; }
+.fa-col li { font-size: 14px; padding: 4px 0; }
+.fa-col li b { display: block; font-size: 13px; }
+.fa-col .none { color: var(--muted); font-size: 14px; }
+.fa-even { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+dl.legend { margin: 6px 0 0; font-size: 14px; }
+dl.legend dt { font-weight: 600; margin-top: 6px; } dl.legend dd { margin: 0; color: var(--muted); }
+
+/* Tables */
+.tw { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -16px; padding: 0 16px; }
+table { border-collapse: collapse; font-size: 14px; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; }
+thead th { font-size: 12px; color: var(--muted); font-weight: 600; }
+table.side th[scope="row"] { font-weight: 500; color: var(--muted); white-space: normal; }
+table.side thead th { color: var(--text); font-size: 14px; }
+table.side thead small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; }
+table.side tr.big td { font-weight: 700; }
+td.na { color: var(--faint); }
+.pos-txt { color: var(--good); } .neg-txt { color: var(--bad); }
+.gl h4 { margin: 12px 0 4px; font-size: 14px; }
+.gl .sum { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+table.full th button { border: 0; background: none; padding: 0; cursor: pointer; font-weight: 600; color: inherit; font-size: inherit; }
+table.full th button[data-dir]::after { content: attr(data-dir); margin-left: 3px; }
+table.full tr.group td { text-align: left; font-weight: 700; background: var(--surface-2); color: var(--muted); padding-left: 8px; }
+table.full td.tname { text-align: left; white-space: normal; min-width: 150px; }
+table.full td.tname a { font-weight: 600; text-decoration: none; }
+table.full td.tname small { display: block; color: var(--muted); }
+table.full tr.weak td:first-child { box-shadow: inset 3px 0 0 var(--warn); padding-left: 8px; }
+
+/* Signals (form and trends) */
+.sig-list { list-style: none; margin: 0; padding: 0; }
+.sig-list li { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; font-size: 14px; }
+.sig-list li .tag { flex: 0 0 auto; min-width: 62px; text-align: center; }
+.sig-player { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.sig-player:last-child { border-bottom: 0; }
+.sig-player > a { font-weight: 600; text-decoration: none; color: var(--text); }
+.sig-player > a small { color: var(--muted); font-weight: 500; }
+.alert-list { list-style: none; margin: 0; padding: 0; }
+.alert-list li { padding: 12px 0; border-top: 1px solid var(--line); }
+.alert-list li:first-child { border-top: 0; padding-top: 2px; }
+.alert-list b { display: block; font-weight: 600; }
+.alert-list span { display: block; font-size: 14px; color: var(--muted); }
+
+/* Heads up notes */
+.notes details { border-top: 1px solid var(--line); }
+.notes details:first-child { border-top: 0; }
+
+/* ---------- Live scoring ---------- */
+.live { padding: 14px 16px 6px; }
+.live-big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.live-big b { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.live-big span { color: var(--muted); }
+.live-meta { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
+
+/* ---------- Search ---------- */
+.search { position: relative; }
+.search input { width: 100%; min-height: 50px; padding: 12px 14px 12px 44px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); font-size: 17px; }
+.search input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+.search > svg { position: absolute; left: 14px; top: 15px; width: 20px; height: 20px; color: var(--faint); pointer-events: none; }
+.search ul { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.search li { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--line); cursor: pointer; }
+.search li:first-child { border-top: 0; }
+.search li[aria-selected="true"] { background: var(--surface-2); }
+.search li .nm { flex: 1; min-width: 0; font-weight: 600; }
+.search li .nm small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+.search li .st { text-align: right; font-size: 13px; color: var(--muted); }
+.search li.empty-li { color: var(--muted); cursor: default; font-size: 14px; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 4px 16px 12px; }
+.filters label { font-size: 14px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.filters select { min-height: 36px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); padding: 4px 8px; font-size: 14px; }
+
+/* ---------- Player page ---------- */
+.back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; margin-bottom: 4px; }
+.back svg { width: 18px; height: 18px; }
+.pp-head h1 { margin: 0; font-size: 26px; line-height: 1.2; }
+.pp-head p { margin: 4px 0 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.verdict { padding: 16px; }
+.verdict .vword { font-size: 24px; font-weight: 700; line-height: 1.2; margin: 0 0 4px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.verdict .vword.good { color: var(--good); } .verdict .vword.bad { color: var(--bad); } .verdict .vword.warn { color: var(--warn); }
+.verdict p { margin: 6px 0 0; }
+.verdict .today { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-weight: 500; }
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+@media (min-width: 640px) { .tiles { grid-template-columns: repeat(4, 1fr); } .tiles.three { grid-template-columns: repeat(3, 1fr); } }
+.tiles.three { grid-template-columns: repeat(3, 1fr); }
+.tile { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+.tile b { display: block; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tile span { display: block; font-size: 12px; color: var(--muted); line-height: 1.3; }
+@media (min-width: 900px) { .pp { max-width: 760px; } }
+.focus-ring:focus-visible, a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card-b.solo { padding: 16px; }
+details.fold > summary .st2 { display: block; min-width: 0; }
+details.fold > summary .st2 b { display: block; font-weight: 600; }
+details.fold > summary .st2 span { display: block; color: var(--muted); font-weight: 400; font-size: 14px; margin-top: 2px; }
+details.fold > .fold-b.flush { padding: 0; }
+details.fold > .fold-b.flush .rows .prow:last-child { border-bottom: 0; }
+details.fold > .fold-b h3 { font-size: 15px; margin: 16px 0 6px; }
+details.mini { margin-top: 10px; font-size: 14px; }
+details.mini > summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+dl.legend dt { font-weight: 700; margin-top: 8px; font-size: 13px; }
+dl.legend dd { margin: 2px 0 0; color: var(--muted); }
+table.tape { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; margin: 4px 0 8px; }
+table.tape th, table.tape td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+table.tape th:first-child, table.tape td:first-child { text-align: left; }
+table.tape thead th { color: var(--muted); font-weight: 600; font-size: 13px; }
+table.tape caption { text-align: left; font-weight: 600; padding: 6px 0; }
+table.tape tr.big td, table.tape .fp { font-weight: 700; }
+table.full tr.me th, table.full tr.me td { font-weight: 700; background: var(--accent-soft); }
+ol.meta-list { margin: 0; padding-left: 20px; }
+ol.meta-list li { margin: 0 0 12px; }
+ol.meta-list li b { display: block; }
+ol.meta-list li span { color: var(--muted); font-size: 14px; }
+ul.why { margin: 0; padding-left: 18px; }
+ul.why li { margin: 0 0 8px; }
+.search li .st { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.search li .st-tag { font-weight: 600; color: var(--text); }
+.search li .vd { flex: 0 0 auto; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+.search li .vd.tone-good { background: var(--good-soft); color: var(--good); }
+.search li .vd.tone-bad { background: var(--bad-soft); color: var(--bad); }
+.search li .vd.tone-warn { background: var(--warn-soft); color: var(--warn); }
+.search li .vd.tone-info { background: var(--accent-soft); color: var(--accent); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.todo b a { color: inherit; }
+.filters select, .filters label { font-size: 14px; }
+.filters select { min-height: 36px; border: 1px solid var(--line-2); border-radius: 9px; padding: 4px 8px; background: var(--surface); color: var(--text); margin-left: 6px; }
+</style>
+<div class="app" id="wrap">
+  <header class="appbar">
+    <div class="appbar-in">
+      <div class="brand"><b>Styles Farm</b><small id="stamp">GM Desk</small></div>
+      <nav class="tabbar" id="tabbar" aria-label="Screens">
+        <button type="button" data-view="tonight" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M8.5 14.5l2.2 2.2 4.8-4.7"/></svg>
+          <span>Tonight</span><i class="badge" id="badge-tonight" hidden></i></button>
+        <button type="button" data-view="pickups">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4"/><path d="M17 20V4M13 8l4-4 4 4"/></svg>
+          <span>Pickups</span><i class="badge" id="badge-pickups" hidden></i></button>
+        <button type="button" data-view="team">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 010 6.4M18.5 14.8c1.7.8 2.7 2.6 3 5.2"/></svg>
+          <span>My team</span><i class="badge" id="badge-team" hidden></i></button>
+        <button type="button" data-view="players">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+          <span>Players</span></button>
+      </nav>
     </div>
   </header>
-  <div class="alerts fresh-box" id="fresh" hidden></div>
 
-  <section class="score" id="score" aria-label="This week's matchup"></section>
-
-  <div class="navbar" id="navbar">
-  <nav class="viewnav" id="viewnav" aria-label="Sections">
-    <button type="button" data-view="lineup" aria-current="page"><span>Today</span><i id="badge-lineup" hidden></i></button>
-    <button type="button" data-view="moves"><span>Pickups</span><i id="badge-moves" hidden></i></button>
-    <button type="button" data-view="health"><span>Injuries</span><i id="badge-health" hidden></i></button>
-    <button type="button" data-view="players"><span>Players</span></button>
-  </nav>
-  <div class="psearch" role="search">
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 15l6 6" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>
-    <label for="ps-q" class="sr">Look up any player</label>
-    <input type="search" id="ps-q" placeholder="Look up any player" autocomplete="off" spellcheck="false"
-      role="combobox" aria-expanded="false" aria-controls="ps-list" aria-autocomplete="list">
-    <ul id="ps-list" role="listbox" aria-label="Players" hidden></ul>
-  </div>
-  </div>
-
-  <div class="view" data-view="lineup">
-  <section class="todo" id="today" aria-labelledby="h-today"></section>
-  <section class="section" aria-labelledby="h-lineup" id="lineup-sec">
-    <h2 id="h-lineup">Lineup</h2>
-    <div class="controls" id="lu-days-wrap"><span class="ctl-label">Day</span><span class="seg" id="lu-days" role="group" aria-label="Day"></span></div>
-    <div id="lineup" class="section"></div>
-  </section>
-
-  </div>
-
-  <div class="view" data-view="moves" hidden>
-  <section class="section" aria-labelledby="h-moves">
-    <h2 id="h-moves">Pickups</h2>
-    <p class="intro">Free agents worth adding, best first. Each one says who to drop.</p>
-    <div id="moves" class="section"></div>
-    <div id="meta"></div>
-  </section>
-
-  </div>
-
-  <div class="view" data-view="health" hidden>
-  <section class="section" aria-labelledby="h-alerts">
-    <h2 id="h-alerts">Injuries</h2>
-    <div class="alerts" id="alerts"></div>
-  </section>
-
-  <section class="section" aria-labelledby="h-know">
-    <h2 id="h-know">Form and trends</h2>
-    <p class="intro">Who is hot, cold, getting more ice time or riding luck on your roster.</p>
-    <div class="alerts" id="signals"></div>
-  </section>
-
-  </div>
-
-  <div class="view" data-view="player" hidden>
-    <div id="pcard" class="section"></div>
-  </div>
-
-  <div class="view" data-view="players" hidden>
-  <section class="section detail" aria-labelledby="h-detail">
-    <h2 id="h-detail">All players</h2>
-    <p class="intro note"><b>Season pts/gm</b> is the fantasy points a player has averaged per game this season under your league's scoring (per start for goalies). <b>Model pts/gm</b> is what the projection model expects from here on.</p>
-    <nav class="tabs" role="tablist">
-      <button type="button" role="tab" data-tab="roster" aria-selected="true">My roster</button>
-      <button type="button" role="tab" data-tab="fa" aria-selected="false">Free agents</button>
-      <button type="button" role="tab" data-tab="trades" aria-selected="false">Trades</button>
-      <button type="button" role="tab" data-tab="about" aria-selected="false">How it works</button>
-    </nav>
-    <div class="controls" id="controls">
-      <div id="horizon-wrap"><span class="ctl-label">Compare by</span>
-        <span class="seg" id="horizon" role="group" aria-label="Compare by">
-          <button type="button" data-h="ros" aria-pressed="true">Rest of season</button>
-          <button type="button" data-h="next" aria-pressed="false">Next week</button>
-          <button type="button" data-h="week" aria-pressed="false">This week</button>
-          <button type="button" data-h="rate" aria-pressed="false">Per game</button>
-        </span></div>
-      <div><span class="ctl-label">Position</span>
-        <span class="seg" id="posf" role="group" aria-label="Position">
-          <button type="button" data-k="all" aria-pressed="true">All</button>
-          <button type="button" data-k="F" aria-pressed="false">F</button>
-          <button type="button" data-k="D" aria-pressed="false">D</button>
-          <button type="button" data-k="G" aria-pressed="false">G</button>
-        </span></div>
-      <input type="search" id="q" placeholder="Filter this table" aria-label="Filter this table">
-      <label class="check"><input type="checkbox" id="adv"> Advanced stats</label>
-    </div>
-
-    <div id="tab-roster" class="section">
-      <p class="note">The amber edge marks your weakest healthy player at each position by rest-of-season projection. That is who a free agent has to beat.</p>
-      <div class="tbl"><table id="t-roster"></table></div>
-    </div>
-    <div id="tab-fa" class="section" hidden>
-      <p class="note" id="fa-note"></p>
-      <div class="tbl"><table id="t-fa"></table></div>
-    </div>
-    <div id="tab-trades" class="section" hidden>
-      <p class="note">Deals that improve your best lineup without hurting the other team's, searched against every other ESPN roster in the league.</p>
-      <div id="trades" class="alerts"></div>
-    </div>
-    <div id="tab-about" class="section" hidden>
-      <div class="prose muted">
-        <p><b>Your scoring.</b> Skaters: goal 2, assist 1, power-play point 0.5, shorthanded point 0.5, shot 0.1, hit 0.1, block 0.5. Goalies: win 4, goal against −2, save 0.2, shutout 3, OT loss 1. Season fantasy pts/gm applies those weights to ESPN's own season totals.</p>
-        <p><b>Model fantasy pts/gm.</b> The projection model's estimate of a player's true rate of fantasy points per game (per start for goalies). It uses every NHL game since 2023-24, gives recent games more weight, and does not expect hot shooting streaks to last. In backtests it beats season average and last-10 games, and only slightly beats last season's average.</p>
-        <p><b>Projections.</b> Rest of season, next week and this week multiply the model rate by real team games left and by how often the player has been dressing. ESPN injury status is not in the model, so a newly hurt player is still projected as healthy.</p>
-        <p><b>How moves are picked.</b> Every free agent in today's ESPN pull is tried in place of every player on your roster with a day-by-day lineup simulation (9 F, 5 D, 1 UTIL, 2 G) over the rest of the season, so a bench player only counts on nights a starter is idle and an extra goalie's spot shows its real worth. The best move must gain at least 10 fantasy points; the roster is re-scored after each move, so two moves never claim the same spot. A move is skipped if the free agent averages more than 0.25 fantasy points per game (per start) less than your player this season, has played fewer than 10 games (5 starts for goalies), or if your player is shooting well below his three-year norm. This is the same plan the player search uses.</p>
-        <p><b>Goalies.</b> Goalie projections barely beat chance in backtests. Goalie moves are never rated above lean; check confirmed starters before acting.</p>
-        <p><b>Advanced stats.</b> TOI and TOI change come from NHL game logs. Power-play TOI, expected goals (xG) per 60, goals minus xG and on-ice xG share come from MoneyPuck.</p>
-        <p><b>Free agents</b> come from ESPN for your league: the top 100 by ownership, the deeper D and G pull, and, when pulled the same morning, up to 100 more at each of C, LW, RW and D and 50 goalies.</p>
+  <main>
+    <div class="view" data-view="tonight">
+      <div class="page-title"><h1>Tonight</h1><p id="tonight-sub">Who to start, and what to change in ESPN.</p></div>
+      <div class="grid2">
+        <div class="a-top" id="matchup"></div>
+        <div class="a-main">
+          <div class="seg" id="day-switch" role="group" aria-label="Day"></div>
+          <div id="tonight-main"></div>
+        </div>
+        <div class="a-side">
+          <section class="card" id="refresh" hidden><div class="card-b solo">
+            <p class="small" id="refresh-msg" style="margin:0 0 10px"></p>
+            <button type="button" class="more-btn" id="refresh-btn" style="margin:0">Refresh lineup now</button>
+          </div></section>
+          <div id="tonight-side"></div>
+        </div>
       </div>
     </div>
-  </section>
-  </div>
-</div>
 
+    <div class="view" data-view="pickups" hidden>
+      <div class="page-title"><h1>Pickups</h1><p>Free agents worth adding, and who to drop for them.</p></div>
+      <div id="pickups"></div>
+    </div>
+
+    <div class="view" data-view="team" hidden>
+      <div class="page-title"><h1>My team</h1><p>Your roster, injuries and who is playing well.</p></div>
+      <div class="grid2">
+        <div class="a-top" id="team-alerts"></div>
+        <div class="a-main" id="team-roster"></div>
+        <div class="a-side" id="team-form"></div>
+      </div>
+    </div>
+
+    <div class="view" data-view="players" hidden>
+      <div class="page-title"><h1>Players</h1><p>Look up anyone in the league, or browse free agents.</p></div>
+      <div class="card"><div class="card-b" style="padding-top:16px">
+        <div class="search" role="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+          <label for="ps-q" class="sr">Find a player</label>
+          <input type="search" id="ps-q" placeholder="Find a player by name" autocomplete="off" spellcheck="false"
+            role="combobox" aria-expanded="false" aria-controls="ps-list" aria-autocomplete="list">
+          <ul id="ps-list" role="listbox" aria-label="Players" hidden></ul>
+        </div>
+        <p class="note">Every player has a page with a clear call: keep, add, drop or trade for him.</p>
+      </div></div>
+      <div id="players"></div>
+    </div>
+
+    <div class="view" data-view="player" hidden>
+      <div id="pcard" class="pp"></div>
+    </div>
+  </main>
+</div>
 <script>
 const DATA = /*__DATA__*/null;
 const S = { h: "ros", k: "all", q: "", tab: "roster", adv: false, sortR: null, sortF: { key: "gain", dir: -1 } };
@@ -784,7 +701,6 @@ function healthStory(m, ra, rd) {
   return xs.length ? xs.join(" ") : "Both are healthy and neither has missed a game.";
 }
 // </scout-text>
-
 // Next two free agents the model ranks for the same drop, and why the pick beats them.
 function alternatives(m, taken) {
   if (m.alts) return m.alts.filter(a => !taken.has(a.name)).map((a, i) => `${i ? "Then" : "Next up is"} ${a.name} (${a.team} ${a.pos}) at ${sgn(a.gains.ros, 0)} fantasy points over the rest of the season; he averages ${a.season}.`);
@@ -822,197 +738,6 @@ function gameTable(p, r, tag) {
   return box;
 }
 
-// Tale of the tape: the handful of numbers the call rests on, side by side.
-function tape(m, ra, rd) {
-  const g = m.kind === "G";
-  const rows = [[g ? "Pts/start, season" : "Pts/gm, season", fmt(m.add.espn_ppg), fmt(m.drop.espn_ppg), true],
-    [g ? "Starts" : "Games", String(m.add.espn_gp ?? 0), String(m.drop.espn_gp ?? 0)]];
-  if (ra && rd) {
-    rows.push([g ? "Last 5 starts" : "Last 5", fmt(ra.form.l5), fmt(rd.form.l5)]);
-    const st10 = r => r.form.starts_l10 == null ? "–" : `${r.form.starts_l10}/${r.form.team_l10}`;
-    if (g) rows.push(["Started, last 10", st10(ra), st10(rd)], ["Save %", svp(ra.shoot && ra.shoot.svp), svp(rd.shoot && rd.shoot.svp)]);
-    else {
-      rows.push(["Min, last 5", fmt(ra.form.toi_l5, 1), fmt(rd.form.toi_l5, 1)]);
-      const ro = r => r.role && r.role.found ? [r.role.line ? r.role.line.replace("F", "L").replace("D", "P") : "out", r.role.pp].filter(Boolean).join(" · ") : "–";
-      rows.push(["Role", ro(ra), ro(rd)]);
-    }
-  }
-  const tb = el("tbody");
-  for (const [k, x, y, big] of rows) tb.append(el("tr", big ? { class: "big" } : {}, el("th", { scope: "row", text: k }), el("td", { text: x }), el("td", { text: y })));
-  const hurtTag = p => hurt(p) ? ` · ${p.injury}` : "";
-  return el("table", { class: "tape" },
-    el("thead", {}, el("tr", {}, el("th", {}),
-      el("th", { scope: "col" }, el("span", { class: "add", text: last(m.add.name) }), el("small", { text: `${m.add.team} ${m.add.pos}${hurtTag(m.add)}` })),
-      el("th", { scope: "col" }, el("span", { class: "drop", text: last(m.drop.name) }), el("small", { text: `${m.drop.team} ${m.drop.pos}${hurtTag(m.drop)}` })))), tb);
-}
-
-function scoutBlock(m, taken) {
-  const ra = SC(m.add.name), rd = SC(m.drop.name);
-  const frag = document.createDocumentFragment();
-  if (!DATA.scout) { frag.append(el("p", { class: "note", text: "Scouting details were not built this time." })); return { frag, label: null, take: null }; }
-  const c = confidence(m, ra, rd), t = scoutTake(m, ra, rd);
-  const watch = t.watch || c.change[0];
-  const lead = el("div", { class: "take" }, el("p", { text: t.text.join(" ") }));
-  if (t.catch) lead.append(el("p", { class: "aside" }, el("b", { text: "The catch: " }), t.catch));
-
-  const l5 = r => r ? fmt(r.form.l5) : "–";
-  const games = el("div", { class: "fold-sec" }, el("h4", { text: `Last 5 games: ${last(m.add.name)} ${l5(ra)} ${unitOf(m.add)}, ${last(m.drop.name)} ${l5(rd)} ${unitOf(m.drop)}` }),
-    gameTable(m.add, ra, "add"), gameTable(m.drop, rd, "drop"));
-
-  const ev = el("div", { class: "ev" });
-  if (watch) ev.append(el("h4", { text: "What to watch" }), el("p", { text: watch }));
-  const sec = (title, ...kids) => { const k = kids.filter(Boolean); if (k.length) ev.append(el("h4", { text: title }), ...k.map(x => typeof x === "string" ? el("p", { text: x }) : x)); };
-  const a = last(m.add.name), d = last(m.drop.name);
-  if (m.kind !== "G") sec("Usage", usageStory(a, ra), usageStory(d, rd),
-    ra && ra.role && ra.role.found ? el("p", { class: "src", text: `Lines: Daily Faceoff, ${shortDate(ra.role.updated.slice(0, 10))}. Power-play minutes: MoneyPuck.` }) : null);
-  sec("Is the scoring real?", formStory(a, ra, "add"), formStory(d, rd, "drop"));
-  if (m.kind !== "G") sec("How they score", mixStory(m, ra, rd));
-  sec("Schedule", schedStory(m, ra, rd));
-  sec("Health", healthStory(m, ra, rd));
-  const alts = alternatives(m, taken);
-  sec("If he's gone", ...(alts.length ? alts : ["No other healthy free agent at this position projects close."]));
-  if (c.change.length > 1) sec("What else would change it", ...c.change.slice(1));
-  frag.append(el("div", { class: "fold-sec" }, el("h4", { text: "Full scout report" }), ev), games);
-  return { frag, label: c.label, take: lead };
-}
-
-// ---------- Today's lineup ----------
-const LU = { day: null };
-const tag = c => el("span", { class: "sig " + c.tone, title: c.long, text: c.short });
-// compact: a row of short tags (lineup rows, tables). Full: each tag with its sentence (player card, News).
-function chips(p, compact) {
-  const list = signalChips(p, SC(p.name));
-  if (!list.length) return null;
-  if (compact) return el("span", { class: "chips" }, ...list.map(tag));
-  return el("ul", { class: "siglist" }, ...list.map(c => el("li", {}, tag(c), el("span", { text: c.long.replace(/^[^:]{1,20}: /, "") }))));
-}
-const REASON_MARK = { good: "✓", bad: "✗", info: "=", none: "?" };
-function reasonTag(x) { return el("span", { class: "sig rs " + (x.tone === "info" ? "even" : x.tone), title: x.line, text: `${REASON_MARK[x.tone]} ${x.key}` }); }
-function reasonSummary(list) {
-  const c = reasonCount(list);
-  return `${c.for} for · ${c.against} against` + (c.even ? ` · ${c.even} even` : "");
-}
-// compact: one row of tags (stream pick); full: a tag beside each plain-words line, plus the key
-function reasonBox(a, b, compact, title) {
-  if (!a || !b) return null;
-  const list = reasonTags(a, b, SC(a.name), SC(b.name));
-  if (compact) return el("div", { class: "reasons compact" }, el("span", { class: "rs-sum", text: reasonSummary(list) }), el("span", { class: "chips" }, ...list.map(reasonTag)));
-  const box = el("section", { class: "reasons", "aria-label": "Reasons" },
-    el("p", { class: "rs-head" }, el("b", { text: title || `Why ${last(a.name)} over ${last(b.name)}` }), el("span", { class: "rs-sum", text: reasonSummary(list) })),
-    el("ul", { class: "siglist" }, ...list.map(x => el("li", {}, reasonTag(x), el("span", { text: x.line })))));
-  box.append(el("details", { class: "rs-key" }, el("summary", { text: "What the tags mean" }),
-    el("p", { class: "note", text: "✓ backs the call · ✗ cuts against it · = about even · ? no data. The call itself comes from the season simulation; the tags show what's behind it." }),
-    el("dl", {}, ...REASON_KEY.filter(([k]) => list.some(x => x.key === k)).flatMap(([k, t]) => [el("dt", { text: k }), el("dd", { text: t })]))));
-  return box;
-}
-function signalKey() {
-  return el("details", { class: "key" }, el("summary", { text: "What the tags mean" }),
-    el("ul", { class: "siglist" }, ...SIGNAL_KEY.map(([t, tone, d]) => el("li", {}, el("span", { class: "sig " + tone, text: t }), el("span", { text: d })))));
-}
-const TIER_PILL = { confirmed: ["Confirmed", "up"], likely: ["Likely", "up"], projected: ["Not confirmed", "dtd"], unknown: ["Not announced", "dtd"],
-  backup: ["Projected backup", "down"], not_starting: ["Not starting", "inj"], no_game: ["No game", "slot"] };
-function luRow(q, changed) {
-  const goalie = q.kind === "G";
-  const meta = q.plays ? `${q.vs} · ${q.start}${q.locked ? " · locked" : ""}` : "No game";
-  const r = el("div", { class: "lu-row" + (changed ? " change" : "") },
-    el("span", { class: "nm" }, plink(q.name), el("small", { text: `${q.team} ${q.pos}` })),
-    el("span", { class: "pt" }, fmt(q.value), el("small", { text: goalie ? "exp. / start" : "exp. / gm" })),
-    el("span", { class: "mt" }, meta));
-  const nm = r.querySelector(".nm");
-  if (goalie && q.tier) { const [t, c] = TIER_PILL[q.tier] || [q.tier, "slot"]; nm.append(el("span", { class: "pill " + c, text: t })); }
-  if (q.dtd) nm.append(el("span", { class: "pill dtd", text: q.injury }));
-  if (changed) nm.append(el("span", { class: "pill up", text: "Move in" }));
-  return r;
-}
-const SLOT_INFO = { F: ["Forwards", 9], D: ["Defence", 5], UTIL: ["Utility (any skater)", 1], G: ["Goalies", 2] };
-function renderLineup() {
-  const L = DATA.lineup, box = document.getElementById("lineup"), seg = document.getElementById("lu-days");
-  box.textContent = ""; seg.textContent = "";
-  if (!L || !L.days || !L.days.length) { box.append(el("p", { class: "empty", text: "Lineup advice could not be built this time (live sources unreachable). Check the Injuries tab." })); document.getElementById("lu-days-wrap").hidden = true; return; }
-  if (!LU.day) {
-    const t0 = L.days[0], liveNow = t0.live && (t0.live.games_live > 0 || t0.live.games_left > 0);
-    const open = L.days.find(d => d.games.some(g => !g.locked));
-    LU.day = (liveNow ? t0 : open || t0).date;
-  }
-  for (const d of L.days) { const b = el("button", { type: "button", "aria-pressed": String(d.date === LU.day), text: `${d.label}${d.live ? (d.live.games_live || d.live.games_left ? " · live" : " · results") : ""} · ${d.day}` });
-    b.addEventListener("click", () => { LU.day = d.date; renderLineup(); }); seg.append(b); }
-  const d = L.days.find(x => x.date === LU.day) || L.days[0];
-  const nGames = d.games.length, left = d.games.filter(g => !g.locked);
-  if (!nGames) { box.append(el("p", { class: "empty", text: `No NHL games on ${d.day}. Nothing to set.` })); return; }
-  if (d.live) renderLive(d, box);
-  if (d.live && !left.length) {  // every game has started: the advice below is history, so fold it away
-    const old = el("details", { class: "more" }, el("summary", { text: "The lineup advice from before puck drop" }));
-    const inner = el("div", {}); old.append(inner); box.append(old);
-    renderAdvice(d, inner, left, nGames);
-    return;
-  }
-  renderAdvice(d, box, left, nGames);
-}
-function renderAdvice(d, box, left, nGames) {
-  box.append(el("p", { class: "lu-head" }, el("b", { text: `${nGames} NHL game${nGames > 1 ? "s" : ""}` }),
-    left.length ? (left.length < nGames ? ` · ${left.length} still to start, next at ${left[0].start}` : ` · first at ${left[0].start}`) : " · all started",
-    ` · ${d.playing} of your players play`));
-
-  // 1. What to change
-  const lockedNames = new Set([...Object.values(d.lineup).flat(), ...d.sits, ...d.idle, ...d.hurt].filter(q => q.locked).map(q => q.name));
-  const ch = el("div", { class: "alerts" }), moves = d.changes.filter(c => c.action !== "note" && !lockedNames.has(c.name));
-  const t = { start: ["good", "Start "], bench: ["bad", "Bench "], activate: ["", "Activate "] };
-  for (const c of moves) ch.append(el("div", { class: "alert " + t[c.action][0] }, el("b", { class: "t", text: t[c.action][1] + c.name }), el("span", { text: c.why })));
-  if (!moves.length) ch.append(el("div", { class: "alert good" }, el("b", { class: "t", text: "Nothing to change" }), el("span", { text: "Everyone healthy who plays is in an active slot." })));
-  for (const c of d.changes.filter(c => c.action === "note")) ch.append(el("div", { class: "alert info" }, el("b", { class: "t", text: c.name }), el("span", { text: c.why })));
-  box.append(el("p", { class: "sub-label", text: "Changes to make in ESPN" }), ch);
-  const sp = streamPick(d.date);
-  if (sp) box.append(el("p", { class: "sub-label", text: "Optional: tonight's stream pick" }), sp);
-
-  // 3. The lineup itself
-  const moved = new Set(d.changes.filter(c => c.action === "start").map(c => c.name));
-  const grid = el("div", { class: "lu-grid" });
-  for (const k of ["F", "D", "UTIL", "G"]) {
-    const [title, n] = SLOT_INFO[k], rows = d.lineup[k] || [];
-    const card = el("div", { class: "lu-slot" }, el("h3", {}, title, el("span", { text: `${rows.length} of ${n} filled` })));
-    for (const q of rows) card.append(luRow(q, moved.has(q.name)));
-    if (d.open_slots[k] > 0) card.append(el("p", { class: "lu-empty", text:
-      `${d.open_slots[k]} open · ` + (k === "G" ? "no other goalie of yours is set to start" : "nobody else of yours plays") }));
-    grid.append(card);
-  }
-  box.append(grid);
-
-  // 2. Conflicts and close calls: title + one-line answer, tap for the numbers
-  const SHORT = { goalie_vs_skaters: "Short answer: start them all. Tap for the numbers.", goalies_face_off: "Short answer: start both if both are confirmed.",
-    same_team_goalies: "Short answer: only the one who starts earns points." };
-  if (d.conflicts.length || d.close.length) {
-    const cf = el("div", { class: "alerts" });
-    const hu = (cls, title, short, text) => cf.append(el("details", { class: "hu " + cls }, el("summary", {}, title, el("small", { text: short })), el("p", { text: text })));
-    for (const c of d.conflicts) hu("", c.title, SHORT[c.kind] || "Tap for details.", c.text);
-    for (const c of d.close) hu("info", `Close call: ${c.a} or ${c.b}`, "Toss-up. Either is fine. Tap for the numbers.", c.text);
-    box.append(el("p", { class: "sub-label", text: "Worth a look before puck drop" }), cf);
-  }
-
-  // 3. Everyone else, folded away
-  const rest = el("div", { class: "alerts" });
-  if (d.sits.length) rest.append(el("p", { class: "row" }, el("b", { text: "Play tonight but sit (no room): " }),
-    d.sits.map(q => `${q.name} (${fmt(q.value)} ${q.kind === "G" ? "pts/start, " + (TIER_PILL[q.tier] || [""])[0].toLowerCase() : "pts/gm"})`).join(", ")));
-  if (d.idle.length) rest.append(el("p", { class: "row" }, el("b", { text: "No game or not starting: " }),
-    d.idle.map(q => q.plays ? `${q.name} (${q.gstatus})` : q.name).join(", ")));
-  if (d.hurt.length) rest.append(el("p", { class: "row" }, el("b", { text: "Hurt: " }),
-    d.hurt.map(q => `${q.name} (ESPN: ${q.injury}${q.slot === "IR" ? "; in your IR slot" : ""})`).join(", ")));
-  const nRest = d.sits.length + d.idle.length + d.hurt.length;
-  if (nRest) box.append(el("details", { class: "more" }, el("summary", { text: `Everyone else (${nRest})` }), rest));
-
-  const errs = [...new Set([...d.errors, ...DATA.lineup.errors])];
-  box.append(el("details", { class: "more" }, el("summary", { text: "How this works" }), el("div", {},
-    el("p", { class: "row", text: "The number next to each name is the fantasy points the model expects from him in one game under your league's scoring (goalies: per start, if he starts)." }),
-    el("p", { class: "row", text: "Once games start, the top of this tab switches to what each player has actually scored, from the NHL box scores. It updates whenever the page refreshes: the game-day checks before each wave of games and around midnight, or the Refresh button." }),
-    el("p", { class: "row", text: "Skaters are picked by that number. Goalies are picked by who is most likely to start, then by that number." }),
-    el("p", { class: "row", text: "If you use ESPN's auto-set lineup, it ranks players by ESPN's own projections, so check the changes at the top afterwards." }),
-    el("p", { class: "row", text: "Most goalies are only confirmed 20-30 minutes before puck drop, so goalie tags can change. The game-day alerts message you if one does." }),
-    el("p", { class: "row", text: `Sources: ${d.sources.join(", ") || "none"}${DATA.lineup.news_ok ? ", ESPN injury news" : ""}, your ESPN roster.` + (errs.length ? ` Unavailable: ${errs.join("; ")}.` : "") }))));
-}
-
-
-// Nightly stream pick (dashboard/meta.py nightly_stream): one roster spot rotates to the free agent who adds most that night.
-// Freshness gate (dashboard/fresh.py). Checked again here at view time, so an old page stops offering Adds by
-// itself once the free-agent list or the last check of other teams' moves passes 24 h, even if no build ran.
 const FRESH = (DATA && DATA.fresh) || null;
 const ageH = iso => iso ? (Date.now() - new Date(iso).getTime()) / 36e5 : Infinity;
 const FRESH_WHY = (() => {
@@ -1023,64 +748,6 @@ const FRESH_WHY = (() => {
   return why;
 })();
 const ADDS_OK = !FRESH_WHY.length;
-function faAsOf() {
-  if (!FRESH) return null;
-  const P = FRESH.pulled, chk = FRESH.available_checked;
-  return el("p", { class: "fa-asof", text: `Free agent in ESPN ${etTime(P.free_agents)} ET · other teams' moves checked ${etTime(chk)} ET. Confirm in ESPN before claiming.` });
-}
-function renderFresh() {
-  const box = document.getElementById("fresh"); box.textContent = "";
-  if (!ADDS_OK) box.append(el("div", { class: "alert bad" }, el("b", { class: "t", text: "Add calls are off" }),
-    el("span", { text: FRESH_WHY.join(" ") + " Nothing here is offered as an Add until the next ESPN pull." })));
-  for (const w of (FRESH && FRESH.warnings) || []) box.append(el("div", { class: "alert" }, el("b", { class: "t", text: "Stale input" }), el("span", { text: w })));
-  box.hidden = !box.childNodes.length;
-}
-
-function streamPick(date) {
-  if (!ADDS_OK) return null;
-  const M = DATA.search && DATA.search.meta, N = M && M.nightly;
-  const n = N && (N.nights || []).find(x => x.date === date);
-  if (!n) return null;
-  const adds = M.plan_adds ? " Make the Moves tab adds first; they gain more." : "";
-  if (!n.add) return el("div", { class: "alert info" }, el("b", { class: "t", text: `No stream: keep ${n.keep}` }),
-    el("span", { text: `No free agent beats ${last(n.keep)}'s ${fmt(n.hold, 1)} fantasy pts that night by a full point.` }));
-  return el("div", { class: "alert good stream" },
-    el("b", { class: "t" }, "Add ", plink(n.add), ", drop ", plink(n.drop)),
-    el("span", { text: `+${fmt(n.gain, 1)} fantasy pts that night` + (n.hold ? ` over ${last(n.drop)}` : `: ${last(n.drop)} has no game`) +
-      (n.first ? `. ${last(n.drop)} has your lowest rest-of-season forecast, so his is the spot to rotate.` : ".") +
-      ` Uses 1 of 7 weekly adds.${adds}` }));
-}
-
-function renderLive(d, box) {
-  const L = d.live, rows = d.scored || [];
-  const counted = rows.filter(q => q.live.counts), bench = rows.filter(q => !q.live.active && q.live.fp !== null && q.live.fp !== 0);
-  const diff = L.counted - L.proj;
-  const status = [L.games_final ? `${L.games_final} final` : null, L.games_live ? `${L.games_live} in progress` : null, L.games_left ? `${L.games_left} still to start` : null].filter(Boolean).join(" · ");
-  const sec = el("section", { class: "live", "aria-label": "Fantasy points so far today" });
-  sec.append(el("div", { class: "live-top" },
-    el("div", {}, el("span", { class: "live-lab", text: L.games_live || L.games_left ? "So far today" : "Final today" }),
-      el("b", { class: "live-num", text: fmt(L.counted, 1) }), el("span", { class: "live-unit", text: "fantasy pts in your lineup" })),
-    el("div", { class: "live-vs" }, el("b", { class: diff >= 0 ? "pos-txt" : "neg-txt", text: sgn(diff, 1) }),
-      el("span", { text: `vs the ${fmt(L.proj, 1)} the model expected from these players` }))));
-  sec.append(el("p", { class: "live-meta", text: `${status} · as of ${L.as_of}` + (L.bench ? ` · ${fmt(L.bench, 1)} left on your bench` : "") }));
-  const list = el("div", { class: "live-list" });
-  const row = q => {
-    const v = q.live, exp = q.value, over = v.fp !== null && exp !== null && exp !== undefined ? v.fp - exp : null;
-    return el("div", { class: "lv-row" + (v.active ? "" : " benched") },
-      el("span", { class: "nm" }, plink(q.name), el("small", { text: `${q.team} ${q.pos}` })),
-      el("span", { class: "pt " + (over === null ? "" : over >= 0.5 ? "pos-txt" : over <= -0.5 ? "neg-txt" : "") }, v.fp === null ? "–" : fmt(v.fp, 1),
-        el("small", { text: exp !== null && exp !== undefined ? `exp. ${fmt(exp, 1)}` : "" })),
-      el("span", { class: "mt" }, el("span", { class: "gs" + (v.final ? "" : " on"), text: v.label }), ` ${v.line}`));
-  };
-  for (const q of counted) list.append(row(q));
-  sec.append(list);
-  if (bench.length) {
-    const b = el("details", { class: "more" }, el("summary", { text: `On your bench (${bench.length}): didn't count` }));
-    const inner = el("div", { class: "live-list" }); bench.forEach(q => inner.append(row(q))); b.append(inner); sec.append(b);
-  }
-  box.append(sec);
-}
-
 // ---------- Player search: look up anyone, get a call on him (data from dashboard/search.py) ----------
 // Pure helpers between the search-text markers have no DOM; tests/test_search_text.py runs them in node.
 // <search-text>
@@ -1303,7 +970,6 @@ function reasonCount(list) {
   return { for: n("good"), against: n("bad"), even: n("info") };
 }
 // </search-text>
-
 const PS = { list: null, sel: -1, prev: "lineup", cmp: null };
 function playerIndex() {
   if (PS.list) return PS.list;
@@ -1355,16 +1021,6 @@ function attachSearch(input, list, onPick) {
   input.addEventListener("blur", () => setTimeout(close, 120));
   input.addEventListener("focus", () => { if (input.value.trim()) paint(); });
 }
-
-function openPlayer(name) {
-  const cur = location.hash.slice(1);
-  if (!cur.startsWith("player/")) PS.prev = VIEWS.includes(cur) ? cur : "lineup";
-  PS.cmp = null;
-  try { history.pushState(null, "", "#player/" + encodeURIComponent(name)); } catch (_) {}
-  showView("player/" + encodeURIComponent(name));
-  window.scrollTo({ top: 0 });
-}
-
 function todayLine(p) {
   const L = DATA.lineup, d = L && L.days && (L.days.find(x => x.games.some(g => !g.locked)) || L.days[0]);
   if (!d || p.status !== "mine") return null;
@@ -1408,168 +1064,6 @@ function cardTape(p, q, r, rq) {
   const head = x => el("th", { scope: "col" }, el("span", { text: last(x.name) }), el("small", { text: `${x.team} ${x.pos} · ${statusText(x)}` }));
   return el("table", { class: "tape" }, el("thead", {}, el("tr", {}, el("th", {}), head(p), q ? head(q) : null)), tb);
 }
-
-function renderPlayer(name) {
-  const box = document.getElementById("pcard"); box.textContent = "";
-  const p = findPlayer(name);
-  const back = el("button", { type: "button", class: "pc-back", text: `Back to ${({ lineup: "Today", moves: "Pickups", health: "Injuries", players: "All players" })[PS.prev] || "Today"}` });
-  back.addEventListener("click", () => { try { history.pushState(null, "", "#" + PS.prev); } catch (_) {} showView(PS.prev); });
-  box.append(el("div", { class: "pc-top" }, back));
-  if (!p) { box.append(el("p", { class: "empty", text: `${name} isn't in this build.` })); return; }
-  const rec = REC(p.name), r = SC(p.name);
-
-  // 1. Who and where
-  const sub = el("p", { class: "pc-sub" }, el("span", { class: "st-tag " + p.status, text: statusText(p) }), el("b", { text: `${p.team} ${p.pos}` }));
-  if (hurt(p) && !(p.slot === "IR" && p.injury === "IR")) sub.append(el("span", { class: "pill " + (OUT.test(p.injury) ? "inj" : "dtd"), text: p.injury }));
-  const ch = chips(Object.assign({}, p, { injury: "Active" }), false);
-  box.append(el("header", {}, el("h2", { class: "pc-name", text: p.name }), sub, ch ? el("div", { class: "pc-chips" }, ch) : null));
-
-  // 2. The call
-  const vb = el("section", { class: "verdict-box " + (rec ? rec.tone : "info"), "aria-label": "Recommendation" });
-  if (p.status === "unlisted") {
-    vb.append(el("div", { class: "vword tone-warn", text: "Check ESPN" }),
-      el("p", { class: "vhead", text: "He isn't on your roster, any other team's roster or the free-agent lists in today's ESPN pull, so there's no add or trade call. Look him up in ESPN before acting." }));
-  } else if (!rec) {
-    vb.append(el("div", { class: "vword tone-info", text: "No call" }), el("p", { class: "vhead", text: "The recommendation wasn't built this time. The numbers below still apply." }));
-  } else {
-    vb.append(el("div", { class: "vtop" }, el("div", { class: "vword tone-" + rec.tone, text: rec.verdict }), rec.conf ? el("span", { class: "conf " + rec.conf, text: ({ strong: "Strong pick", lean: "Worth considering", marginal: "Long shot" })[rec.conf] || rec.conf }) : null),
-      el("p", { class: "vhead", text: rec.headline }));
-    const stale = rec.side && (p.status === "mine") !== (rec.side === "mine");
-    if (stale) vb.append(el("p", { class: "note", text: `This call is from the morning build, before ${p.status === "mine" ? "he joined your roster" : "he left your roster"}. Tomorrow's build redoes it.` }));
-    const acting = /^(Add|Replace|Stream|Trade for)$/.test(rec.verdict);
-    if (/^(fa|waivers)$/.test(p.status) && !ADDS_OK) vb.append(el("p", { class: "note", text: "Add calls are off: " + FRESH_WHY.join(" ") + " Check ESPN that he's still available." }));
-    else if (/^(fa|waivers)$/.test(p.status)) vb.append(faAsOf());
-    if (rec.gains && rec.vs) vb.append(el("p", { class: "ctl-label", text: acting ? "What the move does to your lineup, in fantasy points" : `The closest swap (${rec.vs}) and what it would do, in fantasy points` }));
-    if (rec.gains) vb.append(el("div", { class: "vgains" }, ...[["ros", "Rest of season", 0], ["week", "This week", 1], ["next", "Next week", 1]].map(([k, t, d]) =>
-      el("div", {}, el("b", { class: rec.gains[k] > 0 ? "pos-txt" : rec.gains[k] < 0 ? "neg-txt" : "", text: sgn(rec.gains[k], d) }), el("span", { text: t })))));
-  }
-  const tl = todayLine(p);
-  if (tl) vb.append(el("p", { class: "pc-today", text: tl }));
-  box.append(vb);
-
-  // 3. Why: the same reason tags on every call, then the detail folded
-  const vsP = rec && rec.vs ? findPlayer(rec.vs) : null;
-  if (vsP) {
-    const pFav = /^(Add|Stream|Stash|Trade for|Keep|Keep: core|Hold)/.test(rec.verdict) && !/^Replace/.test(rec.verdict);
-    const [fa_, fb_] = pFav ? [p, vsP] : [vsP, p];
-    const title = pFav ? `Why ${last(p.name)} over ${last(vsP.name)}` : `Why ${last(vsP.name)} over ${last(p.name)}`;
-    const rb = reasonBox(fa_, fb_, false, title);
-    if (rb) box.append(el("section", { class: "pc-sec" }, rb));
-  }
-  const detail = [...((rec && rec.why) || []), ...((rec && rec.extra) || [])];
-  if (detail.length) box.append(el("details", { class: "scout", ...(vsP ? {} : { open: "" }) }, el("summary", { text: "The reasoning in full" }),
-    el("ul", { class: "why" }, ...detail.map(t => el("li", { text: t })))));
-
-  // 4. Side by side with the other half of the move
-  const other = rec && (rec.trade ? findPlayer(rec.trade.give[0]) : rec.vs ? findPlayer(rec.vs) : null);
-  if (other) {
-    const label = rec.trade ? `${last(p.name)} vs ${last(other.name)}, who you'd give` : p.status === "mine" ? `${last(p.name)} vs ${last(other.name)}, his best replacement` : `${last(p.name)} vs ${last(other.name)}, who he'd replace`;
-    box.append(el("section", { class: "pc-sec" }, el("h3", { text: label }), cardTape(p, other, r, SC(other.name))));
-  } else box.append(el("section", { class: "pc-sec" }, el("h3", { text: "The numbers" }), cardTape(p, null, r, null)));
-
-  // 5. How he's playing
-  const rk = (rec && rec.rank) || p.rank_u || {};
-  const kw = { F: "forwards", D: "defencemen", G: "goalies" }[p.kind];
-  const rankTxt = rk.model ? `The model ranks him ${ordinal(rk.model[0])} of ${rk.model[1]} NHL ${kw} with ${p.kind === "G" ? "5+ starts" : "10+ games"}` + (rk.season ? `; by this season's fantasy points per ${p.kind === "G" ? "start" : "game"} he's ${ordinal(rk.season[0])}.` : ".") : null;
-  const play = el("section", { class: "pc-sec" }, el("h3", { text: "How he's playing" }));
-  for (const t of [rankTxt, ...playingLines(p, r)].filter(Boolean)) play.append(el("p", { text: t }));
-  if (p.nhl_season !== undefined) play.append(el("p", { class: "note", text: "* Season fantasy pts/gm from NHL game data under your league's scoring, because ESPN has no row for him in today's pull." }));
-  if (r && r.sched) {
-    const ws = r.sched.week.map(g => `${g.opp} ${dayName(g.date).split(" ")[0]}`), ns = r.sched.next.length;
-    play.append(el("p", { text: `Schedule: his team plays ${ws.length ? `${ws.length} more game${ws.length > 1 ? "s" : ""} this week (${ws.join(", ")})` : "no more games this week"}, ${ns} next week and ${r.sched.ros ?? "?"} more this season.` }));
-  } else if (p.games_week !== undefined) play.append(el("p", { text: `Schedule: his team plays ${p.games_week} more game${p.games_week === 1 ? "" : "s"} this week${p.games_next !== undefined ? ` and ${p.games_next} next week` : ""}.` }));
-  box.append(play);
-  box.append(signalKey());
-
-  // 6. Folded: game log, other options, trade details, compare, how the call was made
-  if (r && r.games && r.games.length) box.append(el("details", { class: "scout" }, el("summary", {}, p.kind === "G" ? "Last 5 starts" : "Last 5 games", el("small", { text: `${fmt(r.form.l5)} fantasy ${unitOf(p)}` })),
-    el("div", {}, gameTable(p, r, null))));
-  if (rec && rec.alts && rec.alts.length) box.append(el("details", { class: "scout" }, el("summary", { text: "Other options" }),
-    el("div", {}, ...rec.alts.map(a => el("p", {}, plink(a.name), ` (${a.team} ${a.pos}): ${a.season}. The swap would be ${sgn(a.gains.ros, 0)} fantasy points over the rest of the season and ${sgn(a.gains.week, 1)} this week.`)))));
-  if (rec && rec.trade) {
-    const t = rec.trade;
-    box.append(el("details", { class: "scout", open: "" }, el("summary", { text: p.status === "mine" ? "What he could bring back" : "The offer" }), el("div", {},
-      el("p", {}, `Give ${t.give.join(" + ")} to ${t.team}, get ${t.get}` + (t.fill.length && t.give.length > 1 ? `, then add ${t.fill[0]} with the open spot.` : ".")),
-      el("p", { text: `Your best lineup, in fantasy points: ${sgn(t.me.ros, 0)} over the rest of the season by the model (${sgn(t.me_paper, 1)} at this season's scoring rates), ${sgn(t.me.week, 1)} this week, ${sgn(t.me.next, 1)} next week.` }),
-      el("p", { text: `${t.team}'s best lineup over the rest of the season: ${sgn(t.them, 1)} by the model, ${sgn(t.them_paper, 1)} at this season's scoring rates. An offer only appears when neither number is negative, so it should look fair to them.` }))));
-  }
-  const cmpBox = el("div", { class: "pc-sec" }, el("h3", { text: "Compare with another player" }));
-  const cs = el("div", { class: "cmp" }, el("div", { class: "psearch" }, el("label", { for: "cmp-q", class: "sr", text: "Compare with" }),
-    el("input", { type: "search", id: "cmp-q", placeholder: "Type a name", autocomplete: "off", role: "combobox", "aria-expanded": "false", "aria-controls": "cmp-list", "aria-autocomplete": "list" }),
-    el("ul", { id: "cmp-list", role: "listbox", hidden: "" })));
-  const cmpOut = el("div", { class: "pc-sec" });
-  cmpBox.append(cs, cmpOut);
-  const showCmp = q => { PS.cmp = q.name; cmpOut.textContent = ""; cmpOut.append(cardTape(p, q, r, SC(q.name)), ...compareLines(p, q).map(t => el("p", { text: t })),
-    el("p", {}, "Full call on him: ", plink(q.name))); };
-  attachSearch(cs.querySelector("input"), cs.querySelector("ul"), showCmp);
-  if (PS.cmp && findPlayer(PS.cmp)) showCmp(findPlayer(PS.cmp));
-  box.append(cmpBox);
-
-  const how = el("div", {});
-  const X = DATA.search || {}, R = X.rules || {};
-  const rule = {
-    mine: `For your players: every free agent in today's ESPN pull is tried in his roster spot, and a day-by-day simulation sets your best legal lineup (9 F, 5 D, 1 UTIL, 2 G) for every remaining game day. "Replace" needs a gain of ${R.ros_upgrade ?? 10}+ fantasy points over the rest of the season and must pass the guards: the free agent needs 10 games played (5 starts for a goalie), can't average more than 0.25 fantasy points per game (per start) less than your player this season, and a player shooting well below his norm is never cut. Otherwise the call is "Keep", and the card names the closest swap and the reason it was turned down. "Keep: core" means the model ranks him in the league's top ${({ F: 60, D: 30, G: 12 })[p.kind]} ${{ F: "forwards", D: "defencemen", G: "goalies" }[p.kind]}.`,
-    fa: `For free agents: he is tried in place of every player on your roster with the same day-by-day lineup simulation. "Add" needs a gain of ${R.ros_upgrade ?? 10}+ fantasy points over the rest of the season and must pass the guards. "Stream" gains ${R.stream_week ?? 2}+ this week or next and costs at most ${-(R.stream_ros_floor ?? -3)} over the rest of the season. "Watch" means the model rates the swap ${R.ros_upgrade ?? 10}+ but a guard (games played, this season's fantasy points per game) blocks it. "Next in line" gains ${(R.ros_upgrade ?? 10) / 2} to ${R.ros_upgrade ?? 10}. "Pass" is anything less.`,
-    team: `For other teams' players: every offer of one or two of your players is scored for both teams with the same lineup simulation. An offer appears only if it gains you ${R.trade_min ?? 10}+ fantasy points over the rest of the season, doesn't cost you at this season's scoring rates, and leaves their best lineup no worse both by the model and at this season's scoring rates. In a 2-for-1, one of the players you give must be within 0.25 fantasy points per game of him, by the model and this season, and you fill the open roster spot with the best free agent; they cut their least valuable player.`,
-    unlisted: "He isn't in today's ESPN pull (not on any roster or free-agent list it covers), so the page makes no add or trade call. Availability only ever comes from ESPN.",
-  }[p.status === "waivers" ? "fa" : p.status];
-  how.append(el("p", { text: rule }));
-  if ((X.plan || []).length && p.status !== "unlisted") how.append(el("p", { text: `Every call is made after today's add/drop plan, so two moves never claim the same roster spot: ${X.plan.map(m => `${m.step}. ${m.add} for ${m.drop} (${sgn(m.gains.ros, 0)} fantasy points)`).join("; ")}. You get 7 adds per matchup; check how many you have left in ESPN.` }));
-  how.append(el("p", { text: "Model fantasy pts/gm (per start for goalies) is this project's projection model, tested on past seasons. Season fantasy pts/gm applies your league's scoring to ESPN's own season totals. Goalie projections barely beat chance in those tests, so a goalie call is never rated above lean." }));
-  const P = X.pulled || {};
-  how.append(el("p", { class: "src", text: `Data pulled from ESPN: your roster ${P.roster ? etTime(P.roster) + " ET" : "(time unknown)"}, free agents ${P.free_agents ? etTime(P.free_agents) + " ET" : "(time unknown)"}, other teams' rosters ${P.league_date ? dayName(P.league_date) : P.league ? etTime(P.league) + " ET" : "(date unknown)"}. Calls built ${etTime(DATA.built)} ET.` }));
-  const miss = missingData(p, r);
-  if (miss.length) how.append(el("p", { class: "src", text: `Missing for him: ${miss.join("; ")}. Nothing above is estimated to fill the gap.` }));
-  box.append(el("details", { class: "scout" }, el("summary", { text: "How this call was made" }), how));
-}
-
-// ---------- Top navigation ----------
-const VIEWS = ["lineup", "moves", "health", "players"];
-function showView(v, push) {
-  if (v && v.startsWith("player/")) {
-    const name = decodeURIComponent(v.slice(7));
-    for (const s of document.querySelectorAll(".view")) s.hidden = s.dataset.view !== "player";
-    for (const b of document.querySelectorAll("#viewnav button")) b.removeAttribute("aria-current");
-    renderPlayer(name);
-    return;
-  }
-  if (!VIEWS.includes(v)) v = "lineup";
-  for (const s of document.querySelectorAll(".view")) s.hidden = s.dataset.view !== v;
-  for (const b of document.querySelectorAll("#viewnav button")) { if (b.dataset.view === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
-  if (push) { try { history.pushState(null, "", "#" + v); } catch (_) {} window.scrollTo({ top: 0 }); }
-}
-function setBadge(id, n) { const b = document.getElementById(id); if (!b) return; b.hidden = !n; b.textContent = n; }
-function updateBadges() {
-  const L = DATA.lineup, d = L && L.days && (L.days.find(x => x.games.some(g => !g.locked)) || L.days[0]);
-  setBadge("badge-lineup", d ? d.changes.filter(c => c.action !== "note").length : 0);
-  setBadge("badge-moves", Math.min(3, (planMoves() || bestMoves("ros")).length));
-  setBadge("badge-health", document.querySelectorAll("#alerts .alert:not(.info)").length);
-}
-
-function renderScore() {
-  const b = document.getElementById("score"); b.textContent = "";
-  const m = DATA.matchup;
-  if (!m) { b.append(el("p", { class: "verdict", text: "No matchup data in this build." })); return; }
-  const starters = DATA.mine.filter(p => p.model && healthy(p) && ACTIVE_SLOTS.has(p.slot));
-  const still = starters.reduce((s, p) => s + (p.proj_week || 0), 0);
-  const diff = m.me - m.opp_pts;
-  const end = m.ends || DATA.week_end;
-  const daysLeft = Math.max(0, Math.round((new Date(end) - new Date(DATA.as_of)) / 864e5) + 1);
-  b.append(el("div", { class: "lab", text: `Week ${m.week} · ends ${dayName(end)}` }));
-  b.append(el("div", { class: "teams" },
-    el("div", { class: "side" }, el("span", { class: "tname", text: "Styles Farm" }), el("span", { class: "pts", text: fmt(m.me, 1) })),
-    el("span", { class: "dash", text: "vs" }),
-    el("div", { class: "side r" }, el("span", { class: "tname", text: m.opp }), el("span", { class: "pts", text: fmt(m.opp_pts, 1) }))));
-  const left = daysLeft === 1 ? "Today is the last day" : `${daysLeft} days left`;
-  const v = el("p", { class: "verdict" }, el("span", { class: "chip " + (diff < 0 ? "behind" : "ahead"), text: `${diff < 0 ? "Down" : "Up"} ${fmt(Math.abs(diff), 1)}` }),
-    `${left}. Your lineup projects `, el("b", { text: `+${fmt(still, 0)}` }), " more. ",
-    diff < 0 ? (still >= -diff ? `You win if ${m.opp} scores under ${fmt(still + diff, 0)} more.` : `You need ${fmt(-diff - still, 0)} more than projected.`)
-      : `They need ${fmt(diff + still, 0)} more than you to catch up.`);
-  b.append(v);
-}
-
-// Moves come from the same simulated add/drop plan as the player search (dashboard/search.py), so the page gives
-// one answer per player. Falls back to the position-by-position pick if the search data wasn't built.
 function planMoves() {
   const X = DATA.search;
   if (!X || !X.plan) return null;
@@ -1580,169 +1074,6 @@ function planMoves() {
     .map(([n, r]) => ({ add: row(n), drop: row(r.vs), why: r.headline.replace(/^Watch [^.]*\. /, "").replace(/\.$/, "") })).filter(m => m.add && m.drop);
   return out;
 }
-function renderMoves() {
-  const box = document.getElementById("moves"); box.textContent = "";
-  if (!ADDS_OK) { box.append(el("p", { class: "empty", text: "Add calls are off until fresh ESPN data comes in: " + FRESH_WHY.join(" ") })); return; }
-  const all = planMoves() || bestMoves("ros"), list = all.slice(0, 3);
-  const taken = new Set(list.map(x => x.add.name));
-  if (!list.length) box.append(el("p", { class: "empty", text: "No free agent is clearly better than anyone on your roster right now. Hold." }));
-  else { const fa = faAsOf(); if (fa) box.append(fa); }
-  const CONF_WORD = { strong: "Strong pick", lean: "Worth considering", marginal: "Long shot" };
-  list.forEach((m, i) => {
-    const card = el("article", { class: "move" + (i === 0 ? " lead" : " small") });
-    const sb = scoutBlock(m, taken);
-    card.append(el("div", { class: "mhead" }, el("span", { class: "eyebrow", text: i === 0 ? "Best pickup" : `Option ${i + 1}` }),
-      sb.label ? el("span", { class: "conf " + sb.label, text: CONF_WORD[sb.label] || sb.label }) : null));
-    card.append(el("div", { class: "what" }, el("span", { class: "add" }, "Add ", plink(m.add.name)), el("span", { class: "drop" }, "Drop ", plink(m.drop.name))));
-    card.append(el("p", { class: "gain" }, el("b", { text: `${sgn(m.gain, 0)}` }), el("span", { text: "fantasy points over the rest of the season" })));
-    if (sb.take) card.append(sb.take);
-    const fold = el("div", {});
-    if (m.cross) {
-      const nG = DATA.mine.filter(p => p.kind === "G" && p.slot !== "IR").length;
-      const depth = ((REC(m.drop.name) || {}).why || []).find(t => t.startsWith("As your"));
-      fold.append(el("p", { class: "note", text: m.drop.kind === "G"
-        ? (depth || `${last(m.drop.name)} is one of ${nG} goalies for 2 goalie slots, so his roster spot is worth more as a skater.`)
-        : `This swaps a ${m.drop.kind === "D" ? "defenceman" : "forward"} for a ${m.add.kind === "G" ? "goalie" : m.add.kind === "D" ? "defenceman" : "forward"}; the simulation fills the lineup slots day by day, so it counts only nights each would actually play.` }));
-    }
-    fold.append(el("div", { class: "fold-sec" }, el("h4", { text: "Side by side" }), tape(m, SC(m.add.name), SC(m.drop.name))));
-    const rb = reasonBox(m.add, m.drop, false, `Reasons for and against`);
-    if (rb) fold.append(rb);
-    fold.append(sb.frag);
-    card.append(el("details", { class: "scout" }, el("summary", { text: "See the numbers" }), fold));
-    box.append(card);
-  });
-  if (all.held.length) {
-    const d = el("details", { class: "more" }, el("summary", { text: `Skipped moves (${all.held.length})` }));
-    const inner = el("div", {}, el("p", { class: "note", text: "The model scored these higher, but the numbers behind them don't hold up." }));
-    for (const m of all.held) inner.append(el("p", { class: "row" }, el("b", { text: `${m.add.name} for ${m.drop.name}` }), el("span", { text: `${cap(m.why)}.` })));
-    d.append(inner); box.append(d);
-  }
-  box.append(el("p", { class: "note", text: "Check ESPN's undroppable list and your 7 adds per matchup before claiming." }));
-}
-
-// "What to do today": the three answers a casual check needs, each linking to its tab.
-function renderToday() {
-  const box = document.getElementById("today"); box.textContent = "";
-  box.append(el("h2", { id: "h-today", text: "What to do today" }));
-  const ol = el("ol"); let n = 0;
-  const item = (cls, what, why, go, goText) => {
-    const li = el("li", { class: cls }, el("span", { class: "num", "aria-hidden": "true", text: String(++n) }), el("span", { class: "what" }, ...[].concat(what)));
-    if (why) li.append(el("span", { class: "why", text: why }));
-    if (go) { const b = el("button", { type: "button", class: "go", text: goText }); b.addEventListener("click", go); li.append(b); }
-    ol.append(li);
-  };
-  // 1. Lineup
-  const L = DATA.lineup, d = L && L.days && (L.days.find(x => x.games.some(g => !g.locked)) || L.days[0]);
-  const toLineup = () => document.getElementById("lineup-sec").scrollIntoView({ behavior: "smooth", block: "start" });
-  if (!d) item("", "Lineup advice isn't available right now", "Check your lineup in ESPN.");
-  else if (!d.games.length) item("ok", `No NHL games ${d.label ? d.label.toLowerCase() : "today"}`, "Nothing to set.");
-  else {
-    const verb = { start: "Start", bench: "Bench", activate: "Activate" };
-    const locked = new Set([...Object.values(d.lineup).flat(), ...d.sits, ...d.idle, ...d.hurt].filter(q => q.locked).map(q => q.name));
-    const ch = d.changes.filter(c => verb[c.action] && !locked.has(c.name));
-    const when = d.label && d.label !== "Today" ? ` for ${d.label.toLowerCase()}` : "";
-    if (ch.length) item("act", `Make ${ch.length} lineup change${ch.length > 1 ? "s" : ""} in ESPN${when}`,
-      ch.slice(0, 4).map(c => `${verb[c.action]} ${c.name}`).join(", ") + (ch.length > 4 ? ", and more" : "") + ".", toLineup, "See the lineup");
-    else item("ok", `Your lineup${when} is set`, `${d.playing} of your players play ${d.label ? d.label.toLowerCase() : "today"}. Nothing to change.`, toLineup, "See the lineup");
-  }
-  // 2. Best pickup
-  const go = v => () => showView(v, true);
-  if (!ADDS_OK) item("", "Pickups are paused", "The free-agent list is out of date, so no adds are suggested until the next ESPN pull.");
-  else {
-    const m = (planMoves() || bestMoves("ros"))[0];
-    if (m) item("act", ["Best pickup: add ", plink(m.add.name), ", drop ", plink(m.drop.name)],
-      `About ${sgn(m.gain, 0)} fantasy points over the rest of the season. Confirm he is still free in ESPN first.`, go("moves"), "See pickups");
-    else item("ok", "No pickup worth making", "No free agent is clearly better than anyone on your roster.", go("moves"), "See pickups");
-  }
-  // 3. Injuries
-  const probs = [...document.querySelectorAll("#alerts .alert:not(.info) b.t")].map(b => b.textContent);
-  if (probs.length) item("act", `${probs.length} injury issue${probs.length > 1 ? "s" : ""} to fix`, probs.slice(0, 3).join(". ") + ".", go("health"), "See injuries");
-  else item("ok", "No injury problems", "Nobody hurt is taking a lineup or bench spot.", go("health"), "See injuries");
-  box.append(ol);
-}
-
-// The league's scoring meta (dashboard/meta.py): what the simulation behind every call is exploiting, in numbers.
-function renderMeta() {
-  const box = document.getElementById("meta"); box.textContent = "";
-  const M = DATA.search && DATA.search.meta;
-  if (!M || M.error || !M.history || !M.history.tiers) return;
-  const H = M.history, T = H.tiers, U = M.usage || {}, me = U["Styles Farm"] || {};
-  const light = (M.nights || []).find(n => n.label === "1-4 games");
-  const over = k => T[k].starter - T[k].replacement;
-  const gs = M.goalies || [], st = M.stream;
-  const blk = H.per_game.D, blkPct = Math.round(100 * blk.Blocks / Object.values(blk).reduce((a, b) => a + b, 0));
-  const lines = [];
-  if (light) lines.push(["📅", "Empty slots are the biggest leak", `On the ${light.nights} light nights left (1–4 NHL games) you fill ${fmt(light.F, 1)} of 9 forward slots and ${fmt(light.D, 1)} of 5 D. Every team has this gap, so games played matter as much as points per game.`]);
-  if (st) lines.push(["", "Your stream spot uses it", `One roster spot that adds whoever plays that night earns about ${fmt(st.per_week, 0)} fantasy pts a week, against ${fmt(st.hold_per_week, 0)} from ${last(st.holder)}, your weakest spot after the moves below. The Lineup tab names each night's pick.`]);
-  lines.push(["🥅", "Starting goalies are the scarcest piece", `Over a replacement-level player, per team game: starting goalie +${fmt(over("G"), 1)}, starting forward +${fmt(over("F"), 1)}, starting D +${fmt(over("D"), 1)} fantasy pts.` +
-    (gs.length > 2 ? ` Depth pays less: each of your goalies adds, over the rest of the season, ${gs.map(g => `${last(g.name)} ${g.ros}`).join(" · ")}.` : "")]);
-  lines.push(["🎲", "But goalie numbers are mostly luck", `An average start is worth ${fmt(H.avg_start, 1)} fantasy pts and an elite one ${fmt(T.G.elite_per_game, 1)}, but one start swings by ±${fmt(H.sd_game.G, 0)}. A goalie's season predicts the next at r = ${fmt(H.year_to_year.G, 2)} (forwards ${fmt(H.year_to_year.F, 2)}). Wins, which come from the team, are the steadiest part.`]);
-  lines.push(["🧱", "Blocks carry defencemen", `Blocks (0.5 each) are ${blkPct}% of a defenceman's fantasy points this season, against ${Math.round(100 * blk.Goals / Object.values(blk).reduce((a, b) => a + b, 0))}% for goals.`]);
-  const card = el("details", { class: "meta" }, el("summary", {}, "How this league scores", el("small", { text: "The strategy behind these picks" })));
-  const body = el("div", {}); card.append(body);
-  const ul = el("ul", { class: "meta-list" });
-  let nMeta = 0;
-  const li = ([, t, d]) => el("li", {}, el("i", { "aria-hidden": "true", text: String(++nMeta).padStart(2, "0") }), el("div", {}, el("b", { text: t }), el("span", { text: d })));
-  lines.slice(0, 3).forEach(x => ul.append(li(x)));
-  body.append(ul);
-  const ul2 = el("ul", { class: "meta-list" }); lines.slice(3).forEach(x => ul2.append(li(x)));
-  // league table: how each roster turns the schedule into filled slots
-  const teams = Object.entries(U).sort((a, b) => b[1].ros - a[1].ros);
-  if (teams.length) {
-    const tb = el("table", { class: "tape meta-t" }, el("thead", {}, el("tr", {}, ...["Team", "Goalies", "Goalie pts", "F filled / 9", "D filled / 5", "Proj. rest of season"].map((h, i) => el("th", { scope: "col", style: i ? "" : "text-align:left", text: h })))),
-      el("tbody", {}, ...teams.map(([t, u]) => el("tr", { class: t === "Styles Farm" ? "me" : "" }, el("th", { scope: "row", text: t }),
-        el("td", { text: u.goalies }), el("td", { text: u.goalie_pts }), el("td", { text: fmt(u.fill_F, 1) }), el("td", { text: fmt(u.fill_D, 1) }), el("td", { text: u.ros })))));
-    body.append(el("details", { class: "scout" }, el("summary", {}, "More: goalie luck, blocks, all six teams"),
-      el("div", {}, ul2, el("p", { class: "note", text: "Each roster run through the same daily lineup simulation as your moves. \"Filled\" is the average number of slots with a player who has a game that night." }), el("div", { class: "tw" }, tb),
-        el("p", { class: "note", text: `How dependable a full season's average is (split-half reliability, 0 to 1): forwards ${fmt(H.reliability.F, 2)}, D ${fmt(H.reliability.D, 2)}, goalies ${fmt(H.reliability.G, 2)}. Replacement level is the best player just past what the six rosters hold.` }))));
-  }
-  box.append(card);
-}
-
-function renderAlerts() {
-  const box = document.getElementById("alerts"); box.textContent = "";
-  const add = (cls, title, detail) => box.append(el("div", { class: "alert " + cls }, el("b", { class: "t", text: title }), detail ? el("span", { text: detail }) : null));
-  const mine = DATA.mine;
-  for (const p of mine.filter(p => ACTIVE_SLOTS.has(p.slot) && hurt(p)))
-    add(OUT.test(p.injury) ? "info" : "", `${p.name} (${p.injury}) is in your lineup`, OUT.test(p.injury)
-      ? "He won't score. That only costs you on a night when a healthy player needs his spot, and the Lineup tab tells you when to swap him out."
-      : "Check his status before his game.");
-  for (const p of mine.filter(p => p.slot !== "IR" && !ACTIVE_SLOTS.has(p.slot) && OUT.test(p.injury || "")))
-    add("", `Move ${p.name} to IR`, `He is listed ${p.injury} and is taking a bench spot.`);
-  for (const p of mine.filter(p => p.slot === "IR" && !hurt(p)))
-    add("", `${p.name} is healthy but still on IR`, "Activate him or he cannot score.");
-  for (const p of mine.filter(p => p.slot === "Bench" && hurt(p) && !OUT.test(p.injury)))
-    add("info", `${p.name} is ${p.injury}`, "He is on your bench. Start him again once he is cleared.");
-  if (!box.children.length) add("info", "No injury problems", "Nobody hurt is in an active slot or on the bench. Day-by-day start and sit calls are on the Today tab.");
-}
-
-function renderSignals() {
-  const box = document.getElementById("signals"); box.textContent = "";
-  const rowsS = DATA.mine.map(p => [p, signalChips(Object.assign({}, p, { injury: "Active" }), SC(p.name))]).filter(x => x[1].length);
-  for (const [p, list] of rowsS) box.append(el("div", { class: "sigrow" }, el("b", {}, plink(p.name), el("small", { text: ` ${p.team} ${p.pos}` })),
-    el("ul", { class: "siglist" }, ...list.map(c => el("li", {}, tag(c), el("span", { text: c.long.replace(/^[^:]{1,20}: /, "") }))))));
-  if (rowsS.length) box.append(signalKey());
-  const flagBox = el("div", { class: "alerts" });
-  for (const p of DATA.mine.filter(p => p.flag)) {
-    for (const t of p.flag.split("; ").filter(Boolean)) {
-      const kind = t.split(":")[0], rest = (t.split(":")[1] || "").trim();
-      const mins = (rest.match(/[\d.]+/) || [""])[0];
-      let title, detail, cls = "info";
-      if (/SELL/.test(kind)) { title = `${p.name} is running hot`; cls = "";
-        detail = `${p.kind === "G" ? "His save percentage is well above the model's estimate of his true level" : "His shooting percentage is well above his three-year norm"}. He averages ${fmt(p.espn_ppg)} fantasy ${unitOf(p)} so far; the model expects ${fmt(modelRate(p))} from here, so his trade value is likely at its peak. Look him up in the search for what he could bring back.`; }
-      else if (/BUY/.test(kind)) { title = `${p.name} should pick up`; cls = "good";
-        detail = `${p.kind === "G" ? "His save percentage is well below the model's estimate of his true level" : "His shooting percentage is well below his three-year norm"}. He averages ${fmt(p.espn_ppg)} fantasy ${unitOf(p)} so far; the model expects ${fmt(modelRate(p))} from here. Keep him: his scoring should rise.`; }
-      else if (/UP/.test(kind)) { title = `${p.name}: more ice time`; cls = "good"; detail = `He plays about ${mins} more minutes a game than last season.`; }
-      else if (/DOWN/.test(kind)) { title = `${p.name}: less ice time`; detail = `He plays about ${mins} fewer minutes a game than last season.`; }
-      else { title = p.name; detail = t; }
-      flagBox.append(el("div", { class: "alert " + cls }, el("b", { class: "t", text: title }), el("span", { text: detail })));
-    }
-  }
-  if (flagBox.children.length) box.append(el("details", { class: "more" }, el("summary", { text: `Season-long trends (${flagBox.children.length})` }), el("div", {}, flagBox)));
-  if (!box.children.length) box.append(el("div", { class: "alert info" }, el("b", { class: "t", text: "Nothing unusual on your roster right now." })));
-}
-
-// ---------- Full tables ----------
 const SK_BASIC = [["espn_gp", "Games", 0], ["espn_ppg", "Season pts/gm", 2], ["rate", "Model pts/gm", 2], ["games_today", "Plays today", 0], ["games_week", "Games left this wk", 0], ["proj_ros", "Proj. rest of season", 0]];
 const SK_ADV = [["toi", "TOI", 1], ["toi_change", "TOI vs last yr", 1], ["pp_toi", "PP TOI", 2], ["ixg60", "xG / 60", 2], ["g_minus_xg", "Goals − xG", 1], ["xgf_pct", "On-ice xG%", 1], ["avail", "Dressed", 0], ["proj_week", "Proj. this wk", 1], ["games_next", "Games next wk", 0], ["proj_next", "Proj. next wk", 1]];
 const G_BASIC = [["espn_gp", "Starts", 0], ["espn_ppg", "Season pts/start", 2], ["proj_fp_start", "Model pts/start", 2], ["games_today", "Team plays today", 0], ["games_week", "Games left this wk", 0], ["proj_ros", "Proj. rest of season", 0]];
@@ -1756,13 +1087,6 @@ function cell(p, key, d) {
   if (key === "toi_change" || key === "g_minus_xg") return el("td", { class: v > 0.05 ? "pos-txt" : v < -0.05 ? "neg-txt" : "", text: sgn(v, d) });
   return el("td", { text: fmt(v, d) });
 }
-function pills(p) {
-  const f = document.createDocumentFragment();
-  if (hurt(p)) f.append(el("span", { class: "pill " + (OUT.test(p.injury) ? "inj" : "dtd"), text: p.injury }));
-  if (p.slot && !["F", "D", "G"].includes(p.slot)) f.append(el("span", { class: "pill slot", text: p.slot }));
-  return f;
-}
-const nameCell = p => el("td", { class: "tname-cell" }, el("b", {}, plink(p.name)), el("small", { text: `${p.team} ${p.pos}` }), pills(p), chips(Object.assign({}, p, { injury: "Active" }), true));
 function headerRow(cols, extra, st, onSort) {
   const tr = el("tr", {}, el("th", { scope: "col" }, sortBtn("name", "Player", st, onSort)));
   for (const [k, l] of [...cols, ...extra]) tr.append(el("th", { scope: "col" }, sortBtn(k, l, st, onSort)));
@@ -1779,104 +1103,793 @@ const sorter = st => (a, b) => { if (!st) return 0; const x = a[st.key], y = b[s
 const matchQ = p => !S.q || p.name.toLowerCase().includes(S.q) || (p.team || "").toLowerCase() === S.q;
 const GROUP = { F: "Forwards", D: "Defence", G: "Goalies" };
 const noModel = (p, span) => el("td", { colspan: String(span), class: "na", style: "text-align:left", text: `No model data · season ${fmt(p.espn_ppg)} ${unitOf(p)} in ${p.espn_gp ?? 0}` });
-
-function renderRoster() {
-  const t = document.getElementById("t-roster"); t.textContent = "";
-  const order = { F: 0, UTIL: 1, D: 2, G: 3, Bench: 4, IR: 5 };
-  for (const kind of ["F", "D", "G"]) {
-    if (S.k !== "all" && S.k !== kind) continue;
-    const cols = colsFor(kind), weak = weakest(kind)[0];
-    const rows = DATA.mine.filter(p => p.kind === kind && matchQ(p))
-      .sort(S.sortR ? sorter(S.sortR) : (a, b) => (order[a.slot] ?? 9) - (order[b.slot] ?? 9) || (b.proj_ros ?? -99) - (a.proj_ros ?? -99));
-    if (!rows.length) continue;
-    t.append(headerRow(cols, [], S.sortR, k => { S.sortR = { key: k, dir: S.sortR && S.sortR.key === k ? -S.sortR.dir : -1 }; renderRoster(); }));
-    const tb = el("tbody", {}, el("tr", { class: "group" }, el("td", { colspan: String(cols.length + 1), text: GROUP[kind] })));
-    for (const p of rows) {
-      const tr = el("tr", { class: weak && p.name === weak.name ? "weak" : "" }, nameCell(p));
-      if (!p.model) tr.append(noModel(p, cols.length)); else for (const [k, , d] of cols) tr.append(cell(p, k, d));
-      tb.append(tr);
-    }
-    t.append(tb);
-  }
-}
-
-function renderFA() {
-  const t = document.getElementById("t-fa"); t.textContent = "";
-  const hz = H[S.h];
-  document.getElementById("fa-note").textContent =
-    `Gain is how many more ${hz.unit} a free agent projects than your weakest healthy player at that position (named in each group heading). Sorted by gain unless you pick a column.`;
-  for (const kind of ["F", "D", "G"]) {
-    if (S.k !== "all" && S.k !== kind) continue;
-    const cols = colsFor(kind), weak = weakest(kind)[0];
-    const rows = DATA.free_agents.filter(p => p.kind === kind && matchQ(p)).map(p => Object.assign(p, {
-      gain: (p.model && weak && val(p) !== null) ? val(p) - val(weak) : null }));
-    rows.sort(sorter(S.sortF));
-    if (!rows.length) continue;
-    t.append(headerRow(cols, [["gain", "Gain"]], S.sortF, k => { S.sortF = { key: k, dir: S.sortF.key === k ? -S.sortF.dir : -1 }; renderFA(); }));
-    const tb = el("tbody", {}, el("tr", { class: "group" }, el("td", { colspan: String(cols.length + 2),
-      text: GROUP[kind] + (weak ? ` · vs ${weak.name} (${fmt(val(weak), hz.d)} ${hz.unit})` : "") })));
-    for (const p of rows.slice(0, 40)) {
-      const tr = el("tr", {}, nameCell(p));
-      if (!p.model) { tr.append(noModel(p, cols.length + 1)); tb.append(tr); continue; }
-      for (const [k, , d] of cols) tr.append(cell(p, k, d));
-      tr.append(el("td", {}, el("span", { class: "gain " + (p.gain > hz.min ? "pos" : p.gain < 0 ? "neg" : "flat"), text: p.gain === null ? "–" : sgn(p.gain, hz.d) })));
-      tb.append(tr);
-    }
-    t.append(tb);
-  }
-}
-
-function renderTrades() {
-  const box = document.getElementById("trades"); box.textContent = "";
-  const list = DATA.trades || [];
-  if (!list.length) { box.append(el("div", { class: "alert info" }, el("b", { class: "t", text: "No trade offers in this build" }), el("span", { text: "This list only searches around players you name, and none are set. For a trade call on any player, look him up in the search bar: players on other teams come with an offer, or the reason there isn't one." }))); return; }
-  const desc = (n, pl) => { const p = pl[n] || {}; const u = p.kind === "G" ? "pts/start" : "pts/gm";
-    return `${n} (${p.team} ${p.pos}): ${fmt(p.espn_ppg)} ${u} this season in ${p.espn_gp ?? 0}, model ${fmt(p.kind === "G" ? p.proj_fp_start : p.rate)}`; };
-  for (const t of list) box.append(el("div", { class: "trade" },
-    el("b", { class: "t", text: `Give ${t.give.join(" + ")} to ${t.team} for ${t.get.join(" + ")}` }),
-    ...[...t.give, ...t.get].map(n => el("span", { class: "muted", text: desc(n, t.players) })),
-    el("span", {}, "Your gain: ", el("b", { text: `${sgn(t.me_ros, 0)} pts rest of season` }), `. Theirs: ${sgn(t.them_ros, 1)}.`)));
-}
-
-function render() {
-  for (const b of document.querySelectorAll("#horizon button")) b.setAttribute("aria-pressed", String(b.dataset.h === S.h));
-  for (const b of document.querySelectorAll("#posf button")) b.setAttribute("aria-pressed", String(b.dataset.k === S.k));
-  for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === S.tab));
-  for (const id of ["roster", "fa", "trades", "about"]) document.getElementById("tab-" + id).hidden = id !== S.tab;
-  document.getElementById("controls").hidden = S.tab === "trades" || S.tab === "about";
-  document.getElementById("horizon-wrap").hidden = S.tab !== "fa";
-  document.getElementById("wrap").classList.toggle("wide", S.adv && (S.tab === "roster" || S.tab === "fa"));
-  renderRoster(); renderFA(); renderTrades();
-}
-
 function etTime(iso) {
   try { return new Date(iso).toLocaleString("en-US", { timeZone: "America/Toronto", weekday: "short", hour: "numeric", minute: "2-digit" }); } catch (_) { return iso; }
 }
 // Refresh button: only inside Claude (the artifact), where the page can start Sameer's on-demand
 // "GM dashboard lineup refresh" scheduled task through his Claude Code Remote connector. The run pulls
 // ESPN through Flaim, rebuilds Today's lineup with live goalie/injury sources and republishes this page.
+
+// =====================================================================================
+// Layout (Dec 2026 redesign): four screens and a player page, built for a phone first.
+//   Tonight  - matchup, what to change in ESPN, the starting lineup, heads-up notes.
+//   Pickups  - the add/drop plan, one card per move, reasons for and against.
+//   My team  - injuries that need action, the roster, form and trends.
+//   Players  - search anyone, browse free agents, trades, full stats tables.
+// Every player row is a link to that player's page (#player/Name).
+// =====================================================================================
+const $ = id => document.getElementById(id);
+const ICON = {
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>',
+  swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15M15 4l4 4-4 4"/><path d="M20 16H5M9 12l-4 4 4 4"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+};
+const svg = (k, cls) => { const s = document.createElement("span"); s.innerHTML = ICON[k]; const e = s.firstChild; e.setAttribute("aria-hidden", "true"); if (cls) e.setAttribute("class", cls); return e; };
+const plural = (n, w, ws) => `${n} ${n === 1 ? w : (ws || w + "s")}`;
+const ptag = (text, tone) => el("span", { class: "tag" + (tone ? " " + tone : ""), text });
+const cardH = (title, sub) => el("div", { class: "card-h" }, el("h2", { text: title }), sub ? el("p", { text: sub }) : null);
+const card = (title, sub, ...kids) => el("section", { class: "card" }, title ? cardH(title, sub) : null, el("div", { class: "card-b" + (title ? "" : " solo") }, ...kids));
+function foldBox(title, o, ...kids) {
+  o = o || {};
+  const sum = el("summary", {}, o.sub ? el("span", { class: "st2" }, el("b", { text: title }), el("span", { text: o.sub })) : el("span", { text: title }), o.small ? el("small", { text: o.small }) : null);
+  return el("details", Object.assign({ class: "fold" }, o.open ? { open: "" } : {}), sum, el("div", { class: "fold-b" + (o.flush ? " flush" : "") }, ...kids));
+}
+const INJ = { DAY_TO_DAY: "Day to day", DTD: "Day to day", O: "Out", OUT: "Out", Out: "Out", IR: "Injured reserve", SUSPENSION: "Suspended", SSPD: "Suspended", Suspension: "Suspended", QUESTIONABLE: "Questionable" };
+const injWord = s => INJ[s] || cap(String(s || "").toLowerCase().replace(/_/g, " "));
+const injTag = p => hurt(p) && !(p.slot === "IR" && p.injury === "IR") ? ptag(injWord(p.injury), OUT.test(p.injury) ? "bad" : "warn") : null;
+const slotWord = p => p.slot === "IR" ? "IR slot" : p.slot === "Bench" ? "Bench" : "Active";
+const CONF = { strong: ["Strong pick", "good"], lean: ["Worth considering", "info"], marginal: ["Long shot", "warn"] };
+const confTag = k => CONF[k] ? ptag(CONF[k][0], CONF[k][1]) : null;
+// Plain names for the form tags (the data keeps its short codes for the tests)
+function sigWord(c) {
+  if (c.kind === "hot") return "Hot";
+  if (c.kind === "cold") return "Cold";
+  if (c.kind === "toi") return c.tone === "good" ? "More ice time" : "Less ice time";
+  if (c.kind === "pp") return c.short === "PP1" ? "Power play 1" : "Power play 2";
+  if (c.kind === "due") return "Due";
+  if (c.kind === "lucky") return "Lucky";
+  return c.short;
+}
+const formSignals = p => signalChips(Object.assign({}, p, { injury: "Active" }), SC(p.name));
+const trendTags = p => formSignals(p).filter(c => c.kind === "hot" || c.kind === "cold").map(c => ptag(sigWord(c), c.tone));
+
+// One tappable row per player. extra columns show only on wider screens.
+function prow(p, o) {
+  o = o || {};
+  const a = el("a", { class: "prow plink" + (o.cls ? " " + o.cls : ""), href: "#player/" + encodeURIComponent(p.name) });
+  a.append(el("span", { class: "who" }, el("span", { class: "nm" }, el("span", { text: p.name }), ...(o.tags || []).filter(Boolean)), o.sub ? el("span", { class: "sub", text: o.sub }) : null));
+  for (const [v, l] of o.extra || []) a.append(el("span", { class: "val extra" }, el("b", { text: v }), el("small", { text: l })));
+  if (o.value !== undefined && o.value !== null) a.append(el("span", { class: "val" }, el("b", { text: o.value }), o.unit ? el("small", { text: o.unit }) : null));
+  a.append(svg("chev", "chev"));
+  return a;
+}
+function swapEl(add, drop) {
+  const side = (cls, lab, p) => el("a", { class: cls + " plink", href: "#player/" + encodeURIComponent(p.name) },
+    el("span", { class: "lab", text: lab }), el("span", { class: "nm", text: p.name }),
+    el("span", { class: "sub", text: [p.team, p.pos, hurt(p) ? injWord(p.injury) : null].filter(Boolean).join(" ") }));
+  return el("div", { class: "swap" }, side("add", "Add", add), el("span", { class: "arrow" }, svg("swap")), side("drop", "Drop", drop));
+}
+
+// Reasons for and against a call, as two plain lists (his partner reads these to check a call against her instinct).
+function forAgainst(a, b, title) {
+  if (!a || !b) return null;
+  const list = reasonTags(a, b, SC(a.name), SC(b.name));
+  const by = t => list.filter(x => x.tone === t);
+  const col = (cls, head, xs) => el("div", { class: "fa-col " + cls }, el("h4", { text: `${head} (${xs.length})` }),
+    xs.length ? el("ul", {}, ...xs.map(x => el("li", {}, el("b", { text: x.key }), x.line))) : el("p", { class: "none", text: "None" }));
+  const sec = el("section", { class: "fa", "aria-label": "Reasons" }, el("h3", { text: title }),
+    el("div", { class: "fa-cols" }, col("pro", "For", by("good")), col("con", "Against", by("bad"))));
+  const even = by("info").map(x => x.key), none = by("none").map(x => x.key);
+  if (even.length) sec.append(el("p", { class: "fa-even", text: `About even: ${andList(even)}.` }));
+  if (none.length) sec.append(el("p", { class: "fa-even", text: `No data for: ${andList(none)}.` }));
+  const keys = REASON_KEY.filter(([k]) => list.some(x => x.key === k));
+  sec.append(el("details", { class: "mini" }, el("summary", { text: "What these reasons mean" }),
+    el("p", { class: "note", text: "The call itself comes from a day-by-day simulation of the rest of the season. These lists show what is behind it." }),
+    el("dl", { class: "legend" }, ...keys.flatMap(([k, t]) => [el("dt", { text: k }), el("dd", { text: t })]))));
+  return sec;
+}
+
+// ---------- Top bar ----------
+function renderStamp() {
+  const when = DATA.lineup_refreshed || DATA.espn_pulled;
+  $("stamp").textContent = when ? `Updated ${etTime(when)}` : "GM Desk";
+}
+
+// ---------- Matchup ----------
+function renderMatchup() {
+  const box = $("matchup"); box.textContent = "";
+  const m = DATA.matchup;
+  if (!m) return;
+  const starters = DATA.mine.filter(p => p.model && healthy(p) && ACTIVE_SLOTS.has(p.slot));
+  const still = starters.reduce((s, p) => s + (p.proj_week || 0), 0);
+  const diff = m.me - m.opp_pts, end = m.ends || DATA.week_end;
+  const L = DATA.lineup, today = (L && L.days && L.days[0] && L.days[0].date) || DATA.as_of;
+  const daysLeft = Math.max(0, Math.round((new Date(end) - new Date(today)) / 864e5) + 1);
+  const share = m.me + m.opp_pts > 0 ? m.me / (m.me + m.opp_pts) : 0.5;
+  const c = el("section", { class: "card mu", "aria-label": "This week's matchup" },
+    el("div", { class: "mu-top" }, el("span", { text: `Week ${m.week} matchup` }), el("span", { text: `Ends ${dayName(end)}` })),
+    el("div", { class: "mu-row me" }, el("span", { text: "Styles Farm" }), el("b", { text: fmt(m.me, 1) })),
+    el("div", { class: "mu-row" }, el("span", { text: m.opp }), el("b", { text: fmt(m.opp_pts, 1) })),
+    el("div", { class: "mu-bar", role: "img", "aria-label": `Styles Farm has ${Math.round(share * 100)}% of the points so far` }, el("i", { style: `width:${(share * 100).toFixed(1)}%` })));
+  const left = daysLeft <= 1 ? "Today is the last day" : `${daysLeft} days left`;
+  const tail = diff < 0 ? (still >= -diff ? `You win if they score under ${fmt(still + diff, 0)} more.` : `You need ${fmt(-diff - still, 0)} more than projected.`)
+    : `They would need about ${fmt(diff + still, 0)} more points to catch you.`;
+  c.append(el("p", { class: "mu-line" }, ptag(diff >= 0 ? `Ahead by ${fmt(diff, 1)}` : `Behind by ${fmt(-diff, 1)}`, diff >= 0 ? "good" : "bad"),
+    `${left}. Your lineup should add about ${fmt(still, 0)} more. ${tail}`));
+  box.append(c);
+}
+
+// ---------- Tonight ----------
+const LU = { day: null };
+const TIER = { confirmed: ["Confirmed", "good"], likely: ["Likely to start", "good"], projected: ["Not confirmed", "warn"], unknown: ["Not announced", "warn"],
+  backup: ["Backup", "bad"], not_starting: ["Not starting", "bad"], no_game: ["No game", ""] };
+const SLOT_INFO = { F: ["Forwards", 9], D: ["Defence", 5], UTIL: ["Utility (any skater)", 1], G: ["Goalies", 2] };
+const nightWord = d => d.label === "Today" ? "tonight" : d.label === "Tomorrow" ? "tomorrow night" : `on ${d.day}`;
+function defaultDay(L) {
+  const t0 = L.days[0], liveNow = t0.live && (t0.live.games_live > 0 || t0.live.games_left > 0);
+  const open = L.days.find(d => d.games.some(g => !g.locked));
+  return (liveNow ? t0 : open || t0).date;
+}
+function renderTonight() {
+  const L = DATA.lineup, main = $("tonight-main"), side = $("tonight-side"), seg = $("day-switch"), h1 = document.querySelector('[data-view="tonight"] h1');
+  main.textContent = ""; side.textContent = ""; seg.textContent = "";
+  if (!L || !L.days || !L.days.length) {
+    seg.hidden = true;
+    main.append(card(null, null, el("p", { class: "empty", text: "Lineup advice couldn't be built this time because the live sources didn't answer. Injuries are on the My team screen." })));
+    return;
+  }
+  if (!LU.day) LU.day = defaultDay(L);
+  for (const d of L.days) {
+    const live = d.live && (d.live.games_live || d.live.games_left);
+    const b = el("button", { type: "button", "aria-pressed": String(d.date === LU.day) }, live ? el("span", { class: "live-dot", "aria-label": "Live" }) : null, d.label, el("small", { text: d.day }));
+    b.addEventListener("click", () => { LU.day = d.date; renderTonight(); });
+    seg.append(b);
+  }
+  seg.hidden = L.days.length < 2;
+  const d = L.days.find(x => x.date === LU.day) || L.days[0];
+  h1.textContent = d.label === "Today" ? "Tonight" : d.label;
+  const nGames = d.games.length, left = d.games.filter(g => !g.locked);
+  $("tonight-sub").textContent = !nGames ? `${d.day}: no NHL games.`
+    : `${d.day}: ${plural(nGames, "NHL game")}` + (left.length ? (left.length < nGames ? `, ${left.length} still to start` : `, first at ${left[0].start}`) : ", all started") +
+      `. ${d.playing} of your players have a game.`;
+  if (!nGames) { main.append(card(null, null, el("p", { class: "empty", text: `No NHL games on ${d.day}, so there's nothing to set.` }))); sideFor(null, side); return; }
+  if (d.live) main.append(liveCard(d));
+  if (d.live && !left.length) {
+    const inner = el("div", {}, ...adviceCards(d));
+    main.append(el("section", { class: "card" }, foldBox("The lineup advice from before puck drop", { flush: true }, inner)));
+  } else main.append(...adviceCards(d));
+  sideFor(d, side);
+}
+function adviceCards(d) {
+  return [changesCard(d), lineupCard(d), benchCard(d)].filter(Boolean);
+}
+function changesCard(d) {
+  const lockedNames = new Set([...Object.values(d.lineup).flat(), ...d.sits, ...d.idle, ...d.hurt].filter(q => q.locked).map(q => q.name));
+  const moves = d.changes.filter(c => c.action !== "note" && !lockedNames.has(c.name)), notes = d.changes.filter(c => c.action === "note");
+  const c = el("section", { class: "card", id: "changes" });
+  if (!moves.length) {
+    c.append(el("div", { class: "card-b solo" }, el("div", { class: "allset" }, svg("check"),
+      el("div", {}, el("b", { text: "Your lineup is set" }), el("div", { class: "muted small", text: "Everyone healthy who plays is in an active slot. Nothing to change in ESPN." })))));
+  } else {
+    c.append(cardH(`Make ${plural(moves.length, "change")} in ESPN`, d.label === "Today" ? "Before tonight's games" : `For ${d.label === "Tomorrow" ? "tomorrow, " : ""}${d.day}`));
+    const V = { start: "Start", bench: "Bench", activate: "Activate" };
+    const ul = el("ul", { class: "todo" });
+    for (const m of moves) ul.append(el("li", {}, el("span", { class: "verb " + m.action, text: V[m.action] || cap(m.action) }), el("div", { class: "t" }, el("b", {}, plink(m.name)), el("span", { text: m.why }))));
+    c.append(el("div", { class: "card-b" }, ul));
+  }
+  if (notes.length) {
+    const ul = el("ul", { class: "todo" });
+    for (const m of notes) ul.append(el("li", {}, el("span", { class: "verb note", text: "Note" }), el("div", { class: "t" }, el("b", { text: m.name }), el("span", { text: m.why }))));
+    c.append(el("div", { class: "card-b", style: "padding-top:0" }, ul));
+  }
+  return c;
+}
+function luRow(q, changed) {
+  const G = q.kind === "G";
+  const sub = `${q.team} ${q.pos} · ` + (q.plays ? `${q.vs}, ${q.start}${q.locked ? " (started)" : ""}` : "no game");
+  const tags = [];
+  if (G && q.tier) { const [t, tone] = TIER[q.tier] || [q.tier, ""]; tags.push(ptag(t, tone)); }
+  if (q.dtd) tags.push(ptag(injWord(q.injury), "warn"));
+  if (changed) tags.push(ptag("New", "good"));
+  return prow(q, { sub, value: fmt(q.value, 1), unit: "expected", tags, cls: changed ? "changed" : "" });
+}
+function lineupCard(d) {
+  const moved = new Set(d.changes.filter(c => c.action === "start").map(c => c.name));
+  const c = el("section", { class: "card" }, cardH("Starting lineup", `Fantasy points each player is expected to score ${nightWord(d)}`));
+  for (const k of ["F", "D", "UTIL", "G"]) {
+    const [title, n] = SLOT_INFO[k], rows = d.lineup[k] || [];
+    c.append(el("div", { class: "group-h" }, el("span", { text: title }), el("span", { text: `${rows.length} of ${n} filled` })));
+    const box = el("div", { class: "rows" });
+    for (const q of rows) box.append(luRow(q, moved.has(q.name)));
+    if (d.open_slots[k] > 0) box.append(el("div", { class: "open-slot", text: `${plural(d.open_slots[k], "empty slot")}: ` + (k === "G" ? "no other goalie of yours is set to start." : "nobody else of yours has a game.") }));
+    c.append(box);
+  }
+  return c;
+}
+function benchCard(d) {
+  const items = [...d.sits.map(q => [q, "Has a game, but no room"]),
+    ...d.hurt.map(q => [q, `Hurt: ${injWord(q.injury)}${q.slot === "IR" ? ", in your IR slot" : ""}`]),
+    ...d.idle.map(q => [q, q.plays ? (q.gstatus || "Not starting") : "No game"])];
+  if (!items.length) return null;
+  const rows = el("div", { class: "rows" }, ...items.map(([q, why]) => prow(q, { sub: `${q.team} ${q.pos} · ${why}`,
+    value: q.plays && q.value !== null && q.value !== undefined ? fmt(q.value, 1) : null, unit: "expected", cls: "out" })));
+  return el("section", { class: "card" }, foldBox("Not in the lineup", { small: plural(items.length, "player"), flush: true }, rows));
+}
+function liveCard(d) {
+  const L = d.live, rows = d.scored || [];
+  const counted = rows.filter(q => q.live.counts), bench = rows.filter(q => !q.live.active && q.live.fp !== null && q.live.fp !== 0);
+  const diff = L.counted - L.proj;
+  const status = [L.games_final ? `${L.games_final} final` : null, L.games_live ? `${L.games_live} in progress` : null, L.games_left ? `${L.games_left} still to start` : null].filter(Boolean).join(", ");
+  const c = el("section", { class: "card", "aria-label": "Fantasy points so far" });
+  c.append(el("div", { class: "live" },
+    el("div", { class: "mu-top" }, el("span", { text: L.games_live || L.games_left ? `So far ${nightWord(d)}` : `Final ${nightWord(d)}` }), el("span", { text: `as of ${L.as_of}` })),
+    el("div", { class: "live-big" }, el("b", { text: fmt(L.counted, 1) }), el("span", { text: "fantasy points from your lineup" })),
+    el("p", { class: "live-meta" }, ptag(`${sgn(diff, 1)} vs expected`, diff >= 0 ? "good" : "bad"), ` ${status}.` + (L.bench ? ` ${fmt(L.bench, 1)} more sat on your bench.` : ""))));
+  const row = q => {
+    const v = q.live, exp = q.value;
+    return prow(q, { sub: `${q.team} ${q.pos} · ${v.label}${v.line ? ": " + v.line : ""}`, value: v.fp === null ? "–" : fmt(v.fp, 1),
+      unit: exp !== null && exp !== undefined ? `expected ${fmt(exp, 1)}` : "", cls: v.active ? "" : "out" });
+  };
+  c.append(el("div", { class: "rows" }, ...counted.map(row)));
+  if (bench.length) c.append(foldBox("On your bench (didn't count)", { small: plural(bench.length, "player"), flush: true }, el("div", { class: "rows" }, ...bench.map(row))));
+  return c;
+}
+function sideFor(d, side) {
+  if (d && (d.conflicts.length || d.close.length)) {
+    const SHORT = { goalie_vs_skaters: "Short answer: start them all.", goalies_face_off: "Short answer: start both if both are confirmed.",
+      same_team_goalies: "Short answer: only the one who starts earns points." };
+    const c = el("section", { class: "card notes" }, cardH("Heads up", "Tap a note for the details"));
+    for (const x of d.conflicts) c.append(foldBox(x.title, { sub: SHORT[x.kind] || "" }, el("p", { text: x.text })));
+    for (const x of d.close) c.append(foldBox(`Close call: ${x.a} or ${x.b}`, { sub: "Either is fine." }, el("p", { text: x.text })));
+    side.append(c);
+  }
+  const sp = d ? streamCard(d) : null;
+  if (sp) side.append(sp);
+  if (d) side.append(howLineupCard(d));
+}
+function streamCard(d) {
+  if (!ADDS_OK) return null;
+  const M = DATA.search && DATA.search.meta, N = M && M.nightly;
+  const n = N && (N.nights || []).find(x => x.date === d.date);
+  if (!n) return null;
+  const c = el("section", { class: "card" }, cardH("Optional: one-night pickup", `A free agent for your rotating roster spot ${nightWord(d)}`));
+  const b = el("div", { class: "card-b" });
+  if (!n.add) b.append(el("p", { class: "small", text: `Not worth it ${nightWord(d)}. No free agent beats ${last(n.keep)}'s ${fmt(n.hold, 1)} expected points by a full point, so keep ${n.keep}.` }));
+  else {
+    const fa = (DATA.free_agents || []).find(p => p.name === n.add) || { name: n.add, team: "", pos: n.pos || "" };
+    const dropRow = DATA.mine.find(p => p.name === n.drop) || { name: n.drop, team: "", pos: "" };
+    b.append(swapEl(fa, dropRow),
+      el("p", { class: "small", style: "margin-top:10px", text: `${sgn(n.gain, 1)} fantasy points that night` + (n.hold ? ` over ${last(n.drop)}` : `: ${last(n.drop)} has no game`) +
+        (n.first ? `. ${last(n.drop)} has your lowest rest-of-season forecast, so his is the spot to rotate.` : ".") +
+        ` Uses 1 of your 7 adds this week.` + (M.plan_adds ? " Make the moves on the Pickups screen first; they gain more." : "") }));
+    const as = faAsOf(); if (as) b.append(as);
+  }
+  c.append(b);
+  return c;
+}
+function howLineupCard(d) {
+  const errs = [...new Set([...(d.errors || []), ...(DATA.lineup.errors || [])])];
+  return el("section", { class: "card" }, foldBox("How the lineup is picked", {},
+    el("p", { text: "The number beside each name is the fantasy points the model expects from him in one game under your league's scoring. Goalies: per start, if he starts." }),
+    el("p", { text: "Skaters are picked by that number. Goalies are picked by who is most likely to start, then by that number." }),
+    el("p", { text: "Once games start, the top of this screen shows what each player has actually scored, from the NHL box scores. It updates when the page refreshes: the game-day checks before each wave of games and around midnight, or the refresh button." }),
+    el("p", { text: "ESPN's auto-set lineup ranks players by ESPN's own projections, so if you use it, check the changes at the top afterwards." }),
+    el("p", { text: "Most goalies are only confirmed 20 to 30 minutes before puck drop, so goalie tags can change." }),
+    el("p", { class: "note", text: `Sources: ${(d.sources || []).join(", ") || "none"}${DATA.lineup.news_ok ? ", ESPN injury news" : ""}, your ESPN roster.` + (errs.length ? ` Unavailable: ${errs.join("; ")}.` : "") })));
+}
+
+// ---------- Freshness ----------
+function faAsOf() {
+  if (!FRESH) return null;
+  return el("p", { class: "note", text: `Free agents as of ${etTime(FRESH.pulled.free_agents)}; other teams' moves checked ${etTime(FRESH.available_checked)}. Confirm in ESPN before you claim.` });
+}
+function freshBanners() {
+  const out = [];
+  if (!ADDS_OK) out.push(el("div", { class: "banner bad" }, el("b", { text: "Pickup calls are paused" }), FRESH_WHY.join(" ") + " Nothing is offered as an add until the next ESPN pull."));
+  for (const w of (FRESH && FRESH.warnings) || []) out.push(el("div", { class: "banner" }, el("b", { text: "Some data is out of date" }), w));
+  return out;
+}
+
+// ---------- Pickups ----------
+function sideBySide(m, ra, rd) {
+  const g = m.kind === "G" && m.drop.kind === "G", mixed = (m.add.kind === "G") !== (m.drop.kind === "G");
+  const rows = [[g ? "Fantasy pts per start, season" : mixed ? "Fantasy pts per game or start, season" : "Fantasy pts per game, season", fmt(m.add.espn_ppg), fmt(m.drop.espn_ppg), true],
+    [g ? "Starts" : mixed ? "Games or starts" : "Games", String(m.add.espn_gp ?? 0), String(m.drop.espn_gp ?? 0)],
+    ["Forecast per game", fmt(modelRate(m.add)), fmt(modelRate(m.drop))]];
+  if (ra && rd) {
+    rows.push(["Last 5 games", fmt(ra.form.l5), fmt(rd.form.l5)]);
+    const isG = x => x.kind === "G";
+    const toi = (x, r) => isG(x) ? "n/a" : fmt(r.form.toi_l5, 1);
+    const st10 = (x, r) => !isG(x) ? "n/a" : r.form.starts_l10 == null ? "–" : `${r.form.starts_l10} of ${r.form.team_l10}`;
+    const role = (x, r) => isG(x) ? "n/a" : r.role && r.role.found ? [r.role.line ? r.role.line.replace("F", "Line ").replace("D", "Pair ") : "Out", r.role.pp].filter(Boolean).join(", ") : "–";
+    if (!g) rows.push(["Ice time, last 5 (min)", toi(m.add, ra), toi(m.drop, rd)], ["Line and power play", role(m.add, ra), role(m.drop, rd)]);
+    if (g || mixed) rows.push(["Starts in team's last 10", st10(m.add, ra), st10(m.drop, rd)]);
+  }
+  rows.push(["Games left this week", String(m.add.games_week ?? "–"), String(m.drop.games_week ?? "–")],
+    ["Expected pts, rest of season", fmt(m.add.proj_ros, 0), fmt(m.drop.proj_ros, 0)]);
+  const tb = el("tbody");
+  for (const [k, x, y, big] of rows) tb.append(el("tr", big ? { class: "big" } : {}, el("th", { scope: "row", text: k }), el("td", { text: x }), el("td", { text: y })));
+  const head = (p, lab) => el("th", { scope: "col" }, `${lab} ${last(p.name)}`, el("small", { text: `${p.team} ${p.pos}` }));
+  return el("div", { class: "tw" }, el("table", { class: "side" }, el("thead", {}, el("tr", {}, el("th", {}), head(m.add, "Add"), head(m.drop, "Drop"))), tb));
+}
+function scoutReport(m, taken, c, t) {
+  const ra = SC(m.add.name), rd = SC(m.drop.name), out = [];
+  const a = last(m.add.name), d = last(m.drop.name);
+  const sec = (title, ...kids) => { const k = kids.filter(Boolean); if (k.length) out.push(el("h3", { text: title }), ...k.map(x => typeof x === "string" ? el("p", { text: x }) : x)); };
+  const watch = (t && t.watch) || (c && c.change[0]);
+  if (watch) sec("What to watch", watch);
+  if (m.kind !== "G") sec("Ice time and role", usageStory(a, ra), usageStory(d, rd),
+    ra && ra.role && ra.role.found ? el("p", { class: "note", text: `Lines: Daily Faceoff, ${shortDate(ra.role.updated.slice(0, 10))}. Power-play minutes: MoneyPuck.` }) : null);
+  sec("Is the scoring real?", formStory(a, ra, "add"), formStory(d, rd, "drop"));
+  if (m.kind !== "G") sec("How they score", mixStory(m, ra, rd));
+  sec("Schedule", schedStory(m, ra, rd));
+  sec("Health", healthStory(m, ra, rd));
+  const alts = alternatives(m, taken);
+  sec(`If ${a} is gone`, ...(alts.length ? alts : ["No other healthy free agent at this position projects close."]));
+  if (c && c.change.length > 1) sec("What else would change the call", ...c.change.slice(1));
+  return out;
+}
+function moveCard(m, i, n, taken) {
+  const ra = SC(m.add.name), rd = SC(m.drop.name);
+  const c = DATA.scout ? confidence(m, ra, rd) : null, t = DATA.scout ? scoutTake(m, ra, rd) : null;
+  const hero = i === 0;
+  const art = el("article", { class: "card" });
+  const top = el("div", { class: "move" + (hero ? "" : " compact") },
+    el("div", { class: "move-top" }, el("span", { class: "step", text: n > 1 ? `Move ${i + 1} of ${n}` : "Best move" }), c ? confTag(c.label) : null),
+    swapEl(m.add, m.drop),
+    el("div", { class: "gainline" }, el("b", { text: sgn(m.gain, 0) }), el("span", { text: "fantasy points over the rest of the season" })));
+  if (m.gains) top.append(el("p", { class: "muted small", style: "margin:0", text: `${sgn(m.gains.week, 1)} this week, ${sgn(m.gains.next, 1)} next week` }));
+  const takeEls = [];
+  if (t) { takeEls.push(el("p", { class: "take", text: t.text.join(" ") })); if (t.catch) takeEls.push(el("p", { class: "take" }, el("b", { text: "The catch: " }), t.catch)); }
+  const fa = forAgainst(m.add, m.drop, `Why ${last(m.add.name)} over ${last(m.drop.name)}`);
+  const numbers = [];
+  if (m.cross) {
+    const nG = DATA.mine.filter(p => p.kind === "G" && p.slot !== "IR").length;
+    const depth = ((REC(m.drop.name) || {}).why || []).find(x => x.startsWith("As your"));
+    numbers.push(el("p", { class: "note", text: m.drop.kind === "G"
+      ? (depth || `${last(m.drop.name)} is one of ${nG} goalies for 2 goalie slots, so his roster spot is worth more as a skater.`)
+      : `This swaps a ${m.drop.kind === "D" ? "defenceman" : "forward"} for a ${m.add.kind === "G" ? "goalie" : m.add.kind === "D" ? "defenceman" : "forward"}. The simulation fills lineup slots day by day, so it counts only the nights each would actually play.` }));
+  }
+  numbers.push(el("h3", { text: "Side by side" }), sideBySide(m, ra, rd));
+  if (DATA.scout) {
+    numbers.push(el("h3", { text: "Last 5 games" }), gameTable(m.add, ra, null), gameTable(m.drop, rd, null));
+    numbers.push(...scoutReport(m, taken, c, t));
+  } else numbers.push(el("p", { class: "note", text: "Scouting details were not built this time." }));
+  if (hero) {
+    top.append(...takeEls);
+    if (fa) top.append(fa);
+    art.append(top, foldBox("See the numbers", { sub: "Side by side, last 5 games, full scouting report" }, ...numbers));
+  } else {
+    art.append(top, foldBox("Why, and the numbers", {}, ...takeEls, fa, ...numbers));
+  }
+  return art;
+}
+function renderPickups() {
+  const box = $("pickups"); box.textContent = "";
+  box.append(...freshBanners());
+  const grid = el("div", { class: "grid2" }), main = el("div", { class: "a-main" }), side = el("div", { class: "a-side" });
+  grid.append(main, side); box.append(grid);
+  if (!ADDS_OK) {
+    main.append(card(null, null, el("p", { class: "empty", text: "No pickups are suggested until fresh ESPN data comes in. " + FRESH_WHY.join(" ") })));
+  } else {
+    const all = planMoves() || bestMoves("ros"), list = all.slice(0, 3), taken = new Set(list.map(x => x.add.name));
+    if (!list.length) main.append(card("No pickup right now", null, el("p", { text: "No free agent is clearly better than anyone on your roster. Hold." })));
+    else {
+      main.append(el("p", { class: "move-intro", text: (list.length > 1
+        ? `${list.length} moves, best first. Each one is counted after the one before it, so you can make all of them.`
+        : "One move is worth making.") + " You get 7 adds per matchup." }));
+      list.forEach((m, i) => main.append(moveCard(m, i, list.length, taken)));
+      const as = faAsOf(); if (as) main.append(el("div", { class: "move-intro" }, as));
+    }
+    if (all.held && all.held.length) side.append(el("section", { class: "card" }, foldBox("Moves left out", { small: plural(all.held.length, "move"), sub: "The model liked these, but the numbers behind them don't hold up" },
+      ...all.held.map(m => el("p", {}, el("b", { text: `Add ${m.add.name} for ${m.drop.name}. ` }), `${cap(m.why)}.`)))));
+  }
+  side.append(card("Before you claim", null, el("p", { class: "small", text: "Check ESPN's undroppable list and how many of your 7 adds per matchup are left." })));
+  const meta = metaCard(); if (meta) side.append(meta);
+}
+// The league's scoring meta (dashboard/meta.py): what the simulation behind every call exploits.
+function metaCard() {
+  const M = DATA.search && DATA.search.meta;
+  if (!M || M.error || !M.history || !M.history.tiers) return null;
+  const H2 = M.history, T = H2.tiers, U = M.usage || {};
+  const light = (M.nights || []).find(n => n.label === "1-4 games");
+  const over = k => T[k].starter - T[k].replacement;
+  const gs = M.goalies || [], st = M.stream;
+  const blk = H2.per_game.D, tot = Object.values(blk).reduce((a, b) => a + b, 0), blkPct = Math.round(100 * blk.Blocks / tot);
+  const lines = [];
+  if (light) lines.push(["Empty slots are the biggest leak", `On the ${light.nights} light nights left (1 to 4 NHL games) you fill ${fmt(light.F, 1)} of 9 forward slots and ${fmt(light.D, 1)} of 5 defence slots. Every team has this gap, so games played matter as much as points per game.`]);
+  if (st) lines.push(["A rotating roster spot uses it", `One roster spot that adds whoever plays that night earns about ${fmt(st.per_week, 0)} fantasy points a week, against ${fmt(st.hold_per_week, 0)} from ${last(st.holder)}, your weakest spot after the planned moves. The Tonight screen names each night's pick.`]);
+  lines.push(["Starting goalies are the scarcest piece", `Over a replacement-level player, per team game: starting goalie +${fmt(over("G"), 1)}, starting forward +${fmt(over("F"), 1)}, starting defenceman +${fmt(over("D"), 1)} fantasy points.` +
+    (gs.length > 2 ? ` Depth pays less: over the rest of the season each of your goalies adds ${gs.map(g => `${last(g.name)} ${g.ros}`).join(", ")}.` : "")]);
+  lines.push(["Goalie numbers are mostly luck", `An average start is worth ${fmt(H2.avg_start, 1)} fantasy points and an elite one ${fmt(T.G.elite_per_game, 1)}, but one start swings by about ${fmt(H2.sd_game.G, 0)} either way. A goalie's season predicts the next only weakly (r = ${fmt(H2.year_to_year.G, 2)}, forwards ${fmt(H2.year_to_year.F, 2)}). Wins, which come from the team, are the steadiest part.`]);
+  lines.push(["Blocks carry defencemen", `Blocks (0.5 each) are ${blkPct}% of a defenceman's fantasy points this season, against ${Math.round(100 * blk.Goals / tot)}% for goals.`]);
+  const ol = el("ol", { class: "meta-list" }, ...lines.map(([t, d]) => el("li", {}, el("b", { text: t }), el("span", { text: d }))));
+  const kids = [ol];
+  const teams = Object.entries(U).sort((a, b) => b[1].ros - a[1].ros);
+  if (teams.length) {
+    kids.push(el("h3", { text: "All six teams" }), el("div", { class: "tw" }, el("table", { class: "full" },
+      el("thead", {}, el("tr", {}, ...["Team", "Goalies", "Goalie pts", "F filled of 9", "D filled of 5", "Rest of season"].map(h => el("th", { scope: "col", text: h })))),
+      el("tbody", {}, ...teams.map(([t, u]) => el("tr", { class: t === "Styles Farm" ? "me" : "" }, el("th", { scope: "row", text: t }),
+        el("td", { text: u.goalies }), el("td", { text: u.goalie_pts }), el("td", { text: fmt(u.fill_F, 1) }), el("td", { text: fmt(u.fill_D, 1) }), el("td", { text: u.ros })))))),
+      el("p", { class: "note", text: `Each roster run through the same daily lineup simulation as your moves. "Filled" is the average number of slots with a player who has a game that night. How dependable a full season's average is (0 to 1): forwards ${fmt(H2.reliability.F, 2)}, defence ${fmt(H2.reliability.D, 2)}, goalies ${fmt(H2.reliability.G, 2)}.` }));
+  }
+  return el("section", { class: "card" }, foldBox("How this league scores", { sub: "The strategy behind these picks" }, ...kids));
+}
+
+// ---------- My team ----------
+function injuryItems() {
+  const out = [], mine = DATA.mine;
+  for (const p of mine.filter(p => ACTIVE_SLOTS.has(p.slot) && hurt(p)))
+    out.push(OUT.test(p.injury) ? { p, act: false, title: `${p.name} is out (${injWord(p.injury)}) but in your lineup`, detail: "He won't score. That only costs you on a night a healthy player needs his spot; the Tonight screen says when to swap him out." }
+      : { p, act: true, title: `${p.name} is ${injWord(p.injury).toLowerCase()} and in your lineup`, detail: "Check his status before his game." });
+  for (const p of mine.filter(p => p.slot !== "IR" && !ACTIVE_SLOTS.has(p.slot) && OUT.test(p.injury || "")))
+    out.push({ p, act: true, verb: "Move to IR", title: `Move ${p.name} to IR`, detail: `He is listed ${injWord(p.injury).toLowerCase()} and is taking a bench spot.` });
+  for (const p of mine.filter(p => p.slot === "IR" && !hurt(p)))
+    out.push({ p, act: true, verb: "Activate", title: `Activate ${p.name}`, detail: "He is healthy but still in your IR slot, so he can't score." });
+  for (const p of mine.filter(p => p.slot === "Bench" && hurt(p) && !OUT.test(p.injury)))
+    out.push({ p, act: false, title: `${p.name} is ${injWord(p.injury).toLowerCase()}`, detail: "He's on your bench. Start him again once he's cleared." });
+  return out;
+}
+function renderTeam() {
+  const items = injuryItems(), act = items.filter(x => x.act), info = items.filter(x => !x.act);
+  const a = $("team-alerts"); a.textContent = "";
+  const c = el("section", { class: "card", id: "injuries" });
+  if (!act.length) c.append(el("div", { class: "card-b solo" }, el("div", { class: "allset" }, svg("check"),
+    el("div", {}, el("b", { text: "No injury problems" }), el("div", { class: "muted small", text: "Nobody hurt is taking a spot that a healthy player needs." })))));
+  else c.append(cardH(`${plural(act.length, "injury needs", "injuries need")} action`, "Fix these in ESPN"),
+    el("div", { class: "card-b" }, el("ul", { class: "todo" }, ...act.map(x => el("li", {}, el("span", { class: "verb " + (x.verb === "Activate" ? "activate" : x.verb ? "ir" : "bench"), text: x.verb || "Check" }),
+      el("div", { class: "t" }, el("b", { text: x.title }), el("span", { text: x.detail })))))));
+  if (info.length) c.append(el("div", { class: "card-b", style: act.length ? "padding-top:0" : "" }, el("ul", { class: "alert-list" }, ...info.map(x => el("li", {}, el("b", { text: x.title }), el("span", { text: x.detail }))))));
+  a.append(c);
+  renderRosterList(); renderForm();
+}
+function renderRosterList() {
+  const box = $("team-roster"); box.textContent = "";
+  const order = { F: 0, C: 0, LW: 0, RW: 0, UTIL: 1, D: 2, G: 3, Bench: 4, IR: 5 };
+  const c = el("section", { class: "card" }, cardH("Roster", "Weakest marks the player a pickup at that position has to beat"));
+  for (const kind of ["F", "D", "G"]) {
+    const weak = weakest(kind)[0];
+    const rows = DATA.mine.filter(p => p.kind === kind).sort((a, b) => (order[a.slot] ?? 9) - (order[b.slot] ?? 9) || (b.proj_ros ?? -99) - (a.proj_ros ?? -99));
+    if (!rows.length) continue;
+    c.append(el("div", { class: "group-h" }, el("span", { text: GROUP[kind] }), el("span", { text: plural(rows.length, "player") })));
+    c.append(el("div", { class: "rows" }, ...rows.map(p => prow(p, {
+      sub: `${p.team} ${p.pos} · ${slotWord(p)}`,
+      tags: [injTag(p), weak && p.name === weak.name ? ptag("Weakest", "warn") : null, ...trendTags(p)],
+      extra: p.model ? [[fmt(modelRate(p)), "forecast"], [String(p.games_week ?? "–"), "games this wk"], [fmt(p.proj_ros, 0), "rest of season"]] : [],
+      value: fmt(p.espn_ppg), unit: p.kind === "G" ? "pts/start" : "pts/game",
+      cls: weak && p.name === weak.name ? "weak" : "" }))));
+  }
+  box.append(c);
+}
+function renderForm() {
+  const box = $("team-form"); box.textContent = "";
+  const rows = DATA.mine.map(p => [p, formSignals(p)]).filter(x => x[1].length);
+  const c = el("section", { class: "card" }, cardH("Form and trends", "Who is hot or cold, and who is seeing more or less ice time"));
+  if (!rows.length) c.append(el("div", { class: "card-b" }, el("p", { class: "empty", text: "Nothing unusual on your roster right now." })));
+  for (const [p, list] of rows) c.append(el("div", { class: "sig-player" }, el("a", { class: "plink", href: "#player/" + encodeURIComponent(p.name) }, p.name, el("small", { text: ` ${p.team} ${p.pos}` })),
+    el("ul", { class: "sig-list" }, ...list.map(x => el("li", {}, ptag(sigWord(x), x.tone), el("span", { text: x.long.replace(/^[^:]{1,20}: /, "") }))))));
+  const flags = [];
+  for (const p of DATA.mine.filter(p => p.flag)) for (const t of p.flag.split("; ").filter(Boolean)) {
+    const kind = t.split(":")[0], rest = (t.split(":")[1] || "").trim(), mins = (rest.match(/[\d.]+/) || [""])[0];
+    let title, detail;
+    if (/SELL/.test(kind)) { title = `${p.name} is running hot`; detail = `${p.kind === "G" ? "His save percentage is well above the model's estimate of his true level" : "His shooting percentage is well above his three-year norm"}. He averages ${fmt(p.espn_ppg)} fantasy ${unitOf(p)} so far; the model expects ${fmt(modelRate(p))} from here, so his trade value is likely at its peak. His player page shows what he could bring back.`; }
+    else if (/BUY/.test(kind)) { title = `${p.name} should pick up`; detail = `${p.kind === "G" ? "His save percentage is well below the model's estimate of his true level" : "His shooting percentage is well below his three-year norm"}. He averages ${fmt(p.espn_ppg)} fantasy ${unitOf(p)} so far; the model expects ${fmt(modelRate(p))} from here. Keep him: his scoring should rise.`; }
+    else if (/UP/.test(kind)) { title = `${p.name}: more ice time`; detail = `He plays about ${mins} more minutes a game than last season.`; }
+    else if (/DOWN/.test(kind)) { title = `${p.name}: less ice time`; detail = `He plays about ${mins} fewer minutes a game than last season.`; }
+    else { title = p.name; detail = t; }
+    flags.push(el("li", {}, el("b", { text: title }), el("span", { text: detail })));
+  }
+  if (flags.length) c.append(foldBox("Season-long trends", { small: String(flags.length) }, el("ul", { class: "alert-list" }, ...flags)));
+  c.append(foldBox("What the tags mean", {}, el("ul", { class: "sig-list" }, ...[
+    ["Hot", "good", "Fantasy points over his last 5 games are well above his season average."],
+    ["Cold", "bad", "The same, well below his season average."],
+    ["More ice time", "good", "Minutes a game over his last 5 are up 1:30 or more on his season."],
+    ["Less ice time", "bad", "The same, down 1:30 or more."],
+    ["Power play 1", "info", "His power-play unit, from Daily Faceoff line combinations."],
+    ["Due", "good", "He has scored well under his expected goals (goalies: save percentage under his normal), so scoring should rise."],
+    ["Lucky", "warn", "He has scored well over his expected goals (goalies: save percentage over his normal), so expect a dip."],
+  ].map(([t, tone, dd]) => el("li", {}, ptag(t, tone), el("span", { text: dd }))))));
+  box.append(c);
+}
+
+// ---------- Players ----------
+const PL = { pos: "all", h: "ros", show: 12 };
+const H_WORD = { ros: "Rest of season", week: "This week", next: "Next week", rate: "Per game" };
+function faRows() {
+  const out = [];
+  for (const kind of ["F", "D", "G"]) {
+    if (PL.pos !== "all" && PL.pos !== kind) continue;
+    const weak = weakest(kind)[0];
+    for (const p of DATA.free_agents.filter(p => p.kind === kind && p.model && val(p, PL.h) !== null && !OUT.test(p.injury || "")))
+      out.push({ p, weak, gain: weak && val(weak, PL.h) !== null ? val(p, PL.h) - val(weak, PL.h) : null });
+  }
+  return out.sort((a, b) => (b.gain ?? -1e9) - (a.gain ?? -1e9));
+}
+function renderFAList() {
+  const box = $("fa-list"); box.textContent = "";
+  const hz = H[PL.h], rows = faRows();
+  if (!rows.length) { box.append(el("p", { class: "empty", style: "padding:0 16px 16px", text: "No free agents at this position in today's pull." })); return; }
+  box.append(el("div", { class: "rows" }, ...rows.slice(0, PL.show).map(({ p, weak, gain }) => prow(p, {
+    sub: `${p.team} ${p.pos} · ` + (p.espn_ppg !== null && p.espn_ppg !== undefined ? `${fmt(p.espn_ppg)} ${p.kind === "G" ? "pts/start" : "pts/game"} this season` : "no ESPN stats"),
+    tags: [p.state === "waivers" ? ptag("On waivers", "info") : null, injTag(p)],
+    value: gain === null ? "–" : sgn(gain, hz.d), unit: weak ? `vs ${last(weak.name)}` : "",
+    cls: "" }))));
+  if (rows.length > PL.show) {
+    const more = el("button", { type: "button", class: "more-btn", text: `Show ${Math.min(12, rows.length - PL.show)} more` });
+    more.addEventListener("click", () => { PL.show += 12; renderFAList(); });
+    box.append(more);
+  }
+}
+function renderPlayers() {
+  const box = $("players"); box.textContent = "";
+  const fa = el("section", { class: "card" }, cardH("Best free agents", "How many more points each would score than your weakest player at his position"));
+  const pos = el("div", { class: "seg inline", role: "group", "aria-label": "Position" });
+  for (const [k, t] of [["all", "All"], ["F", "Forwards"], ["D", "Defence"], ["G", "Goalies"]]) {
+    const b = el("button", { type: "button", "aria-pressed": String(PL.pos === k), text: t });
+    b.addEventListener("click", () => { PL.pos = k; PL.show = 12; for (const x of pos.children) x.setAttribute("aria-pressed", String(x === b)); renderFAList(); });
+    pos.append(b);
+  }
+  const sel = el("select", { id: "fa-h", "aria-label": "Compare over" }, ...Object.entries(H_WORD).map(([k, t]) => { const o = el("option", { value: k, text: t }); if (k === PL.h) o.selected = true; return o; }));
+  sel.addEventListener("change", () => { PL.h = sel.value; PL.show = 12; renderFAList(); });
+  fa.append(el("div", { class: "filters" }, pos, el("label", {}, "Compare over", sel)));
+  if (!ADDS_OK) fa.append(el("div", { class: "card-b", style: "padding-top:0" }, el("p", { class: "note", style: "margin:0", text: "Pickup calls are paused: " + FRESH_WHY.join(" ") })));
+  fa.append(el("div", { id: "fa-list" }));
+  box.append(fa);
+  renderFAList();
+  box.append(tradesCard(), tablesCard(), aboutCard());
+}
+function tradesCard() {
+  const list = DATA.trades || [];
+  if (!list.length) return card("Trades", null, el("p", { class: "small", text: "No trade offers in this build. For a trade idea on any player, look him up above: players on other teams come with an offer, or the reason there isn't one." }));
+  const desc = (n, pl) => { const p = pl[n] || {}; return `${n} (${p.team} ${p.pos}): ${fmt(p.espn_ppg)} ${p.kind === "G" ? "pts/start" : "pts/game"} this season in ${p.espn_gp ?? 0}, forecast ${fmt(p.kind === "G" ? p.proj_fp_start : p.rate)}`; };
+  return card("Trades", "Deals that help your lineup without hurting theirs", el("ul", { class: "alert-list" }, ...list.map(t => el("li", {},
+    el("b", { text: `Give ${t.give.join(" + ")} to ${t.team} for ${t.get.join(" + ")}` }),
+    ...[...t.give, ...t.get].map(n => el("span", { text: desc(n, t.players) })),
+    el("span", { text: `Your gain: ${sgn(t.me_ros, 0)} points over the rest of the season. Theirs: ${sgn(t.them_ros, 1)}.` })))));
+}
+// Full stats tables: the dense view, kept for anyone who wants every column.
+function tablesCard() {
+  const tabs = el("div", { class: "seg inline", role: "group", "aria-label": "Table" });
+  for (const [k, t] of [["roster", "My roster"], ["fa", "Free agents"]]) {
+    const b = el("button", { type: "button", "aria-pressed": String(S.tab === k), text: t });
+    b.addEventListener("click", () => { S.tab = k; for (const x of tabs.children) x.setAttribute("aria-pressed", String(x === b)); renderTables(); });
+    tabs.append(b);
+  }
+  const posf = el("select", { "aria-label": "Position" }, ...[["all", "All positions"], ["F", "Forwards"], ["D", "Defence"], ["G", "Goalies"]].map(([k, t]) => el("option", { value: k, text: t })));
+  posf.addEventListener("change", () => { S.k = posf.value; renderTables(); });
+  const hz = el("select", { id: "t-h", "aria-label": "Compare over" }, ...Object.entries(H_WORD).map(([k, t]) => el("option", { value: k, text: t })));
+  hz.addEventListener("change", () => { S.h = hz.value; renderTables(); });
+  const adv = el("input", { type: "checkbox", id: "adv" });
+  adv.addEventListener("change", () => { S.adv = adv.checked; renderTables(); });
+  const q = el("input", { type: "search", placeholder: "Filter by name or team", "aria-label": "Filter table" });
+  q.addEventListener("input", () => { S.q = q.value.trim().toLowerCase(); renderTables(); });
+  q.style.cssText = "min-height:36px;border:1px solid var(--line-2);border-radius:9px;padding:4px 10px;font-size:14px;background:var(--surface)";
+  const body = el("div", {}, el("div", { class: "filters", style: "padding:0 0 10px" }, tabs, posf, el("label", { id: "t-h-wrap" }, "Gain over", hz), q, el("label", {}, adv, "Advanced stats")),
+    el("p", { class: "note", id: "t-note", style: "margin:0 0 8px" }), el("div", { class: "tw" }, el("table", { class: "full", id: "t-full" })));
+  return el("section", { class: "card" }, foldBox("Full stats tables", { sub: "Every number, for your roster and free agents" }, body));
+}
+const pillsTxt = p => [hurt(p) ? injWord(p.injury) : null, p.slot && !["F", "D", "G", "C", "LW", "RW"].includes(p.slot) ? p.slot : null].filter(Boolean).join(", ");
+const nameCell = p => el("td", { class: "tname" }, plink(p.name), el("small", { text: [`${p.team} ${p.pos}`, pillsTxt(p)].filter(Boolean).join(" · ") }));
+function renderTables() {
+  const t = $("t-full"); if (!t) return; t.textContent = "";
+  $("t-h-wrap").hidden = S.tab !== "fa";
+  const hz = H[S.h];
+  $("t-note").textContent = S.tab === "fa" ? `Gain is how many more ${hz.unit} a free agent projects than your weakest healthy player at that position. Top 40 per position.`
+    : "The amber edge marks your weakest healthy player at each position by rest-of-season projection.";
+  const order = { F: 0, UTIL: 1, D: 2, G: 3, Bench: 4, IR: 5 };
+  for (const kind of ["F", "D", "G"]) {
+    if (S.k !== "all" && S.k !== kind) continue;
+    const cols = colsFor(kind), weak = weakest(kind)[0];
+    if (S.tab === "roster") {
+      const rows = DATA.mine.filter(p => p.kind === kind && matchQ(p))
+        .sort(S.sortR ? sorter(S.sortR) : (a, b) => (order[a.slot] ?? 9) - (order[b.slot] ?? 9) || (b.proj_ros ?? -99) - (a.proj_ros ?? -99));
+      if (!rows.length) continue;
+      t.append(headerRow(cols, [], S.sortR, k => { S.sortR = { key: k, dir: S.sortR && S.sortR.key === k ? -S.sortR.dir : -1 }; renderTables(); }));
+      const tb = el("tbody", {}, el("tr", { class: "group" }, el("td", { colspan: String(cols.length + 1), text: GROUP[kind] })));
+      for (const p of rows) { const tr = el("tr", { class: weak && p.name === weak.name ? "weak" : "" }, nameCell(p));
+        if (!p.model) tr.append(noModel(p, cols.length)); else for (const [k, , d] of cols) tr.append(cell(p, k, d)); tb.append(tr); }
+      t.append(tb);
+    } else {
+      const rows = DATA.free_agents.filter(p => p.kind === kind && matchQ(p)).map(p => Object.assign(p, { gain: (p.model && weak && val(p) !== null) ? val(p) - val(weak) : null }));
+      rows.sort(sorter(S.sortF));
+      if (!rows.length) continue;
+      t.append(headerRow(cols, [["gain", "Gain"]], S.sortF, k => { S.sortF = { key: k, dir: S.sortF.key === k ? -S.sortF.dir : -1 }; renderTables(); }));
+      const tb = el("tbody", {}, el("tr", { class: "group" }, el("td", { colspan: String(cols.length + 2), text: GROUP[kind] + (weak ? ` · vs ${weak.name} (${fmt(val(weak), hz.d)} ${hz.unit})` : "") })));
+      for (const p of rows.slice(0, 40)) { const tr = el("tr", {}, nameCell(p));
+        if (!p.model) { tr.append(noModel(p, cols.length + 1)); tb.append(tr); continue; }
+        for (const [k, , d] of cols) tr.append(cell(p, k, d));
+        tr.append(el("td", { class: p.gain > hz.min ? "pos-txt" : p.gain < 0 ? "neg-txt" : "", text: p.gain === null ? "–" : sgn(p.gain, hz.d) }));
+        tb.append(tr); }
+      t.append(tb);
+    }
+  }
+}
+function aboutCard() {
+  return el("section", { class: "card" }, foldBox("How it works", { sub: "Scoring, the forecast and how moves are picked" },
+    el("p", {}, el("b", { text: "Your scoring. " }), "Skaters: goal 2, assist 1, power-play point 0.5, shorthanded point 0.5, shot 0.1, hit 0.1, block 0.5. Goalies: win 4, goal against −2, save 0.2, shutout 3, OT loss 1. Season points per game apply those weights to ESPN's own season totals."),
+    el("p", {}, el("b", { text: "Forecast. " }), "The projection model's estimate of a player's true rate of fantasy points per game (per start for goalies). It uses every NHL game since 2023-24, gives recent games more weight, and does not expect hot shooting streaks to last. In backtests it beats season average and last-10 games, and only slightly beats last season's average."),
+    el("p", {}, el("b", { text: "Projections. " }), "Rest of season, next week and this week multiply the forecast by real team games left and by how often the player has been dressing. ESPN injury status is not in the model, so a newly hurt player is still projected as healthy."),
+    el("p", {}, el("b", { text: "How moves are picked. " }), "Every free agent in today's ESPN pull is tried in place of every player on your roster with a day-by-day lineup simulation (9 F, 5 D, 1 UTIL, 2 G) over the rest of the season, so a bench player only counts on nights a starter is idle. The best move must gain at least 10 fantasy points; the roster is re-scored after each move, so two moves never claim the same spot. A move is skipped if the free agent averages more than 0.25 fantasy points per game (per start) less than your player this season, has played fewer than 10 games (5 starts for goalies), or if your player is shooting well below his three-year norm."),
+    el("p", {}, el("b", { text: "Goalies. " }), "Goalie projections barely beat chance in backtests. Goalie moves are never rated above Worth considering; check confirmed starters before acting."),
+    el("p", {}, el("b", { text: "Advanced stats. " }), "Ice time and its change come from NHL game logs. Power-play time, expected goals per 60, goals minus expected goals and on-ice expected-goal share come from MoneyPuck."),
+    el("p", {}, el("b", { text: "Free agents " }), "come from ESPN for your league: the top 100 by ownership, the deeper D and G pull, and, when pulled the same morning, up to 100 more at each of C, LW, RW and D and 50 goalies.")));
+}
+
+// ---------- Player page ----------
+const VIEWS = ["tonight", "pickups", "team", "players"];
+const OLD_VIEW = { lineup: "tonight", moves: "pickups", health: "team" };
+const VIEW_NAME = { tonight: "Tonight", pickups: "Pickups", team: "My team", players: "Players" };
+function openPlayer(name) {
+  const cur = location.hash.slice(1);
+  if (!cur.startsWith("player/")) PS.prev = VIEWS.includes(cur) ? cur : (OLD_VIEW[cur] || PS.prev || "tonight");
+  PS.cmp = null;
+  try { history.pushState(null, "", "#player/" + encodeURIComponent(name)); } catch (_) {}
+  showView("player/" + encodeURIComponent(name));
+  window.scrollTo({ top: 0 });
+}
+function tile(v, label, tone) { return el("div", { class: "tile" }, el("b", { class: tone || "", text: v }), el("span", { text: label })); }
+function renderPlayer(name) {
+  const box = $("pcard"); box.textContent = "";
+  const prev = VIEWS.includes(PS.prev) ? PS.prev : "tonight";
+  const back = el("button", { type: "button", class: "back" }, svg("back"), `Back to ${VIEW_NAME[prev]}`);
+  back.addEventListener("click", () => { try { history.pushState(null, "", "#" + prev); } catch (_) {} showView(prev); });
+  box.append(back);
+  const p = findPlayer(name);
+  if (!p) { box.append(card(null, null, el("p", { class: "empty", text: `${name} isn't in this build.` }))); return; }
+  const rec = REC(p.name), r = SC(p.name);
+
+  // Who
+  box.append(el("header", { class: "pp-head" }, el("h1", { text: p.name }),
+    el("p", {}, el("span", { text: `${p.team} ${p.pos}` }), ptag(statusText(p), p.status === "mine" ? "info" : ""), injTag(p), ...trendTags(p))));
+
+  // The call
+  const vb = el("section", { class: "card verdict", "aria-label": "Recommendation" });
+  if (p.status === "unlisted") vb.append(el("p", { class: "vword warn", text: "Check ESPN" }),
+    el("p", { text: "He isn't on your roster, another team's roster or the free-agent lists in today's ESPN pull, so there's no add or trade call. Look him up in ESPN before acting." }));
+  else if (!rec) vb.append(el("p", { class: "vword", text: "No call" }), el("p", { text: "The recommendation wasn't built this time. The numbers below still apply." }));
+  else {
+    vb.append(el("p", { class: "vword " + (rec.tone === "info" ? "" : rec.tone) }, rec.verdict, rec.conf ? confTag(rec.conf) : null), el("p", { text: rec.headline }));
+    const stale = rec.side && (p.status === "mine") !== (rec.side === "mine");
+    if (stale) vb.append(el("p", { class: "note", text: `This call is from the morning build, before ${p.status === "mine" ? "he joined your roster" : "he left your roster"}. Tomorrow's build redoes it.` }));
+    const acting = /^(Add|Replace|Stream|Trade for)$/.test(rec.verdict);
+    if (/^(fa|waivers)$/.test(p.status) && !ADDS_OK) vb.append(el("p", { class: "note", text: "Pickup calls are paused: " + FRESH_WHY.join(" ") + " Check ESPN that he's still available." }));
+    else if (/^(fa|waivers)$/.test(p.status)) { const as = faAsOf(); if (as) vb.append(as); }
+    if (rec.gains) {
+      vb.append(el("p", { class: "note", style: "margin-top:12px", text: acting ? "What the move does to your lineup, in fantasy points" : `The closest swap${rec.vs ? ` (${rec.vs})` : ""} would change your lineup by` }));
+      vb.append(el("div", { class: "tiles three" }, ...[["ros", "Rest of season", 0], ["week", "This week", 1], ["next", "Next week", 1]].map(([k, t, d]) =>
+        tile(sgn(rec.gains[k], d), t, rec.gains[k] > 0 ? "pos-txt" : rec.gains[k] < 0 ? "neg-txt" : ""))));
+    }
+  }
+  const tl = todayLine(p);
+  if (tl) vb.append(el("p", { class: "today", text: tl }));
+  box.append(vb);
+
+  // Key numbers
+  const G = p.kind === "G", u = G ? "per start" : "per game";
+  const season = p.espn_ppg !== null && p.espn_ppg !== undefined ? fmt(p.espn_ppg) : p.nhl_season !== undefined ? fmt(p.nhl_season) + "*" : "–";
+  box.append(card("Key numbers", `Fantasy points under your league's scoring`, el("div", { class: "tiles", style: "margin-top:0" },
+    tile(season, `This season, ${u} (${plural(p.espn_gp ?? p.nhl_gp ?? 0, G ? "start" : "game")})`),
+    tile(fmt(modelRate(p)), `Forecast ${u} from here`),
+    tile(r ? fmt(r.form.l5) : "–", `Last 5 ${G ? "starts" : "games"}, ${u}`),
+    tile(fmt(p.proj_ros, 0), "Expected, rest of season")),
+    p.nhl_season !== undefined ? el("p", { class: "note", text: "* From NHL game data under your league's scoring, because ESPN has no row for him in today's pull." }) : null));
+
+  // Why
+  const vsP = rec && rec.vs ? findPlayer(rec.vs) : null;
+  if (vsP) {
+    const pFav = /^(Add|Stream|Stash|Trade for|Keep|Keep: core|Hold)/.test(rec.verdict) && !/^Replace/.test(rec.verdict);
+    const [fa_, fb_] = pFav ? [p, vsP] : [vsP, p];
+    const fa = forAgainst(fa_, fb_, pFav ? `Why ${last(p.name)} over ${last(vsP.name)}` : `Why ${last(vsP.name)} over ${last(p.name)}`);
+    if (fa) box.append(el("section", { class: "card" }, el("div", { class: "card-b solo" }, fa)));
+  }
+
+  // Details, folded
+  const more = el("section", { class: "card" });
+  const detail = [...((rec && rec.why) || []), ...((rec && rec.extra) || [])];
+  if (detail.length) more.append(foldBox("The reasoning in full", { open: !vsP }, el("ul", { class: "why" }, ...detail.map(t => el("li", { text: t })))));
+  const rk = (rec && rec.rank) || p.rank_u || {};
+  const kw = { F: "forwards", D: "defencemen", G: "goalies" }[p.kind];
+  const rankTxt = rk.model ? `The model ranks him ${ordinal(rk.model[0])} of ${rk.model[1]} NHL ${kw} with ${G ? "5+ starts" : "10+ games"}` + (rk.season ? `; by this season's fantasy points per ${G ? "start" : "game"} he's ${ordinal(rk.season[0])}.` : ".") : null;
+  const play = [rankTxt, ...playingLines(p, r)].filter(Boolean).map(t => el("p", { text: t }));
+  if (r && r.sched) {
+    const ws = r.sched.week.map(g => `${g.opp} ${dayName(g.date).split(" ")[0]}`), ns = r.sched.next.length;
+    play.push(el("p", { text: `Schedule: his team plays ${ws.length ? `${plural(ws.length, "more game")} this week (${ws.join(", ")})` : "no more games this week"}, ${ns} next week and ${r.sched.ros ?? "?"} more this season.` }));
+  } else if (p.games_week !== undefined) play.push(el("p", { text: `Schedule: his team plays ${plural(p.games_week, "more game")} this week${p.games_next !== undefined ? ` and ${p.games_next} next week` : ""}.` }));
+  more.append(foldBox("How he's playing", {}, ...play));
+  const other = rec && (rec.trade ? findPlayer(rec.trade.give[0]) : rec.vs ? findPlayer(rec.vs) : null);
+  if (other) {
+    const label = rec.trade ? `Side by side with ${other.name}, who you'd give` : p.status === "mine" ? `Side by side with ${other.name}, his best replacement` : `Side by side with ${other.name}, who he'd replace`;
+    more.append(foldBox(label, {}, el("div", { class: "tw" }, cardTape(p, other, r, SC(other.name)))));
+  }
+  if (r && r.games && r.games.length) more.append(foldBox(G ? "Last 5 starts" : "Last 5 games", { small: `${fmt(r.form.l5)} ${G ? "pts/start" : "pts/game"}` }, gameTable(p, r, null)));
+  if (rec && rec.alts && rec.alts.length) more.append(foldBox("Other options", {},
+    ...rec.alts.map(a => el("p", {}, plink(a.name), ` (${a.team} ${a.pos}): ${a.season}. The swap would be ${sgn(a.gains.ros, 0)} fantasy points over the rest of the season and ${sgn(a.gains.week, 1)} this week.`))));
+  if (rec && rec.trade) {
+    const t = rec.trade;
+    more.append(foldBox(p.status === "mine" ? "What he could bring back" : "The trade offer", { open: true },
+      el("p", {}, `Give ${t.give.join(" + ")} to ${t.team}, get ${t.get}` + (t.fill.length && t.give.length > 1 ? `, then add ${t.fill[0]} with the open spot.` : ".")),
+      el("p", { text: `Your best lineup, in fantasy points: ${sgn(t.me.ros, 0)} over the rest of the season by the model (${sgn(t.me_paper, 1)} at this season's scoring rates), ${sgn(t.me.week, 1)} this week, ${sgn(t.me.next, 1)} next week.` }),
+      el("p", { text: `${t.team}'s best lineup over the rest of the season: ${sgn(t.them, 1)} by the model, ${sgn(t.them_paper, 1)} at this season's scoring rates. An offer only appears when neither number is negative, so it should look fair to them.` })));
+  }
+  const cs = el("div", { class: "search" });
+  cs.append(el("label", { for: "cmp-q", class: "sr", text: "Compare with" }),
+    el("input", { type: "search", id: "cmp-q", placeholder: "Type a name to compare", autocomplete: "off", role: "combobox", "aria-expanded": "false", "aria-controls": "cmp-list", "aria-autocomplete": "list", style: "padding-left:14px" }),
+    el("ul", { id: "cmp-list", role: "listbox", hidden: "" }));
+  const cmpOut = el("div", {});
+  const showCmp = q => { PS.cmp = q.name; cmpOut.textContent = ""; cmpOut.append(el("div", { class: "tw", style: "margin-top:12px" }, cardTape(p, q, r, SC(q.name))), ...compareLines(p, q).map(t => el("p", { text: t })),
+    el("p", {}, "Full call on him: ", plink(q.name))); };
+  attachSearch(cs.querySelector("input"), cs.querySelector("ul"), showCmp);
+  if (PS.cmp && findPlayer(PS.cmp)) showCmp(findPlayer(PS.cmp));
+  more.append(foldBox("Compare with another player", { open: !!PS.cmp }, cs, cmpOut));
+
+  const how = [];
+  const X = DATA.search || {}, R = X.rules || {};
+  const rule = {
+    mine: `For your players: every free agent in today's ESPN pull is tried in his roster spot, and a day-by-day simulation sets your best legal lineup (9 F, 5 D, 1 UTIL, 2 G) for every remaining game day. "Replace" needs a gain of ${R.ros_upgrade ?? 10}+ fantasy points over the rest of the season and must pass the guards: the free agent needs 10 games played (5 starts for a goalie), can't average more than 0.25 fantasy points per game (per start) less than your player this season, and a player shooting well below his norm is never cut. Otherwise the call is "Keep", and the page names the closest swap and why it was turned down. "Keep: core" means the model ranks him in the league's top ${({ F: 60, D: 30, G: 12 })[p.kind]} ${kw}.`,
+    fa: `For free agents: he is tried in place of every player on your roster with the same day-by-day lineup simulation. "Add" needs a gain of ${R.ros_upgrade ?? 10}+ fantasy points over the rest of the season and must pass the guards. "Stream" gains ${R.stream_week ?? 2}+ this week or next and costs at most ${-(R.stream_ros_floor ?? -3)} over the rest of the season. "Watch" means the model rates the swap ${R.ros_upgrade ?? 10}+ but a guard (games played, this season's points per game) blocks it. "Next in line" gains ${(R.ros_upgrade ?? 10) / 2} to ${R.ros_upgrade ?? 10}. "Pass" is anything less.`,
+    team: `For other teams' players: every offer of one or two of your players is scored for both teams with the same lineup simulation. An offer appears only if it gains you ${R.trade_min ?? 10}+ fantasy points over the rest of the season, doesn't cost you at this season's scoring rates, and leaves their best lineup no worse both by the model and at this season's scoring rates. In a 2-for-1, one of the players you give must be within 0.25 fantasy points per game of him, by the model and this season, and you fill the open roster spot with the best free agent; they cut their least valuable player.`,
+    unlisted: "He isn't in today's ESPN pull (not on any roster or free-agent list it covers), so the page makes no add or trade call. Availability only ever comes from ESPN.",
+  }[p.status === "waivers" ? "fa" : p.status];
+  how.push(el("p", { text: rule }));
+  if ((X.plan || []).length && p.status !== "unlisted") how.push(el("p", { text: `Every call is made after today's add/drop plan, so two moves never claim the same roster spot: ${X.plan.map(m => `${m.step}. ${m.add} for ${m.drop} (${sgn(m.gains.ros, 0)} fantasy points)`).join("; ")}. You get 7 adds per matchup; check how many you have left in ESPN.` }));
+  how.push(el("p", { text: "The forecast is this project's projection model, tested on past seasons. Season points per game apply your league's scoring to ESPN's own season totals. Goalie projections barely beat chance in those tests, so a goalie call is never rated above Worth considering." }));
+  const P = X.pulled || {};
+  how.push(el("p", { class: "note", text: `Data pulled from ESPN: your roster ${P.roster ? etTime(P.roster) : "(time unknown)"}, free agents ${P.free_agents ? etTime(P.free_agents) : "(time unknown)"}, other teams' rosters ${P.league_date ? dayName(P.league_date) : P.league ? etTime(P.league) : "(date unknown)"}. Calls built ${etTime(DATA.built)}.` }));
+  const miss = missingData(p, r);
+  if (miss.length) how.push(el("p", { class: "note", text: `Missing for him: ${miss.join("; ")}. Nothing above is estimated to fill the gap.` }));
+  more.append(foldBox("How this call was made", {}, ...how));
+  box.append(more);
+}
+
+// ---------- Navigation ----------
+function showView(v, push) {
+  if (v && v.startsWith("player/")) {
+    const name = decodeURIComponent(v.slice(7));
+    for (const s of document.querySelectorAll(".view")) s.hidden = s.dataset.view !== "player";
+    for (const b of document.querySelectorAll("#tabbar button")) b.removeAttribute("aria-current");
+    renderPlayer(name);
+    return;
+  }
+  v = OLD_VIEW[v] || v;
+  if (!VIEWS.includes(v)) v = "tonight";
+  for (const s of document.querySelectorAll(".view")) s.hidden = s.dataset.view !== v;
+  for (const b of document.querySelectorAll("#tabbar button")) { if (b.dataset.view === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
+  if (push) { try { history.pushState(null, "", "#" + v); } catch (_) {} window.scrollTo({ top: 0 }); }
+}
+function setBadge(id, n) { const b = $(id); if (!b) return; b.hidden = !n; b.textContent = n; b.setAttribute("aria-label", `${n} to do`); }
+function updateBadges() {
+  const L = DATA.lineup, d = L && L.days && L.days.length ? (L.days.find(x => x.date === defaultDay(L)) || L.days[0]) : null;
+  setBadge("badge-tonight", d ? d.changes.filter(c => c.action !== "note" && !c.locked).length : 0);
+  setBadge("badge-pickups", ADDS_OK ? Math.min(3, (planMoves() || bestMoves("ros")).length) : 0);
+  setBadge("badge-team", injuryItems().filter(x => x.act).length);
+}
+
+// Refresh button: only inside Claude (the artifact), where the page can start Sameer's on-demand
+// "GM dashboard lineup refresh" scheduled task through his Claude Code Remote connector. The run pulls
+// ESPN through Flaim, rebuilds the lineup with live goalie and injury sources and republishes this page.
 async function setupRefresh() {
-  const box = document.getElementById("refresh"), btn = document.getElementById("refresh-btn"), msg = document.getElementById("refresh-msg");
+  const box = $("refresh"), btn = $("refresh-btn"), msg = $("refresh-msg");
   if (!DATA.refresh_trigger || !window.claude || typeof window.claude.use !== "function") return;
   let mcp = null;
   try { mcp = await window.claude.use("mcp"); } catch (_) { mcp = null; }
   if (!mcp) return;
   box.hidden = false;
   const KEY = "gm-refresh-at", WAIT = 8 * 60e3;
-  let last = 0;
-  try { last = +localStorage.getItem(KEY) || 0; } catch (_) {}
-  const pending = () => last && Date.now() - last < WAIT && new Date(DATA.lineup_refreshed || 0).getTime() < last;
-  const showPending = () => { btn.disabled = true; msg.textContent = `Refresh started ${etTime(new Date(last).toISOString())}. The new lineup lands in about 3 to 5 minutes; this page switches to it on its own (or reopen it).`; };
+  let lastAt = 0;
+  try { lastAt = +localStorage.getItem(KEY) || 0; } catch (_) {}
+  const pending = () => lastAt && Date.now() - lastAt < WAIT && new Date(DATA.lineup_refreshed || 0).getTime() < lastAt;
+  const showPending = () => { btn.disabled = true; msg.textContent = `Refresh started ${etTime(new Date(lastAt).toISOString())}. The new lineup lands in about 3 to 5 minutes, and this page switches to it on its own.`; };
   if (pending()) showPending();
-  else msg.textContent = "Pulls your ESPN roster and today's goalie and injury news again (takes 3 to 5 minutes).";
+  else msg.textContent = `Last refreshed ${etTime(DATA.lineup_refreshed || DATA.espn_pulled)}. Pulls your ESPN roster and the latest goalie and injury news again, which takes 3 to 5 minutes.`;
   btn.addEventListener("click", async () => {
     if (pending()) return;
     btn.disabled = true; msg.textContent = "Starting the refresh…";
     try {
       if (typeof mcp.server === "function") await (await mcp.server("Claude Code Remote")).fire_trigger({ trigger_id: DATA.refresh_trigger });
       else await mcp.callTool("Claude Code Remote", "fire_trigger", { trigger_id: DATA.refresh_trigger });
-      last = Date.now();
-      try { localStorage.setItem(KEY, String(last)); } catch (_) {}
+      lastAt = Date.now();
+      try { localStorage.setItem(KEY, String(lastAt)); } catch (_) {}
       showPending();
     } catch (e) {
       btn.disabled = false;
@@ -1886,25 +1899,16 @@ async function setupRefresh() {
   });
 }
 
-if (!DATA) { document.getElementById("wrap").append(el("p", { class: "note", text: "No data embedded. Run python dashboard/build.py to build this page." })); }
+if (!DATA) { $("wrap").append(el("p", { class: "note", text: "No data embedded. Run python dashboard/build.py to build this page." })); }
 else {
-  const stamp = document.getElementById("stamp"), luWhen = DATA.lineup_refreshed || DATA.espn_pulled;
-  if (luWhen && luWhen !== DATA.built && DATA.lineup_refreshed) {
-    stamp.append(el("b", { text: `Lineup ${etTime(luWhen)} ET` }), ` · moves and players ${etTime(DATA.espn_pulled)} ET`);
-  } else stamp.textContent = `Updated ${etTime(DATA.espn_pulled)} ET`;
-  renderFresh();
+  renderStamp(); renderMatchup(); renderTonight(); renderPickups(); renderTeam(); renderPlayers(); renderTables(); updateBadges();
   setupRefresh();
-  document.getElementById("horizon").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.h = b.dataset.h; render(); } });
-  document.getElementById("posf").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.k = b.dataset.k; render(); } });
-  document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.tab = b.dataset.tab; try { localStorage.setItem("gm-tab2", S.tab); } catch (_) {} render(); } });
-  document.getElementById("q").addEventListener("input", e => { S.q = e.target.value.trim().toLowerCase(); renderRoster(); renderFA(); });
-  document.getElementById("adv").addEventListener("change", e => { S.adv = e.target.checked; render(); });
-  try { const t = localStorage.getItem("gm-tab2"); if (["roster", "fa", "trades", "about"].includes(t)) S.tab = t; } catch (_) {}
-  renderScore(); renderLineup(); renderMeta(); renderMoves(); renderAlerts(); renderSignals(); renderToday(); render(); updateBadges();
-  document.getElementById("viewnav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showView(b.dataset.view, true); });
+  $("tabbar").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showView(b.dataset.view, true); });
   window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
-  attachSearch(document.getElementById("ps-q"), document.getElementById("ps-list"), p => openPlayer(p.name));
+  window.addEventListener("popstate", () => showView(location.hash.slice(1)));
+  attachSearch($("ps-q"), $("ps-list"), p => openPlayer(p.name));
   document.addEventListener("click", e => { const a = e.target.closest("a.plink"); if (!a) return; e.preventDefault(); openPlayer(decodeURIComponent(a.getAttribute("href").slice(8))); });
-  showView(location.hash.slice(1) || "lineup");
+  showView(location.hash.slice(1) || "tonight");
 }
+
 </script>
