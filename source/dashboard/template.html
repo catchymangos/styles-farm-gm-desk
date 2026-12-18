@@ -227,6 +227,17 @@ ul.siglist { list-style: none; margin: 0; padding: 0; display: grid; grid-templa
 ul.siglist li { display: contents; }
 ul.siglist li > span:last-child { font-size: 15px; color: var(--ink); line-height: 1.4; }
 .siglist .sig { justify-self: start; }
+.sig.rs.even { color: var(--muted); }
+.sig.rs.none { color: var(--muted); border-style: dashed; opacity: .7; }
+.reasons { display: flex; flex-direction: column; gap: 8px; }
+.reasons .rs-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 0; }
+.reasons .rs-head b { font: 800 16px var(--display); text-transform: uppercase; letter-spacing: .06em; }
+.rs-sum { font: 700 14px var(--display); color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.reasons.compact { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; }
+.rs-key summary { font-size: 14px; color: var(--muted); cursor: pointer; }
+.rs-key dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 6px 0 0; font-size: 14px; }
+.rs-key dt { font: 800 13px var(--display); text-transform: uppercase; letter-spacing: .06em; }
+.rs-key dd { margin: 0; color: var(--muted); }
 .pc-chips { margin-top: 14px; }
 .sigrow { background: var(--panel); border: 2px solid var(--line); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .sigrow b small { font-weight: 600; color: var(--muted); font-size: 13px; }
@@ -831,14 +842,13 @@ function scoutBlock(m, taken) {
   if (t.catch) take.append(el("p", { class: "aside" }, el("b", { text: "The catch: " }), t.catch));
   const watch = t.watch || c.change[0];
   if (watch) take.append(el("p", { class: "aside" }, el("b", { text: "Watch: " }), watch));
-  frag.append(take);
 
   const l5 = r => r ? fmt(r.form.l5) : "–";
   frag.append(el("details", { class: "scout" },
     el("summary", {}, "Last 5", el("small", { text: `${last(m.add.name)} ${l5(ra)} ${unitOf(m.add)} · ${last(m.drop.name)} ${l5(rd)} ${unitOf(m.drop)}` })),
     el("div", {}, gameTable(m.add, ra, "add"), gameTable(m.drop, rd, "drop"))));
 
-  const ev = el("div", { class: "ev" });
+  const ev = el("div", { class: "ev" }, el("h4", { text: "The scout's take" }), take);
   const sec = (title, ...kids) => { const k = kids.filter(Boolean); if (k.length) ev.append(el("h4", { text: title }), ...k.map(x => typeof x === "string" ? el("p", { text: x }) : x)); };
   const a = last(m.add.name), d = last(m.drop.name);
   if (m.kind !== "G") sec("Usage", usageStory(a, ra), usageStory(d, rd),
@@ -863,6 +873,25 @@ function chips(p, compact) {
   if (!list.length) return null;
   if (compact) return el("span", { class: "chips" }, ...list.map(tag));
   return el("ul", { class: "siglist" }, ...list.map(c => el("li", {}, tag(c), el("span", { text: c.long.replace(/^[^:]{1,20}: /, "") }))));
+}
+const REASON_MARK = { good: "✓", bad: "✗", info: "=", none: "?" };
+function reasonTag(x) { return el("span", { class: "sig rs " + (x.tone === "info" ? "even" : x.tone), title: x.line, text: `${REASON_MARK[x.tone]} ${x.key}` }); }
+function reasonSummary(list) {
+  const c = reasonCount(list);
+  return `${c.for} for · ${c.against} against` + (c.even ? ` · ${c.even} even` : "");
+}
+// compact: one row of tags (stream pick); full: a tag beside each plain-words line, plus the key
+function reasonBox(a, b, compact, title) {
+  if (!a || !b) return null;
+  const list = reasonTags(a, b, SC(a.name), SC(b.name));
+  if (compact) return el("div", { class: "reasons compact" }, el("span", { class: "rs-sum", text: reasonSummary(list) }), el("span", { class: "chips" }, ...list.map(reasonTag)));
+  const box = el("section", { class: "reasons", "aria-label": "Reasons" },
+    el("p", { class: "rs-head" }, el("b", { text: title || `Why ${last(a.name)} over ${last(b.name)}` }), el("span", { class: "rs-sum", text: reasonSummary(list) })),
+    el("ul", { class: "siglist" }, ...list.map(x => el("li", {}, reasonTag(x), el("span", { text: x.line })))));
+  box.append(el("details", { class: "rs-key" }, el("summary", { text: "What the tags mean" }),
+    el("p", { class: "note", text: "✓ backs the call · ✗ cuts against it · = about even · ? no data. The call itself comes from the season simulation; the tags show what's behind it." }),
+    el("dl", {}, ...REASON_KEY.filter(([k]) => list.some(x => x.key === k)).flatMap(([k, t]) => [el("dt", { text: k }), el("dd", { text: t })]))));
+  return box;
 }
 function signalKey() {
   return el("details", { class: "key" }, el("summary", { text: "What the tags mean" }),
@@ -1001,16 +1030,16 @@ function streamPick(date) {
   const M = DATA.search && DATA.search.meta, N = M && M.nightly;
   const n = N && (N.nights || []).find(x => x.date === date);
   if (!n) return null;
-  const adds = M.plan_adds ? " Moves on the Moves tab come first (10+ each over the season)." : "";
+  const adds = M.plan_adds ? " Make the Moves tab adds first; they gain more." : "";
   if (!n.add) return el("div", { class: "alert info" }, el("b", { class: "t", text: `No stream: keep ${n.keep}` }),
     el("span", { text: `No free agent beats ${last(n.keep)}'s ${fmt(n.hold, 1)} fantasy pts that night by a full point.` }));
   const fa = (DATA.free_agents || []).find(p => p.name === n.add) || {};
-  const c = chips(Object.assign({ kind: n.pos === "D" ? "D" : "F", injury: "Active" }, fa, { name: n.add }), true);
+  const dropRow = DATA.mine.find(p => p.name === n.drop);
+  const c = fa.name && dropRow ? reasonBox(fa, dropRow, true) : chips(Object.assign({ kind: n.pos === "D" ? "D" : "F", injury: "Active" }, fa, { name: n.add }), true);
   return el("div", { class: "alert good stream" },
     el("b", { class: "t" }, "Add ", plink(n.add), ", drop ", plink(n.drop)),
-    el("span", { text: `+${fmt(n.gain, 1)} fantasy pts that night` + (n.hold ? ` vs ${fmt(n.hold, 1)} from ${last(n.drop)}` : `: ${last(n.drop)} has no game`) +
-      `. ${last(n.add)}: ${fmt(n.season)} fantasy pts/gm in ${n.gp} games.` +
-      (n.first ? ` ${last(n.drop)} has the lowest rest-of-season projection on your roster (${fmt((DATA.mine.find(p => p.name === n.drop) || {}).rate)} fantasy pts/gm), so his spot is your stream spot.` : "") +
+    el("span", { text: `+${fmt(n.gain, 1)} fantasy pts that night` + (n.hold ? ` over ${last(n.drop)}` : `: ${last(n.drop)} has no game`) +
+      (n.first ? `. ${last(n.drop)} has your lowest rest-of-season forecast, so his is the spot to rotate.` : ".") +
       ` Uses 1 of 7 weekly adds.${adds}` }), c, faAsOf());
 }
 
@@ -1187,6 +1216,84 @@ function signalChips(p, r) {
   }
   return out;
 }
+
+// Reason tags: the same fixed factors on every call, each judged for or against it (Sameer 12-10: his partner
+// distrusts calls against her instinct and finds the prose hard to read). a = the player the call favours,
+// b = the one it passes over. tone: good = backs the call, bad = cuts against it, info = about even, none = no data.
+const REASON_KEY = [
+  ["Scoring", "Fantasy points per game this season, under your league's scoring."],
+  ["Forecast", "What the model expects per game from here: four seasons of results, recent games counting more."],
+  ["Minutes", "Ice time per game this season. Minutes drive points and settle faster than scoring."],
+  ["Power play", "Which power-play unit he's on (Daily Faceoff). PP1 players get most of the PP points."],
+  ["Luck", "Goals against expected goals (MoneyPuck shot quality). Unlucky shooters tend to bounce back, lucky ones to cool off."],
+  ["Chances", "Share of expected goals his team gets with him on the ice. Over 50% means his team controls play."],
+  ["Games", "His team's games over the rest of this week and next. Empty nights score zero."],
+  ["Starts", "Goalies: how many of his team's last 10 games he started. A skater plays every game, so this decides skater-for-goalie swaps."],
+];
+function reasonTags(a, b, ra, rb) {
+  const mixed = (a.kind === "G") !== (b.kind === "G");  // skater vs goalie: only the shared yardsticks
+  const G = a.kind === "G" && !mixed, L = n => (n || "").split(" ").slice(-1)[0], A = L(a.name), B = L(b.name);
+  const n2 = x => (x === null || x === undefined || Number.isNaN(+x)) ? null : +x;
+  const f2 = x => x.toFixed(2), out = [];
+  const cmp = (key, va, vb, min, line, hiGood = true) => {
+    va = n2(va); vb = n2(vb);
+    if (va === null || vb === null) { out.push({ key, tone: "none", line: `${key}: no data for ${va === null ? A : B}.` }); return; }
+    const d = (va - vb) * (hiGood ? 1 : -1);
+    out.push({ key, tone: d >= min ? "good" : d <= -min ? "bad" : "info", line: line(va, vb) });
+  };
+  const unit = G ? "fantasy pts/start" : mixed ? "fantasy pts per game played" : "fantasy pts/gm";
+  cmp("Scoring", a.espn_ppg, b.espn_ppg, G ? 0.3 : 0.1, (x, y) => `${A} ${f2(x)} ${unit} this season, ${B} ${f2(y)}.`);
+  const mr = p => p.kind === "G" ? (p.proj_fp_start ?? p.rate) : p.rate;
+  if (mixed) {
+    // Skater vs goalie: what counts is value per TEAM game, since a goalie only scores on nights he starts.
+    // Minutes, power play, luck and chances mean different things for a goalie, so they are left out.
+    const share = (p, r) => p.kind !== "G" ? 1 : (r && r.form && r.form.team_l10 ? r.form.starts_l10 / r.form.team_l10 : n2(p.start_share));
+    const sa = share(a, ra), sb = share(b, rb), pct = x => `${Math.round(x * 100)}%`;
+    const who = (nm, p, sh) => p.kind === "G" ? `${nm} starts ${pct(sh)} of his team's games` : `${nm} plays every game`;
+    cmp("Starts", sa, sb, 0.25, () => `${who(A, a, sa)}; ${who(B, b, sb)}.`);
+    const pg = (p, sh) => (mr(p) === null || mr(p) === undefined || sh === null || sh === undefined) ? null : mr(p) * sh;
+    cmp("Forecast", pg(a, sa), pg(b, sb), 0.1, (x, y) => `Counting how often each one plays, the model expects ${A} ${f2(x)} per team game from here, ${B} ${f2(y)}.`);
+  }
+  else cmp("Forecast", mr(a), mr(b), G ? 0.3 : 0.1, (x, y) => `The model expects ${A} ${f2(x)} a ${G ? "start" : "game"} from here, ${B} ${f2(y)}.`);
+  if (mixed) { /* done above */ }
+  else if (G) {
+    const st = r => r && r.form && r.form.team_l10 ? r.form.starts_l10 : null;
+    cmp("Starts", st(ra), st(rb), 2, (x, y) => `${A} started ${x} of his team's last 10, ${B} ${y}.`);
+    const lk = r => r && r.shoot && r.shoot.svp && r.shoot.svp_base ? r.shoot.svp - r.shoot.svp_base : null;
+    const la = lk(ra), lb = lk(rb), p3 = x => x.toFixed(3).replace(/^0/, "");
+    if (la === null || lb === null) out.push({ key: "Luck", tone: "none", line: "Luck: not enough shots faced to judge." });
+    else {
+      const s = (r, nm) => `${nm} saves ${p3(r.shoot.svp)} (normal ${p3(r.shoot.svp_base)})`;
+      const d = lb - la;  // b running hotter than normal than a = a has more upside
+      out.push({ key: "Luck", tone: d >= 0.008 ? "good" : d <= -0.008 ? "bad" : "info", line: `${s(ra, A)}; ${s(rb, B)}.` });
+    }
+  } else {
+    const toi = (p, r) => r && r.form && r.form.toi_season ? r.form.toi_season : p.toi;
+    const mm = m => { const t = Math.round(m * 60); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
+    // A defenceman always plays more than a forward, so minutes only compare like with like.
+    if (a.kind === b.kind) cmp("Minutes", toi(a, ra), toi(b, rb), 1, (x, y) => `${A} plays ${mm(x)} a game, ${B} ${mm(y)}.`);
+    const pu = r => r && r.role && r.role.found ? (r.role.pp === "PP1" ? 2 : r.role.pp === "PP2" ? 1 : 0) : null;
+    const pw = v => ["no PP unit", "PP2", "PP1"][v];
+    cmp("Power play", pu(ra), pu(rb), 1, (x, y) => `${A} ${pw(x)}, ${B} ${pw(y)}.`);
+    const gx = (p, r) => r && r.shoot && r.shoot.xg !== undefined ? { g: r.shoot.g, xg: r.shoot.xg, d: r.shoot.g - r.shoot.xg } : null;
+    const xa = gx(a, ra), xb = gx(b, rb);
+    if (!xa || !xb) out.push({ key: "Luck", tone: "none", line: "Luck: no expected-goals data for one of them." });
+    else {
+      const w = x => x.d <= -2 ? "unlucky" : x.d >= 2.5 ? "lucky" : "normal";
+      const s = (x, nm) => `${nm} ${x.g} goal${x.g === 1 ? "" : "s"} on ${x.xg.toFixed(1)} expected (${w(x)})`;
+      const d = (xb.d - xa.d);  // a unluckier than b = more to come for a
+      out.push({ key: "Luck", tone: d >= 3 ? "good" : d <= -3 ? "bad" : "info", line: `${s(xa, A)}; ${s(xb, B)}.` });
+    }
+    cmp("Chances", a.xgf_pct, b.xgf_pct, 3, (x, y) => `With ${A} on the ice his team gets ${Math.round(x)}% of the expected goals; ${B} ${Math.round(y)}%.`);
+  }
+  const gm = p => (p.games_week === undefined || p.games_next === undefined) ? null : p.games_week + p.games_next;
+  cmp("Games", gm(a), gm(b), 1, (x, y) => `${A}'s team plays ${x} games this week and next, ${B}'s ${y}.`);
+  return out;
+}
+function reasonCount(list) {
+  const n = t => list.filter(x => x.tone === t).length;
+  return { for: n("good"), against: n("bad"), even: n("info") };
+}
 // </search-text>
 
 const PS = { list: null, sel: -1, prev: "lineup", cmp: null };
@@ -1332,10 +1439,18 @@ function renderPlayer(name) {
   if (tl) vb.append(el("p", { class: "pc-today", text: tl }));
   box.append(vb);
 
-  // 3. Why (and why not)
-  if (rec && (rec.why || []).length) box.append(el("section", { class: "pc-sec" }, el("h3", { text: /Keep|Pass|Not|Watch|Next/.test(rec.verdict) ? "Why, and why not" : "Why" }),
-    el("ul", { class: "why" }, ...rec.why.map(t => el("li", { text: t })))));
-  if (rec && (rec.extra || []).length) box.append(el("ul", { class: "why also" }, ...rec.extra.map(t => el("li", { text: t }))));
+  // 3. Why: the same reason tags on every call, then the detail folded
+  const vsP = rec && rec.vs ? findPlayer(rec.vs) : null;
+  if (vsP) {
+    const pFav = /^(Add|Stream|Stash|Trade for|Keep|Keep: core|Hold)/.test(rec.verdict) && !/^Replace/.test(rec.verdict);
+    const [fa_, fb_] = pFav ? [p, vsP] : [vsP, p];
+    const title = pFav ? `Why ${last(p.name)} over ${last(vsP.name)}` : `Why ${last(vsP.name)} over ${last(p.name)}`;
+    const rb = reasonBox(fa_, fb_, false, title);
+    if (rb) box.append(el("section", { class: "pc-sec" }, rb));
+  }
+  const detail = [...((rec && rec.why) || []), ...((rec && rec.extra) || [])];
+  if (detail.length) box.append(el("details", { class: "scout", ...(vsP ? {} : { open: "" }) }, el("summary", { text: "The reasoning in full" }),
+    el("ul", { class: "why" }, ...detail.map(t => el("li", { text: t })))));
 
   // 4. Side by side with the other half of the move
   const other = rec && (rec.trade ? findPlayer(rec.trade.give[0]) : rec.vs ? findPlayer(rec.vs) : null);
@@ -1477,6 +1592,7 @@ function renderMoves() {
         ? (depth || `${last(m.drop.name)} is one of ${nG} goalies for 2 goalie slots, so his roster spot is worth more as a skater.`)
         : `This swaps a ${m.drop.kind === "D" ? "defenceman" : "forward"} for a ${m.add.kind === "G" ? "goalie" : m.add.kind === "D" ? "defenceman" : "forward"}; the simulation fills the lineup slots day by day, so it counts only nights each would actually play.` }));
     }
+    card.append(reasonBox(m.add, m.drop, false, `Why add ${last(m.add.name)} for ${last(m.drop.name)}`));
     card.append(faAsOf());
     card.append(tape(m, SC(m.add.name), SC(m.drop.name)));
     card.append(sb.frag);
