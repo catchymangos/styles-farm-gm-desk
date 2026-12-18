@@ -1355,7 +1355,7 @@ function streamCard(d) {
   if (!n) return null;
   const c = el("section", { class: "card" }, cardH("Optional: one-night pickup", `A free agent for your rotating roster spot ${nightWord(d)}`));
   const b = el("div", { class: "card-b" });
-  if (!n.add) b.append(el("p", { class: "small", text: `Not worth it ${nightWord(d)}. No free agent beats ${last(n.keep)}'s ${fmt(n.hold, 1)} expected points by a full point, so keep ${n.keep}.` }));
+  if (!n.add) b.append(el("p", { class: "small", text: `Not worth it ${nightWord(d)}. No free agent would add a full point over keeping ${n.keep}.` }));
   else {
     const fa = (DATA.free_agents || []).find(p => p.name === n.add) || { name: n.add, team: "", pos: n.pos || "" };
     const dropRow = DATA.mine.find(p => p.name === n.drop) || { name: n.drop, team: "", pos: "" };
@@ -1564,8 +1564,10 @@ function renderRosterList() {
 }
 function renderForm() {
   const box = $("team-form"); box.textContent = "";
-  const rows = DATA.mine.map(p => [p, formSignals(p)]).filter(x => x[1].length);
-  const c = el("section", { class: "card" }, cardH("Form and trends", "Who is hot or cold, and who is seeing more or less ice time"));
+  const KEEP = new Set(["hot", "cold", "toi", "due", "lucky"]);
+  const rows = DATA.mine.map(p => [p, formSignals(p).filter(c => KEEP.has(c.kind))]).filter(x => x[1].length)
+    .sort((a, b) => b[1].length - a[1].length);
+  const c = el("section", { class: "card" }, cardH("Form and trends", "Who is hot or cold, who is getting more or less ice time, and whose scoring should change"));
   if (!rows.length) c.append(el("div", { class: "card-b" }, el("p", { class: "empty", text: "Nothing unusual on your roster right now." })));
   for (const [p, list] of rows) c.append(el("div", { class: "sig-player" }, el("a", { class: "plink", href: "#player/" + encodeURIComponent(p.name) }, p.name, el("small", { text: ` ${p.team} ${p.pos}` })),
     el("ul", { class: "sig-list" }, ...list.map(x => el("li", {}, ptag(sigWord(x), x.tone), el("span", { text: x.long.replace(/^[^:]{1,20}: /, "") }))))));
@@ -1586,7 +1588,6 @@ function renderForm() {
     ["Cold", "bad", "The same, well below his season average."],
     ["More ice time", "good", "Minutes a game over his last 5 are up 1:30 or more on his season."],
     ["Less ice time", "bad", "The same, down 1:30 or more."],
-    ["Power play 1", "info", "His power-play unit, from Daily Faceoff line combinations."],
     ["Due", "good", "He has scored well under his expected goals (goalies: save percentage under his normal), so scoring should rise."],
     ["Lucky", "warn", "He has scored well over his expected goals (goalies: save percentage over his normal), so expect a dip."],
   ].map(([t, tone, dd]) => el("li", {}, ptag(t, tone), el("span", { text: dd }))))));
@@ -1857,7 +1858,7 @@ function showView(v, push) {
   for (const b of document.querySelectorAll("#tabbar button")) { if (b.dataset.view === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
   if (push) { try { history.pushState(null, "", "#" + v); } catch (_) {} window.scrollTo({ top: 0 }); }
 }
-function setBadge(id, n) { const b = $(id); if (!b) return; b.hidden = !n; b.textContent = n; b.setAttribute("aria-label", `${n} to do`); }
+function setBadge(id, n) { const b = $(id); if (!b) return; b.hidden = !n; b.textContent = n; b.setAttribute("aria-label", String(n)); }
 function updateBadges() {
   const L = DATA.lineup, d = L && L.days && L.days.length ? (L.days.find(x => x.date === defaultDay(L)) || L.days[0]) : null;
   setBadge("badge-tonight", d ? d.changes.filter(c => c.action !== "note" && !c.locked).length : 0);
