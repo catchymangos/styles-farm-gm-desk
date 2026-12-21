@@ -280,9 +280,38 @@ table.meta-t { font-size: 14px; } table.meta-t td { font-size: 14px; } table.met
 table.meta-t tbody th { width: 34%; }
 table.meta-t tr.me th, table.meta-t tr.me td { color: var(--accent); font-weight: 700; }
 
+/* Week view: goalies down the side, days across, then one row per day */
+.wk { background: var(--panel); border: 3px solid var(--line); }
+.wk table { table-layout: fixed; }
+.wk th, .wk td { min-width: 0; padding: 8px 2px; text-align: center; border-right: 1px solid var(--hair); position: static; }
+.wk th:last-child, .wk td:last-child { border-right: 0; }
+.wk thead th { font-size: 14px; min-width: 0; padding: 7px 2px; border-right-color: transparent; }
+.wk thead th b { display: block; font: 600 16px var(--mono); }
+.wk thead th.now { background: var(--accent); color: #fff; }
+.wk thead th:first-child, .wk tbody th { width: 28%; min-width: 0; text-align: left; padding-left: 8px; }
+.wk tbody th { font: 700 15px/1.2 var(--body); white-space: normal; overflow-wrap: anywhere; background: var(--panel); }
+.wk tbody th small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); }
+.wk tbody tr:last-child > * { border-bottom: 0; }
+.wk td { font: 500 12px/1.3 var(--body); color: var(--muted); }
+.wk td b { display: block; font: 600 15px var(--mono); }
+.wk td.use { background: var(--good-bg); color: var(--ink); box-shadow: inset 0 -4px 0 var(--good); }
+.wk td.gone { opacity: .6; }
+.wk-day { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 2px 14px; padding: 14px; background: var(--panel); border: 2px solid var(--line); }
+.wk-day + .wk-day { border-top: 0; }
+.wk-day.now { box-shadow: inset 6px 0 0 var(--accent); }
+.wk-day .dt { font: 900 19px/1 var(--display); text-transform: uppercase; }
+.wk-day .dt b { display: block; font: 600 26px/1.1 var(--mono); }
+.wk-day .bd { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.wk-g { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: 17px; }
+.wk-g b { font-weight: 700; }
+.wk-g span, .wk-day p { font-size: 15px; color: var(--muted); }
+.wk-day p.none { font-size: 16px; }
+.wk-day summary { cursor: pointer; font-size: 15px; color: var(--muted); }
+.wk-day details p { margin-top: 6px; }
+
 /* Top navigation: one job per view */
 .navbar { position: sticky; top: 0; z-index: 20; box-shadow: 0 3px 0 var(--shadow); background: var(--panel); }
-.viewnav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--panel); border: 3px solid var(--line); }
+.viewnav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--panel); border: 3px solid var(--line); }
 .viewnav button { font: 900 19px var(--display); text-transform: uppercase; letter-spacing: .05em; color: var(--ink); background: none;
   border: 0; padding: 12px 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
 .viewnav button + button { border-left: 3px solid var(--line); }
@@ -347,6 +376,9 @@ ul.why.also li { font-size: 15px; color: var(--muted); }
   .vhead { font-size: 17px; }
   .viewnav button { font-size: 15px; padding: 11px 2px; letter-spacing: .02em; }
   .viewnav i { font-size: 11px; min-width: 18px; padding: 1px 4px; }
+  .viewnav button { position: relative; }
+  .viewnav i { position: absolute; top: -9px; right: 2px; }
+  .wk tbody th { font-size: 14px; padding-left: 6px; }
   h2 { font-size: 24px; }
   .live-num { font-size: 40px; }
   .score .pts { font-size: 34px; padding: 4px 8px; }
@@ -379,6 +411,7 @@ ul.why.also li { font-size: 15px; color: var(--muted); }
   <div class="navbar" id="navbar">
   <nav class="viewnav" id="viewnav" aria-label="Sections">
     <button type="button" data-view="lineup" aria-current="page"><span>Lineup</span><i id="badge-lineup" hidden></i></button>
+    <button type="button" data-view="starts"><span>Starts</span></button>
     <button type="button" data-view="moves"><span>Moves</span><i id="badge-moves" hidden></i></button>
     <button type="button" data-view="health"><span>News</span><i id="badge-health" hidden></i></button>
     <button type="button" data-view="players"><span>Players</span></button>
@@ -397,6 +430,15 @@ ul.why.also li { font-size: 15px; color: var(--muted); }
     <h2 id="h-lineup">Today's lineup</h2>
     <div class="controls" id="lu-days-wrap"><span class="ctl-label">Day</span><span class="seg" id="lu-days" role="group" aria-label="Day"></span></div>
     <div id="lineup" class="section"></div>
+  </section>
+
+  </div>
+
+  <div class="view" data-view="starts" hidden>
+  <section class="section" aria-labelledby="h-starts">
+    <h2 id="h-starts">Goalie starts</h2>
+    <div class="controls" id="wk-pick-wrap"><span class="seg" id="wk-pick" role="group" aria-label="Week"></span></div>
+    <div id="starts" class="section"></div>
   </section>
 
   </div>
@@ -912,6 +954,62 @@ function luRow(q, changed) {
   if (changed) nm.append(el("span", { class: "pill up", text: "Move in" }));
   const c = chips(q, true); if (c) { c.classList.add("lu-chips"); r.append(c); }
   return r;
+}
+// Week view (dashboard/starts.py): which goalie to start each day this week and next, and how full the skater slots are.
+const WK = { i: null };
+const wkChance = g => ({ confirmed: "Confirmed", likely: "Likely", not_starting: "Sits", started: "Started", sat: "Sat" })[g.status] || `${Math.round(g.p * 100)}%`;
+const wkShort = g => ({ confirmed: "Yes", likely: "Likely", not_starting: "Sits", started: "Played", sat: "Sat" })[g.status] || `${Math.round(g.p * 100)}%`;
+const wkSure = g => g.status === "estimate" ? `${wkChance(g)} to start` : wkChance(g);
+function wkGrid(w) {
+  const t = el("table"), hr = el("tr", {}, el("th", { scope: "col", text: "Goalie" }));
+  for (const d of w.days) hr.append(el("th", { scope: "col", class: d.date === wkToday() ? "now" : "" }, d.day, el("b", { text: d.num })));
+  const body = el("tbody");
+  for (const g of DATA.starts.goalies) {
+    const tr = el("tr", {}, el("th", { scope: "row" }, plink(g.name, last(g.name)), el("small", { text: `${g.team} · ${fmt(g.season)}` })));
+    for (const d of w.days) {
+      const x = d.goalies.find(q => q.name === g.name);
+      if (!x) { tr.append(el("td")); continue; }
+      const on = x.use && x.status !== "sat";
+      tr.append(el("td", { class: (on ? "use" : "") + (d.date < wkToday() ? " gone" : ""), title: `${g.name} ${x.vs}, ${x.start}: ${wkSure(x)}${on ? ", start him" : ""}` },
+        x.vs.replace("vs ", "").replace("@ ", "@"), el("b", { text: wkShort(x) })));
+    }
+    body.append(tr);
+  }
+  t.append(el("thead", {}, hr), body);
+  return el("div", { class: "wk" }, t);
+}
+const wkToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+function wkDay(d) {
+  const bd = el("div", { class: "bd" }), row = el("div", { class: "wk-day" + (d.date === wkToday() ? " now" : "") }, el("div", { class: "dt" }, d.day, el("b", { text: d.num })), bd);
+  if (!d.games) { bd.append(el("p", { class: "none", text: "No NHL games" })); return row; }
+  const use = d.goalies.filter(g => g.use), rest = d.goalies.filter(g => !g.use && g.p > 0);
+  if (!use.length) bd.append(el("p", { class: "none", text: d.goalies.length ? "None of your goalies start" : "None of your goalies play" }));
+  for (const g of use) bd.append(el("div", { class: "wk-g" }, el("b", {}, plink(g.name)), el("span", { text: `${g.vs} · ${g.start} · ${wkSure(g)}` })));
+  if (rest.length) bd.append(el("p", { text: `Backup plan: ${rest.sort((a, b) => b.exp - a.exp).map(g => `${last(g.name)} (${g.vs}, ${g.start}, ${wkChance(g)})`).join(", ")}` }));
+  const k = d.skaters, nF = k.F.length, nD = k.D.length, open = 15 - nF - nD - k.UTIL.length;
+  bd.append(el("details", {}, el("summary", { text: `Skaters: ${nF} of 9 F, ${nD} of 5 D${k.UTIL.length ? ", UTIL filled" : ""}${k.sits.length ? ` · ${k.sits.length} must sit` : open ? ` · ${open} open` : " · full"}` }),
+    ...[["Forwards", k.F], ["Defence", k.D], ["Utility", k.UTIL], ["No room for", k.sits]].filter(([, v]) => v.length).map(([t, v]) => el("p", { text: `${t}: ${v.join(", ")}` }))));
+  return row;
+}
+function renderStarts() {
+  const W = DATA.starts, box = document.getElementById("starts"), seg = document.getElementById("wk-pick");
+  box.textContent = ""; seg.textContent = "";
+  document.getElementById("wk-pick-wrap").hidden = !W;
+  if (!W) { box.append(el("p", { class: "empty", text: "The week view could not be built this time because the NHL schedule was unreachable. It tries again on the next refresh." })); return; }
+  if (WK.i === null) WK.i = wkToday() > W.weeks[0].end ? 1 : 0;
+  W.weeks.forEach((w, i) => { const b = el("button", { type: "button", "aria-pressed": String(i === WK.i), text: w.label });
+    b.addEventListener("click", () => { WK.i = i; renderStarts(); }); seg.append(b); });
+  const w = W.weeks[WK.i];
+  box.append(wkGrid(w), el("p", { class: "note", text: "Green means put him in a G slot. A percentage is an estimate of his chance to start; teams usually name a goalie the day of the game. The number under each name is his season pts/start." }));
+  const days = w.days.filter(d => d.date >= wkToday()), past = w.days.filter(d => d.date < wkToday());
+  box.append(el("p", { class: "ctl-label", text: "Day by day" }), el("div", {}, ...days.map(wkDay)));
+  if (past.length) box.append(el("details", { class: "more" }, el("summary", { text: "Earlier this week" }), el("div", {}, ...past.map(wkDay))));
+  box.append(el("details", { class: "more" }, el("summary", { text: "How this works" }), el("div", {},
+    el("p", { class: "row", text: "Confirmed and likely starters come from Daily Faceoff and ESPN. For every other game, the chance comes from how many of his team's last 10 games he started, whether he started the one before, and back-to-backs, where the same goalie rarely starts both." }),
+    el("p", { class: "row", text: "The two G slots go to the goalies with the most expected points: chance to start times what the model expects per start. When two are within half a point, the one scoring more per start this season goes in." }),
+    el("p", { class: "row", text: `Last 10 team games started: ${W.goalies.map(g => `${last(g.name)} ${g.last10}`).join(", ")}.` }),
+    el("p", { class: "row", text: `Skater counts leave out hurt players${W.out.length ? ` (${W.out.join(", ")})` : ""}. If a player is due back, he is added once ESPN clears him.` }),
+    el("p", { class: "row", text: `Built ${etTime(W.built)} ET. It updates with the morning build and every lineup refresh.${W.errors.length ? ` Unavailable: ${W.errors.join("; ")}.` : ""}` }))));
 }
 const SLOT_INFO = { F: ["Forwards", 9], D: ["Defence", 5], UTIL: ["Utility (any skater)", 1], G: ["Goalies", 2] };
 function renderLineup() {
@@ -1516,7 +1614,7 @@ function renderPlayer(name) {
 }
 
 // ---------- Top navigation ----------
-const VIEWS = ["lineup", "moves", "health", "players"];
+const VIEWS = ["lineup", "starts", "moves", "health", "players"];
 function showView(v, push) {
   if (v && v.startsWith("player/")) {
     const name = decodeURIComponent(v.slice(7));
@@ -1545,7 +1643,7 @@ function renderScore() {
   const starters = DATA.mine.filter(p => p.model && healthy(p) && ACTIVE_SLOTS.has(p.slot));
   const still = starters.reduce((s, p) => s + (p.proj_week || 0), 0);
   const diff = m.me - m.opp_pts;
-  const end = m.ends || DATA.week_end;
+  const end = m.ends || DATA.starts_end;
   const daysLeft = Math.max(0, Math.round((new Date(end) - new Date(DATA.as_of)) / 864e5) + 1);
   b.append(el("div", { class: "lab", text: `Week ${m.week} · ends ${dayName(end)}` }));
   b.append(el("div", { class: "teams" },
@@ -1845,7 +1943,7 @@ else {
   document.getElementById("q").addEventListener("input", e => { S.q = e.target.value.trim().toLowerCase(); renderRoster(); renderFA(); });
   document.getElementById("adv").addEventListener("change", e => { S.adv = e.target.checked; render(); });
   try { const t = localStorage.getItem("gm-tab2"); if (["roster", "fa", "trades", "about"].includes(t)) S.tab = t; } catch (_) {}
-  renderScore(); renderLineup(); renderMeta(); renderMoves(); renderAlerts(); renderSignals(); render(); updateBadges();
+  renderScore(); renderLineup(); renderStarts(); renderMeta(); renderMoves(); renderAlerts(); renderSignals(); render(); updateBadges();
   document.getElementById("viewnav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showView(b.dataset.view, true); });
   window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
   attachSearch(document.getElementById("ps-q"), document.getElementById("ps-list"), p => openPlayer(p.name));

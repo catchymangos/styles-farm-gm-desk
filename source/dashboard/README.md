@@ -54,3 +54,7 @@ The Moves tab shows the top 3 of the same plan (Sameer chose this 2026-12-09), s
   (`adddrop.goalie_points_confirmed`, `search.GOALIE_MODE = "confirmed"`), so a 3rd/4th goalie gets credit for
   the nights he fills. The plan also enforces ESPN's 4-goalie roster limit. Effect on 12-09: same plan,
   smaller goalie-drop gains (McAvoy for Gustavsson +85 to +65, Laferriere for Markstrom +45 to +35).
+
+## Goalie starts, this week and next (added 2026-12-21)
+Sameer asked for a dedicated week view of projected starters because ESPN's auto lineup handles his goalies badly. `starts.py` (called by build.py in both the full build and `--lineup-only`, no extra step) writes `DATA.starts`, shown on the Starts tab: a goalie-by-day grid, then each day's two goalies, the backup plan, and how many skater slots are filled.
+Named starters come from Daily Faceoff and ESPN (3 days out). Every other game gets a chance of starting from how often a goalie with the same share of his team's last 10 starts got the next game, by whether he started the last one and by back-to-backs (last season plus this one). `research/start_chance.py` checks it: rates from 2025-26 scored on 2026-27 beat the plain last-10 share at 1 to 4 games ahead (Brier 0.202 vs 0.239 one game ahead), and the stated chances match the results within about 4 points. Slots go to chance x model pts/start; within 0.5 points, the better season pts/start wins. Starts since the saved game tables come from NHL box scores. Tests: tests/test_starts.py.

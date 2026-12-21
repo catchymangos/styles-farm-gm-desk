@@ -229,6 +229,16 @@ def write_page(data: dict) -> None:
 ESPN_FIELDS = ("team", "pos", "slot", "injury", "espn_ppg", "espn_gp", "owned")
 
 
+def starts_view(mine: list[dict]) -> dict | None:
+    """Projected goalie starters and skater counts for this week and next; None if the NHL schedule is unreachable."""
+    try:
+        import starts
+        return starts.build(mine)
+    except Exception as e:  # noqa: BLE001
+        print("Goalie starts view unavailable:", e, file=sys.stderr)
+        return None
+
+
 def lineup_only(a) -> None:
     """Intraday refresh (game-day checks and the page's Refresh button). Keeps the last full build's model
     numbers and free-agent pull; swaps in the fresh ESPN roster (slots, injuries, adds/drops), the matchup
@@ -284,6 +294,7 @@ def lineup_only(a) -> None:
         data["lineup"] = lu.build(mine)
     except Exception as e:  # noqa: BLE001
         print("Lineup advice unavailable (kept the previous one):", e, file=sys.stderr)
+    data["starts"] = starts_view(mine) or data.get("starts")
     now = datetime.now(timezone.utc).isoformat(timespec="minutes")
     data["lineup_refreshed"] = now
     data["roster_pulled"] = data["fresh"]["pulled"]["roster"]
@@ -418,6 +429,7 @@ def main(argv=None):
         matchup=load_matchup(),
         scoring=dict(skaters=SK_W, goalies=G_W),
         mine=mine, free_agents=fas, trades=trade_offers, lineup=day_plan, scout=scout_data, search=search_data,
+        starts=starts_view(mine),
     )
     data["lineup_refreshed"] = data["built"]
     write_page(data)
