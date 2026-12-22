@@ -47,8 +47,8 @@ changes, so this row has no separate held-out test.
 - NHL shift charts for every regular-season game from 2020-21 to 2026-12-21, about 8,000 games, second by second. Where the chart
   was empty (about 46% of this season so far, 57 games of 2024-25) the NHL HTML time-on-ice reports were used. Coaches come
   from the NHL game pages.
-- Features use only games before each week. The model was fitted on earlier seasons only. Flags were defined on 2021-22 to
-  2024-25 and then read on 2025-26 and 2026-27. Ranges resample players (coaches: resample coaching changes).
+- Features use only games before each week. The model was fitted on earlier seasons only. The 12 flags were set before any result was
+  seen, then read on 2021-22 to 2024-25 and on 2025-26 and 2026-27 (held out) side by side. Ranges resample players (coaches: resample coaching changes).
 - "Already expected" is a breakout chance from the model's projection and the season average, fitted without the season
   being scored and levelled to that season's overall breakout rate.
 
