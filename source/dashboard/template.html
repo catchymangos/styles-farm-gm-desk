@@ -338,6 +338,11 @@ ul.why li { margin: 0 0 8px; }
 .todo b a { color: inherit; }
 .filters select, .filters label { font-size: 14px; }
 .filters select { min-height: 36px; border: 1px solid var(--line-2); border-radius: 9px; padding: 4px 8px; background: var(--surface); color: var(--text); margin-left: 6px; }
+.radar { display: flex; flex-direction: column; }
+.radar h3 { font-size: 17px; margin: 14px 0 4px; }
+.radar .rr { padding: 9px 0; border-top: 1px solid var(--hair, var(--line)); }
+.radar .rr .n { float: right; margin-left: 12px; font-weight: 700; }
+.radar .rr span.w { display: block; font-size: 15px; color: var(--muted); }
 </style>
 <div class="app" id="wrap">
   <header class="appbar">
@@ -1465,6 +1470,20 @@ function moveCard(m, i, n, taken) {
   }
   return art;
 }
+// Breakout watch (fmodel/breakout.py): whose role is changing, how likely a jump is, and why.
+function radarParts() {
+  const R = DATA.radar;
+  if (!R || !(R.free.length || R.hot.length || R.mine.length)) return null;
+  const f2 = x => x.toFixed(2);
+  const row = (p, odds) => el("div", { class: "rr" }, odds ? el("span", { class: "n", text: `${Math.round(p.chance * 100)}%` }) : null,
+    plink(p.name), ` ${p.team}, ${f2(p.season)} pts/gm, last 5 at ${f2(p.last5)}`, ...p.why.map(t => el("span", { class: "w", text: t + "." })));
+  const out = [el("p", { class: "note", text: "The percentage is the chance he scores at least 0.5 pts/gm above his season average over the next four weeks. In the last two seasons about 1 in 3 of the watch's top names did, against 1 in 9 of all regulars and 1 in 8 of the hottest players. It finds candidates; the moves above still decide who to add." })];
+  const part = (title, list, odds) => { if (list.length) out.push(el("h3", { text: title }), ...list.map(p => row(p, odds))); };
+  part("Free agents who could jump", R.free, true);
+  part("Hot free agents with nothing behind it", R.hot, false);
+  part("Changing on your roster", R.mine, false);
+  return out;
+}
 function renderPickups() {
   const box = $("pickups"); box.textContent = "";
   box.append(...freshBanners());
@@ -1485,6 +1504,8 @@ function renderPickups() {
     if (all.held && all.held.length) side.append(el("section", { class: "card" }, foldBox("Moves left out", { small: plural(all.held.length, "move"), sub: "The model liked these, but the numbers behind them don't hold up" },
       ...all.held.map(m => el("p", {}, el("b", { text: `Add ${m.add.name} for ${m.drop.name}. ` }), `${cap(m.why)}.`)))));
   }
+  const radar = radarParts();
+  if (radar) main.append(card("Breakout watch", null, el("div", { class: "radar" }, ...radar)));
   side.append(card("Before you claim", null, el("p", { class: "small", text: "Check ESPN's undroppable list and how many of your 7 adds per matchup are left." })));
   const meta = metaCard(); if (meta) side.append(meta);
 }

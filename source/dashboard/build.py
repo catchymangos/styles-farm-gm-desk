@@ -181,7 +181,7 @@ def player_row(rec: dict, table: pd.DataFrame, mp: pd.DataFrame | None, nxt: pd.
     if m is None:
         return row
     row.update(
-        model_team=m["team"], games_today=int(today.get(m["team"], 0)) if today is not None else None, gp=int(m["gp"] or 0), games_week=int(m["games_week"]), games_next=int(nxt.get(m["team"], 0)),
+        model_team=m["team"], pid=int(m["playerId"]), games_today=int(today.get(m["team"], 0)) if today is not None else None, gp=int(m["gp"] or 0), games_week=int(m["games_week"]), games_next=int(nxt.get(m["team"], 0)),
         games_ros=int(m["games_ros"]), proj_week=num(m["proj_week"]), proj_ros=num(m["proj_ros"], 1), flag=m["flag"] or "",
     )
     if k == "G":
@@ -394,6 +394,13 @@ def main(argv=None):
         print("Player search unavailable:", e, file=sys.stderr)
         search_data = None
 
+    try:  # breakout watch: whose role is changing, and why
+        from fmodel import breakout
+        radar = breakout.view(breakout.watch(table, as_of), mine, fas)
+    except Exception as e:  # noqa: BLE001
+        print("Breakout watch unavailable:", e, file=sys.stderr)
+        radar = None
+
     trade_offers = []
     if teams:
         mine_names = {r["name"] for r in mine}
@@ -418,7 +425,7 @@ def main(argv=None):
         xg_source="MoneyPuck season summary" if mp is not None else None,
         matchup=load_matchup(),
         scoring=dict(skaters=SK_W, goalies=G_W),
-        mine=mine, free_agents=fas, trades=trade_offers, lineup=day_plan, scout=scout_data, search=search_data,
+        mine=mine, free_agents=fas, trades=trade_offers, lineup=day_plan, scout=scout_data, search=search_data, radar=radar,
     )
     data["lineup_refreshed"] = data["built"]
     write_page(data)
