@@ -130,6 +130,15 @@ main { max-width: 1120px; margin: 0 auto; padding: 16px; }
 .verb.activate, .verb.ir { background: var(--accent-soft); color: var(--accent); }
 .verb.note { background: var(--surface-2); color: var(--muted); }
 .todo .t { flex: 1; min-width: 0; }
+.todo li.done .t b { text-decoration: line-through; color: var(--muted); }
+.verb.add { background: var(--good-soft); color: var(--good); }
+.verb.done { background: var(--surface-2); color: var(--muted); }
+.odds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.odds div { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+.odds b { display: block; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.odds span { display: block; font-size: 12px; color: var(--muted); line-height: 1.3; }
+.odds .up b { color: var(--good); }
+
 .todo .t b { display: block; font-weight: 600; }
 .todo .t span { display: block; color: var(--muted); font-size: 14px; }
 .allset { display: flex; gap: 12px; align-items: center; }
@@ -347,6 +356,9 @@ ul.why li { margin: 0 0 8px; }
         <button type="button" data-view="tonight" aria-current="page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M8.5 14.5l2.2 2.2 4.8-4.7"/></svg>
           <span>Tonight</span><i class="badge" id="badge-tonight" hidden></i></button>
+        <button type="button" data-view="week">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+          <span>This week</span><i class="badge" id="badge-week" hidden></i></button>
         <button type="button" data-view="pickups">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4"/><path d="M17 20V4M13 8l4-4 4 4"/></svg>
           <span>Pickups</span><i class="badge" id="badge-pickups" hidden></i></button>
@@ -376,6 +388,15 @@ ul.why li { margin: 0 0 8px; }
           </div></section>
           <div id="tonight-side"></div>
         </div>
+      </div>
+    </div>
+
+    <div class="view" data-view="week" hidden>
+      <div class="page-title"><h1>This week</h1><p>How to win this matchup with the adds you have left.</p></div>
+      <div class="grid2">
+        <div class="a-top" id="week-top"></div>
+        <div class="a-main" id="week-main"></div>
+        <div class="a-side" id="week-side"></div>
       </div>
     </div>
 
@@ -1217,6 +1238,12 @@ function renderMatchup() {
     : `They would need about ${fmt(diff + still, 0)} more points to catch you.`;
   c.append(el("p", { class: "mu-line" }, ptag(diff >= 0 ? `Ahead by ${fmt(diff, 1)}` : `Behind by ${fmt(-diff, 1)}`, diff >= 0 ? "good" : "bad"),
     `${left}. Your lineup should add about ${fmt(still, 0)} more. ${tail}`));
+  const W = DATA.week;
+  if (W && W.proj) {
+    const go = el("a", { class: "more-btn", href: "#week", style: "display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:12px" },
+      W.with_plan && W.with_plan.win > W.proj.win ? `Win chance ${pct(W.proj.win)}, or ${pct(W.with_plan.win)} with this week's plan` : `Win chance ${pct(W.proj.win)}. See this week's plan`);
+    c.append(go);
+  }
   box.append(c);
 }
 
@@ -1718,9 +1745,9 @@ function aboutCard() {
 }
 
 // ---------- Player page ----------
-const VIEWS = ["tonight", "pickups", "team", "players"];
+const VIEWS = ["tonight", "week", "pickups", "team", "players"];
 const OLD_VIEW = { lineup: "tonight", moves: "pickups", health: "team" };
-const VIEW_NAME = { tonight: "Tonight", pickups: "Pickups", team: "My team", players: "Players" };
+const VIEW_NAME = { tonight: "Tonight", week: "This week", pickups: "Pickups", team: "My team", players: "Players" };
 function openPlayer(name) {
   const cur = location.hash.slice(1);
   if (!cur.startsWith("player/")) PS.prev = VIEWS.includes(cur) ? cur : (OLD_VIEW[cur] || PS.prev || "tonight");
@@ -1843,6 +1870,78 @@ function renderPlayer(name) {
   box.append(more);
 }
 
+// ---------- This week ----------
+// DATA.week comes from dashboard/week.py at the morning build: the matchup projected to Sunday,
+// win odds, and a day-by-day add/drop plan that fills empty slots with the adds left this week.
+// Moves done in ESPN since the build show as done (the roster is compared with the build's).
+function weekState() {
+  const W = DATA.week;
+  if (!W) return null;
+  const now = new Set(DATA.mine.map(p => p.name)), then = new Set(W.roster || []);
+  const newNames = [...now].filter(n => then.size && !then.has(n));
+  const isDone = m => m.add ? now.has(m.add) && (!m.drop || !now.has(m.drop)) : !!m.drop && !now.has(m.drop);
+  const firstDone = (W.first || []).every(f => {
+    const p = DATA.mine.find(x => x.name === f.name);
+    return p && p.slot !== "IR" || (f.drop && !now.has(f.drop));
+  });
+  const used = (W.adds.used || 0) + newNames.length;
+  return { W, newNames, isDone, firstDone, used, left: Math.max(0, W.adds.cap - used) };
+}
+const pct = x => Math.round(x * 100) + "%";
+function renderWeek() {
+  const top = $("week-top"), main = $("week-main"), side = $("week-side");
+  top.textContent = ""; main.textContent = ""; side.textContent = "";
+  const st = weekState();
+  if (!st) { main.append(card(null, null, el("p", { class: "empty", text: "The weekly plan wasn't built this morning. The Pickups screen still has the season plan." }))); return; }
+  const { W, isDone, firstDone, used, left } = st, P = W.proj, WP = W.with_plan;
+
+  // Score now and where it's heading
+  const c = el("section", { class: "card mu", "aria-label": "Projected result" },
+    el("div", { class: "mu-top" }, el("span", { text: `Week ${W.week} against ${W.opp}` }), el("span", { text: `Ends ${dayName(W.ends)}` })),
+    el("div", { class: "mu-row me" }, el("span", { text: "Styles Farm, now and projected" }), el("b", { text: `${fmt(W.score.me, 1)} → ${fmt(P.me_final, 0)}` })),
+    el("div", { class: "mu-row" }, el("span", { text: `${W.opp}, now and projected` }), el("b", { text: `${fmt(W.score.opp, 1)} → ${fmt(P.opp_final, 0)}` })));
+  const odds = el("div", { class: "odds" }, el("div", {}, el("b", { text: pct(P.win) }), el("span", { text: "Chance to win with the lineup you have" })));
+  if (WP) odds.append(el("div", { class: WP.win > P.win ? "up" : "" }, el("b", { text: pct(WP.win) }), el("span", { text: `With the plan below, about ${fmt(WP.me_final, 0)} points` })));
+  c.append(odds);
+  c.append(el("p", { class: "note", text: `Adds used this week: ${used} of ${W.adds.cap}${W.adds.known ? "" : " (count not confirmed)"}. Built ${etTime(DATA.espn_pulled || DATA.as_of)}; odds are a rough guide, since a single night swings a lot.` }));
+  top.append(c);
+
+  // First step and the plan
+  const items = [];
+  for (const f of W.first || []) {
+    const done = firstDone;
+    items.push(el("li", { class: done ? "done" : "" }, el("span", { class: "verb " + (done ? "done" : "activate"), text: done ? "Done" : "First" }),
+      el("span", { class: "t" }, el("b", {}, "Move ", plink(f.name), " out of IR", f.drop ? ", drop " : "", f.drop ? plink(f.drop) : ""),
+        el("span", { text: f.why }))));
+  }
+  for (const m of W.plan || []) {
+    const done = isDone(m);
+    const sub = [`${dayName(m.date)}`, m.add_games ? `${m.add} plays ${m.add_games}` : null,
+      `about ${sgn(m.week, 1)} this week`, `${sgn(m.ros, 0)} rest of season`, m.drop_call === "Streamer" ? `${m.drop} was a stream` : null].filter(Boolean).join(" · ");
+    items.push(el("li", { class: done ? "done" : "" }, el("span", { class: "verb " + (done ? "done" : "add"), text: done ? "Done" : "Add" }),
+      el("span", { class: "t" }, el("b", {}, plink(m.add), ` (${m.add_team} ${m.add_pos}) for `, plink(m.drop)), el("span", { text: sub }))));
+  }
+  let planCard;
+  if (!W.adds_ok) planCard = card("The plan", null, el("p", { class: "empty", text: "The free-agent list was too old this morning to plan adds. Refresh the lineup, or check Pickups after the next build." }));
+  else if (!items.length) planCard = card("The plan", null, el("p", { class: "empty", text: left ? "No add gains enough this week without costing you later in the season. Keep the lineup as it is." : "No adds left this week." }));
+  else planCard = card("The plan", `In order. Each add only drops a player the desk already says to replace, or an earlier stream.`, el("ul", { class: "todo" }, ...items));
+  main.append(planCard);
+  const offPlan = st.newNames.filter(n => !(W.plan || []).some(m => m.add === n));
+  if (offPlan.length) main.append(card(null, null, el("p", { class: "note", style: "margin:0", text: `New on the roster since this plan was built: ${andList(offPlan)}. The plan above doesn't account for them yet.` })));
+  main.append(foldBox("How the plan is made", {},
+    el("p", { class: "note", text: `The model plays out each remaining night with your best legal lineup, and does the same for ${W.opp}. A move is listed when it adds at least ${fmt(W.rules.week_min, 1)} points this week and the whole plan costs no more than ${fmt(-W.rules.ros_floor, 0)} points over the rest of the season. Players the desk says to keep are never dropped.` }),
+    el("p", { class: "note", text: "Free agents come from this morning's ESPN pull. Someone may have taken one since, so check ESPN before you add." })));
+
+  // Nights
+  const rows = (W.nights || []).map(n => el("tr", {}, el("th", { scope: "row", text: dayName(n.date) }),
+    el("td", { text: String(n.games) }), el("td", { text: String(n.skaters) }),
+    el("td", { text: ["F", "D", "UTIL"].map(k => n.open[k] ? `${n.open[k]} ${k}` : "").filter(Boolean).join(", ") || "None" }),
+    el("td", { class: n.me >= n.opp ? "pos-txt" : "neg-txt", text: `${fmt(n.me, 1)} – ${fmt(n.opp, 1)}` })));
+  side.append(card("Nights left", "Your lineup as it stands, before the plan", el("table", { class: "side" },
+    el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "Night" }), el("th", { scope: "col", text: "Games" }), el("th", { scope: "col", text: "Your skaters" }), el("th", { scope: "col", text: "Empty" }), el("th", { scope: "col", text: "Points, you – them" }))),
+    el("tbody", {}, ...rows))));
+}
+
 // ---------- Navigation ----------
 function showView(v, push) {
   if (v && v.startsWith("player/")) {
@@ -1864,6 +1963,8 @@ function updateBadges() {
   setBadge("badge-tonight", d ? d.changes.filter(c => c.action !== "note" && !c.locked).length : 0);
   setBadge("badge-pickups", ADDS_OK ? Math.min(3, (planMoves() || bestMoves("ros")).length) : 0);
   setBadge("badge-team", injuryItems().filter(x => x.act).length);
+  const ws = weekState();
+  setBadge("badge-week", ws && ws.W.adds_ok ? (ws.firstDone ? 0 : (ws.W.first || []).length) + (ws.W.plan || []).filter(m => !ws.isDone(m) && m.date <= (DATA.lineup && DATA.lineup.days && DATA.lineup.days[0] ? DATA.lineup.days[0].date : DATA.as_of)).length : 0);
 }
 
 // Refresh button: only inside Claude (the artifact), where the page can start Sameer's on-demand
@@ -1902,7 +2003,7 @@ async function setupRefresh() {
 
 if (!DATA) { $("wrap").append(el("p", { class: "note", text: "No data embedded. Run python dashboard/build.py to build this page." })); }
 else {
-  renderStamp(); renderMatchup(); renderTonight(); renderPickups(); renderTeam(); renderPlayers(); renderTables(); updateBadges();
+  renderStamp(); renderMatchup(); renderTonight(); renderWeek(); renderPickups(); renderTeam(); renderPlayers(); renderTables(); updateBadges();
   setupRefresh();
   $("tabbar").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showView(b.dataset.view, true); });
   window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
