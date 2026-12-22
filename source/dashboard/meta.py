@@ -16,7 +16,9 @@ TABLES = Path(__file__).resolve().parent.parent / "data" / "tables"
 
 
 def _seasons():
-    return sorted(p.name.split("_")[1].split(".")[0] for p in TABLES.glob("skaters_*.csv.gz"))
+    # only seasons with skaters AND goalies: older skater-only files exist for the pickup model
+    ids = lambda k: {p.name.split("_")[1].split(".")[0] for p in TABLES.glob(f"{k}_*.csv.gz")}
+    return sorted(ids("skaters") & ids("goalies"))
 
 
 def history() -> dict:

@@ -239,6 +239,29 @@ def starts_view(mine: list[dict]) -> dict | None:
         return None
 
 
+def paper_team(day: str, mine: list[dict], fas: list[dict], sched: pd.DataFrame | None = None) -> None:
+    """Shadow mode for the add planner (shadow.py). Never shown on the page; a failure never stops a build."""
+    try:
+        import lineup as lu
+        import shadow
+        kept = shadow.STATE.parent / "sched.csv"
+        if sched is not None:
+            kept.parent.mkdir(exist_ok=True)
+            sched[sched["date"] >= pd.Timestamp(day)][["team", "date", "opp", "home"]].to_csv(kept, index=False)
+        elif not kept.exists():
+            return
+        errors: list[str] = []
+        games, starters = lu.live_sources(day, errors, [])
+        now = datetime.now(timezone.utc)
+        started = {t for g in games if g["start"] <= now for t in (g["home"], g["away"])}
+        taken = fresh.taken()
+        claimed = {r["name"] for r in fas if fresh.norm(r["name"]) in taken}
+        entry = shadow.run(mine, [r for r in fas if r["name"] not in claimed], pd.read_csv(kept, parse_dates=["date"]), day, starters, started, taken)
+        print(f"Paper team: {len(entry['moves'])} moves today, {entry['adds_used']} adds this week (shadow only)")
+    except Exception as e:  # noqa: BLE001
+        print("Paper team not updated:", e, file=sys.stderr)
+
+
 def lineup_only(a) -> None:
     """Intraday refresh (game-day checks and the page's Refresh button). Keeps the last full build's model
     numbers and free-agent pull; swaps in the fresh ESPN roster (slots, injuries, adds/drops), the matchup
@@ -299,6 +322,8 @@ def lineup_only(a) -> None:
     data["lineup_refreshed"] = now
     data["roster_pulled"] = data["fresh"]["pulled"]["roster"]
     write_page(data)
+    if data["fresh"]["adds_ok"]:
+        paper_team(a.date, mine, data["free_agents"])
     dropped = sorted(set(old) - names)
     print(f"Lineup refresh: {len(mine)} rostered ({len(new)} new: {', '.join(r['name'] for r in new) or 'none'}; "
           f"gone: {', '.join(old[k]['name'] for k in dropped) or 'none'}); matchup {'updated' if m else 'kept'}; "
@@ -433,6 +458,14 @@ def main(argv=None):
     )
     data["lineup_refreshed"] = data["built"]
     write_page(data)
+    if fresh_check["adds_ok"]:
+        paper_team(a.date, mine, fas, ctx["sched"])
+        try:
+            import lineup as lu
+            import snapshot
+            snapshot.save(a.date, mine, fas, teams, scout_data, lu.gd.safe(lu.gd.espn_injury_news))
+        except Exception as e:  # noqa: BLE001
+            print("Daily snapshot not saved:", e, file=sys.stderr)
     unmatched = [r["name"] for r in mine + fas if not r.get("model")]
     print(f"Built dashboard: {len(mine)} rostered, {len(fas)} free agents; no model data for: {', '.join(unmatched) or 'none'}")
     if not a.no_pages:
