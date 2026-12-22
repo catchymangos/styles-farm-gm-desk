@@ -7,7 +7,8 @@ How sure we are of each start:
 2. Every other game gets a chance of starting from `start_rates`: how often, last season and this one, a goalie
    with his share of his team's last 10 starts got the next game, split by whether he started the previous game
    and by back-to-backs (the same goalie almost never starts both halves). Chances are carried forward game by game.
-On days with betting odds out for all of your goalies' games, pts/start is adjusted for them (odds.py).
+On days with betting odds out for all of your goalies' games, pts/start is adjusted for them (odds.py). Every other
+day is adjusted for who each goalie faces and home ice (opponent.py).
 The two goalie slots go to the most expected points (chance of starting x model pts/start). Goalies within
 TIE points of each other are too close to separate, so the one scoring more per start this season gets the slot.
 A goalie who does not play scores 0, so an open slot always goes to anyone with a real chance.
@@ -25,6 +26,7 @@ import pandas as pd
 
 import lineup as lu
 import odds
+import opponent
 
 gd = lu.gd
 TABLES = Path(__file__).resolve().parent.parent / "data" / "tables"
@@ -205,7 +207,8 @@ def build(mine: list[dict], now: dt.datetime | None = None) -> dict:
         chances = chain(share, float(bool(last10) and last10[-1] == pid), spots, known, rates)
         for d, g in games:
             home = g["home"] == t
-            row = dict(name=p["name"], team=t, season=p.get("espn_ppg"), value=lu.goalie_value(p)[0], value_src=lu.goalie_value(p)[1], vs=("vs " if home else "@ ") + (g["away"] if home else g["home"]),
+            opp = g["away"] if home else g["home"]
+            row = dict(name=p["name"], team=t, opp=opp, home=home, season=p.get("espn_ppg"), value=lu.goalie_value(p)[0], value_src=lu.goalie_value(p)[1], vs=("vs " if home else "@ ") + opp,
                        start=g["start"].strftime("%-I:%M %p"), at=g["start"].isoformat(), locked=g["start"] <= now)
             if d in done:
                 started = done[d] == pid
@@ -216,6 +219,7 @@ def build(mine: list[dict], now: dt.datetime | None = None) -> dict:
             by_day.setdefault(d, []).append(row)
 
     skaters = [p for p in mine if p["kind"] != "G" and p["slot"] != "IR" and lu._status(p) not in lu.OUT_STATUS]
+    form = gd.safe(opponent.load_form, now.year if now.month >= 9 else now.year - 1, errors=errors, label="team tables") or {}
     weeks = []
     for w, label in enumerate(("This week", "Next week")):
         first = monday + dt.timedelta(days=7 * w)
@@ -223,11 +227,14 @@ def build(mine: list[dict], now: dt.datetime | None = None) -> dict:
         for i in range(7):
             d = first + dt.timedelta(days=i)
             games, gs = sched.get(d.isoformat(), []), by_day.get(d.isoformat(), [])
+            new = {}
             if len(gs) > 1 and d.isoformat() in live:
                 chances = gd.safe(odds.win_chances, d.isoformat(), {g["team"] for g in gs}, errors=errors, label="ESPN betting odds") or {}
                 new = odds.goalie_values([(g["name"], g["team"], g["value"], g["value_src"]) for g in gs], chances)
-                for g in gs:
-                    g["value"] = new.get(g["name"], g["value"])
+            if not new and d >= today:
+                new = opponent.goalie_values([(g["name"], g["opp"], g["home"], g["value"], g["value_src"]) for g in gs], form)
+            for g in gs:
+                g["value"] = new.get(g["name"], g["value"])
             share_net(gs)
             pick_slots(gs)
             gs.sort(key=lambda g: (not g["use"], g["at"]))

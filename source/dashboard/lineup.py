@@ -4,7 +4,7 @@ For each day (Toronto date) it picks the best legal ESPN lineup from the current
 9 F, 5 D, 1 UTIL (any skater), 2 G, the rest on the bench. Skaters are ranked by the
 project's model rate (pts/gm under league scoring); goalies are ranked by how sure we are
 that they start tonight (confirmed > likely > projected > unknown > backup), then by model
-pts/start, adjusted for that game's betting odds when they are out (odds.py). It also lists who has no game, who is hurt, what to change in ESPN, and
+pts/start, adjusted for that game's betting odds when they are out (odds.py), otherwise for the opponent and home ice (opponent.py). It also lists who has no game, who is hurt, what to change in ESPN, and
 conflicts such as your goalie facing a team that has your skaters on it.
 
 Live sources (same as the game-day alerts, via ../gameday/gameday.py): NHL schedule,
@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "gameday"))
 import gameday as gd  # noqa: E402
 import odds  # noqa: E402
+import opponent  # noqa: E402
 
 TZ = gd.TZ
 SLOTS = {"F": 9, "D": 5, "UTIL": 1, "G": 2}
@@ -142,6 +143,8 @@ def plan_day(mine, date, label, now, news, errors_all):
         players.append(q)
     if _add_odds(players, date, errors):
         used.append("ESPN betting odds")
+    else:
+        _add_opponent(players, date, errors)
 
     live = _live(players, games, by_team, now, errors) if any(_started(g, now) for g in games) else None
     errors_all += [e for e in errors if e not in errors_all]
@@ -262,6 +265,17 @@ def _add_odds(players, date, errors) -> bool:
             q.update(value=new[q["name"]], value_src="model + odds",
                      gstatus=f"{q['gstatus']}, team {chances[q['team']]:.0%} to win by the odds")
     return bool(new)
+
+
+def _add_opponent(players, date, errors) -> None:
+    """Without odds: re-value the day's goalies for who they face and home ice (opponent.py)."""
+    gs = [q for q in players if q["kind"] == "G" and q["plays"] and not q["out"]]
+    d = dt.date.fromisoformat(date)
+    teams = gd.safe(opponent.load_form, d.year if d.month >= 9 else d.year - 1, errors=errors, label="team tables") or {}
+    new = opponent.goalie_values([(q["name"], q["opp"], q["vs"].startswith("vs"), q["value"], q["value_src"]) for q in gs], teams)
+    for q in gs:
+        if q["name"] in new:
+            q.update(value=new[q["name"]], value_src="model + opponent")
 
 
 def _started(g, now):
