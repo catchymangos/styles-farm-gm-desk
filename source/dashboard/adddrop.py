@@ -13,8 +13,8 @@ Werenski once showed up as a free agent):
 Method
   Each player gets a value for every remaining day of the season: model pts/gm (fmodel, re-stacked) x
   availability on days his NHL team plays (goalies: pts/start x start share). Players listed IR/Out count 0
-  for --out-days, then return. ESPN-active players whose model availability is dragged down by games
-  already missed are treated as 90%+ available (they are healthy now).
+  for --out-days, then return. Players who dressed for their team's last game use the
+  learned chance of dressing (fmodel/pickup.py); ESPN-active players not back yet count as 90%+ available.
   A roster is scored by a daily lineup simulation: each day, best 9 F + 5 D + 1 UTIL skater + 2 G of the
   players with a game, so bench depth only counts on nights a starter is idle. Every add x drop swap is
   scored as the change in lineup points over three horizons: rest of this matchup week, next week, and
@@ -101,6 +101,16 @@ def league_names() -> set[str]:
 
 # ---------- daily value matrix ----------
 
+def _dress_chance(r: dict, days: pd.DatetimeIndex, out: bool):
+    """Chance a skater dresses on each day: the learned forecast (fmodel/pickup.py), this week's for the first
+    7 days and the rest-of-season one after. It was tested on players who dressed for their team's last game, so
+    anyone out, or listed healthy but not back yet, keeps the plain 90%: games already missed are not held
+    against him."""
+    if out or not r.get("dressed_last") or r.get("avail_ros") is None:
+        return 0.9 if out else max(r.get("avail") or 0.0, 0.9)
+    return np.where(days < days[0] + pd.Timedelta(days=7), r["avail_week"], r["avail_ros"])
+
+
 def value_matrix(rows: list[dict], sched: pd.DataFrame, days: pd.DatetimeIndex, out_days: int,
                  overrides: dict[str, int] | None = None) -> np.ndarray:
     """V[i, d] = expected fantasy points player i adds on day d if in the lineup."""
@@ -116,8 +126,7 @@ def value_matrix(rows: list[dict], sched: pd.DataFrame, days: pd.DatetimeIndex, 
         if r["kind"] == "G":
             per = r["rate"] or 0.0  # pts/start x start share = pts per team game
         else:
-            # healthy now (or once back): don't punish games already missed
-            per = (r["rate"] or 0.0) * (0.9 if miss else max(r.get("avail") or 0.0, 0.9))
+            per = (r["rate"] or 0.0) * _dress_chance(r, days, bool(miss))
         V[i] = mask * per
         if miss:
             V[i, days < days[0] + pd.Timedelta(days=miss)] = 0.0

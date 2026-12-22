@@ -191,9 +191,10 @@ def player_row(rec: dict, table: pd.DataFrame, mp: pd.DataFrame | None, nxt: pd.
                    proj_next=num(m["proj_fp_start"] * m["start_share"] * nxt.get(m["team"], 0)))
     else:
         row.update(rate=num(m["proj_fpg"]), season_fpg=num(m["fpg_season"]), avail=num(m["avail"]),
+                   avail_week=num(m["avail_week"], 3), avail_ros=num(m["avail_ros"], 3), dressed_last=bool(m["dressed_last"]),
                    toi=num(m["toi_proj"], 1), toi_change=num(m["toi_change"], 1), sh_z=num(m["sh_z"]),
                    next_opp=m.get("next_opp") or "",
-                   proj_next=num(m["proj_fpg"] * m["avail"] * nxt.get(m["team"], 0)))
+                   proj_next=num(m["proj_fpg"] * m["avail_ros"] * nxt.get(m["team"], 0)))
         if mp is not None and int(m["playerId"]) in mp.index:
             a = mp.loc[int(m["playerId"])]
             row.update(ixg60=num(a["ixg60"]), g_minus_xg=num(a["g_minus_xg"], 1), pp_toi=num(a["pp_toi_gp"]),
