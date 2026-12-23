@@ -67,3 +67,15 @@ Named starters come from Daily Faceoff and ESPN (3 days out). Every other game g
 
 ## Paper team and daily log (added 2026-12-22)
 `planner.py` picks weekly adds, skaters and goalies sharing the seven. It missed its bar (+0.9 points a week over the current advice, -1.8 to 3.4), so it is not on the page. `shadow.py` (called by build.py on every refresh) plays it on paper with the real free agents; `python dashboard/shadow.py` scores the paper team against the real one. `snapshot.py` (every full build) saves injuries, lines, ownership and rosters to `data/daily/<date>.json.gz`. Both write straight to the project folder, so there is nothing to copy back; set `GMDESK_STORE` to another folder when testing. Report: `reports/planner-2026-12-22.md`. Tests: `tests/test_planner.py`.
+
+## This week (added 2026-12-18)
+Sameer picked "This week mode" so the desk also plays to win the current matchup, not only the rest of the season. `week.py` (called by build.py after `search.build`, no extra step; `--lineup-only` keeps the morning's block) adds `DATA.week` and the page shows it on the This week tab, with a link from the Tonight matchup card.
+- **Projection.** The same daily best-lineup simulation as the add/drop scan, run for Styles Farm and for this week's opponent (their non-IR players), from today to the end of the matchup. Win odds use a normal approximation with variance = 3 x points still to come on both sides (weeks 1 to 11 had weekly variance about 2.8 x the mean).
+- **Adds left.** Counts Styles Farm adds in `espn/transactions.json` since the matchup's Monday (Toronto dates) against the 7 per week. The page adds anyone on today's roster who was not there at build time, so a move made after 5:47 AM is counted and shown as done.
+- **First step.** A healthy player sitting in the IR slot is listed first: ESPN blocks adds until he is moved out, and that needs a drop (no add used). The drop is the one that costs the least.
+- **Plan.** Night by night, the best free-agent add for that night onward, if it gains at least 1 point this week. Only players the desk already calls Replace, or a stream added earlier in the plan, can be dropped, and the whole plan may cost at most 10 points over the rest of the season. It respects the adds left and the 4-goalie limit. Free agents are healthy players on ESPN's free-agent list (no waivers); when the free-agent list is stale (fresh.py), no plan is made.
+- **Nights.** For each night left: NHL games, your skaters playing, empty F/D/UTIL slots, and expected points for both sides.
+- Tests: `tests/test_week.py` (synthetic league).
+
+## Page layout (merged 2026-12-22)
+`template.html` is the December layout (PR #14): Tonight, This week, Starts, Pickups, My team and Players, with a page for every player. The old names still work as links (#lineup, #moves, #health). Older sections of this file use the old names: Lineup is now Tonight, Moves is Pickups, News is My team. Starts (`DATA.starts`) and Breakout watch (`DATA.radar`, on Pickups) were carried over from the previous layout. Undo: copy the files in `backup/2026-12-22-before-this-week/dashboard/` back.

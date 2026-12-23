@@ -181,7 +181,7 @@ def player_row(rec: dict, table: pd.DataFrame, mp: pd.DataFrame | None, nxt: pd.
     if m is None:
         return row
     row.update(
-        model_team=m["team"], games_today=int(today.get(m["team"], 0)) if today is not None else None, gp=int(m["gp"] or 0), games_week=int(m["games_week"]), games_next=int(nxt.get(m["team"], 0)),
+        model_team=m["team"], pid=int(m["playerId"]), games_today=int(today.get(m["team"], 0)) if today is not None else None, gp=int(m["gp"] or 0), games_week=int(m["games_week"]), games_next=int(nxt.get(m["team"], 0)),
         games_ros=int(m["games_ros"]), proj_week=num(m["proj_week"]), proj_ros=num(m["proj_ros"], 1), flag=m["flag"] or "",
     )
     if k == "G":
@@ -191,9 +191,10 @@ def player_row(rec: dict, table: pd.DataFrame, mp: pd.DataFrame | None, nxt: pd.
                    proj_next=num(m["proj_fp_start"] * m["start_share"] * nxt.get(m["team"], 0)))
     else:
         row.update(rate=num(m["proj_fpg"]), season_fpg=num(m["fpg_season"]), avail=num(m["avail"]),
+                   avail_week=num(m["avail_week"], 3), avail_ros=num(m["avail_ros"], 3), dressed_last=bool(m["dressed_last"]),
                    toi=num(m["toi_proj"], 1), toi_change=num(m["toi_change"], 1), sh_z=num(m["sh_z"]),
                    next_opp=m.get("next_opp") or "",
-                   proj_next=num(m["proj_fpg"] * m["avail"] * nxt.get(m["team"], 0)))
+                   proj_next=num(m["proj_fpg"] * m["avail_ros"] * nxt.get(m["team"], 0)))
         if mp is not None and int(m["playerId"]) in mp.index:
             a = mp.loc[int(m["playerId"])]
             row.update(ixg60=num(a["ixg60"]), g_minus_xg=num(a["g_minus_xg"], 1), pp_toi=num(a["pp_toi_gp"]),
@@ -303,6 +304,7 @@ def lineup_only(a) -> None:
     for n in ((S.get("meta") or {}).get("nightly") or {}).get("nights") or []:
         if n.get("add"):
             offered.add(fn(n["add"]))
+    offered |= {fn(m.get("add") or "") for m in (data.get("week") or {}).get("plan") or []}
     gone = sorted(k for k in offered if k and k in taken)
     if gone:
         print(f"Availability changed since the free-agent pull ({', '.join(gone)}): running the full build.")
@@ -429,6 +431,26 @@ def main(argv=None):
         print("Player search unavailable:", e, file=sys.stderr)
         search_data = None
 
+    try:  # "This week": matchup projection, adds left and a stream plan for the nights left (week.py)
+        import week
+        tx = ESPN / "transactions.json"
+        week_data = week.build(mine, fas, teams, ctx["sched"], week_end, as_of, load_matchup(),
+                               json.loads(tx.read_text()).get("rows") if tx.exists() else None,
+                               adds_ok=fresh_check["adds_ok"],
+                               verdicts={n: r.get("verdict") or "" for n, r in ((search_data or {}).get("recs") or {}).items()})
+    except Exception as e:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        print("This week block unavailable:", e, file=sys.stderr)
+        week_data = None
+
+    try:  # breakout watch: whose role is changing, and why
+        from fmodel import breakout
+        radar = breakout.view(breakout.watch(table, as_of), mine, fas)
+    except Exception as e:  # noqa: BLE001
+        print("Breakout watch unavailable:", e, file=sys.stderr)
+        radar = None
+
     trade_offers = []
     if teams:
         mine_names = {r["name"] for r in mine}
@@ -453,8 +475,8 @@ def main(argv=None):
         xg_source="MoneyPuck season summary" if mp is not None else None,
         matchup=load_matchup(),
         scoring=dict(skaters=SK_W, goalies=G_W),
-        mine=mine, free_agents=fas, trades=trade_offers, lineup=day_plan, scout=scout_data, search=search_data,
-        starts=starts_view(mine),
+        mine=mine, free_agents=fas, trades=trade_offers, lineup=day_plan, scout=scout_data, search=search_data, radar=radar,
+        starts=starts_view(mine), week=week_data,
     )
     data["lineup_refreshed"] = data["built"]
     write_page(data)
