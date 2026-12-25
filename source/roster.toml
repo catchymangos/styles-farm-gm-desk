@@ -1,0 +1,13 @@
+# Sameer's Styles Farm roster (from ESPN screenshot 2026-11-12).
+# Use full names. Add "(TEAM)" if a name is ambiguous, e.g. "Sebastian Aho (CAR)".
+F = ["William Nylander", "David Pastrnak", "Mikko Rantanen", "Nazem Kadri", "Bo Horvat",
+     "Andrei Svechnikov", "Mason McTavish", "Joel Eriksson Ek", "Juraj Slafkovsky"]
+D = ["Rasmus Dahlin", "Devon Toews", "Mikhail Sergachev", "Seth Jones", "Thomas Harley"]
+UTIL = ["Colton Parayko"]
+G = ["Sergei Bobrovsky", "Jesper Wallstedt"]
+BENCH = ["Sidney Crosby", "Adam Fox", "Will Smith", "Ryan Nugent-Hopkins", "Casey DeSmith"]
+IR = ["John Tavares"]
+
+# Optional: players rostered by other teams in the league, so free-agent
+# lists skip them. Paste names here (one string each).
+TAKEN = []
