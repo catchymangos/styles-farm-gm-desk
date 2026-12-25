@@ -95,3 +95,31 @@ def test_unlisted_players_get_no_call():
 
 def test_signed_numbers_round_like_the_page():
     assert search._s(26.5) == "+27" and search._s(-0.4) == "±0" and search._s(-2.25, 1) == "−2.3"
+
+
+def test_trade_list_covers_the_roster_without_repeating_itself():
+    import trades
+    mk = lambda give, get, ros, team="Rivals": dict(give=give, get=get, team=team, me=dict(ros=ros), them=1.0)
+    offers = [mk(["A"], "X", 20), mk(["A", "B"], "X", 30), mk(["A"], "Y", 19, "T2"), mk(["A"], "Z", 18, "T3"), mk(["C"], "W", 12), mk(["D"], "V", 11)]
+    got = trades.shortlist(offers)
+    assert [o["get"] for o in got] == ["X", "Y", "W"]     # A leads two at most, Rivals appears twice at most
+    assert got[0]["give"] == ["A", "B"]
+
+
+def test_offers_never_include_hurt_players_and_keep_goalie_limits():
+    names = {g for t in OUT["offers"] for g in t["give"]}
+    assert "Hurt Guy" not in names and "Mystery Man" not in names
+    for t in OUT["offers"]:
+        assert t["me"]["ros"] >= search.TRADE_MIN and min(t["them"], t["them_paper"], t["me_paper"]) >= 0
+        assert set(t["give"]) | {t["get"]} <= set(t["players"])
+
+
+def test_season_numbers_of_other_teams_come_from_the_newer_source():
+    import trades
+    table = pd.DataFrame([dict(playerId=9, kind="G", gs=30)])
+    old = dict(model=True, kind="F", pid=1, espn_ppg=2.37, espn_gp=27, season_fpg=2.51, gp=34)
+    assert (lambda r: (r["espn_ppg"], r["espn_gp"]))(trades.season_now(old, table)) == (2.51, 34)
+    fresher = dict(model=True, kind="F", pid=1, espn_ppg=2.0, espn_gp=35, season_fpg=1.9, gp=34)
+    assert trades.season_now(fresher, table)["espn_ppg"] == 2.0
+    goalie = dict(model=True, kind="G", pid=9, espn_ppg=3.7, espn_gp=22, season_fp_start=3.4, gp=31)
+    assert (lambda r: (r["espn_ppg"], r["espn_gp"]))(trades.season_now(goalie, table)) == (3.4, 30)

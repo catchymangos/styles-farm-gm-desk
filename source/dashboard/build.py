@@ -181,7 +181,7 @@ def player_row(rec: dict, table: pd.DataFrame, mp: pd.DataFrame | None, nxt: pd.
     if m is None:
         return row
     row.update(
-        model_team=m["team"], games_today=int(today.get(m["team"], 0)) if today is not None else None, gp=int(m["gp"] or 0), games_week=int(m["games_week"]), games_next=int(nxt.get(m["team"], 0)),
+        model_team=m["team"], pid=int(m["playerId"]), games_today=int(today.get(m["team"], 0)) if today is not None else None, gp=int(m["gp"] or 0), games_week=int(m["games_week"]), games_next=int(nxt.get(m["team"], 0)),
         games_ros=int(m["games_ros"]), proj_week=num(m["proj_week"]), proj_ros=num(m["proj_ros"], 1), flag=m["flag"] or "",
     )
     if k == "G":
@@ -191,9 +191,10 @@ def player_row(rec: dict, table: pd.DataFrame, mp: pd.DataFrame | None, nxt: pd.
                    proj_next=num(m["proj_fp_start"] * m["start_share"] * nxt.get(m["team"], 0)))
     else:
         row.update(rate=num(m["proj_fpg"]), season_fpg=num(m["fpg_season"]), avail=num(m["avail"]),
+                   avail_week=num(m["avail_week"], 3), avail_ros=num(m["avail_ros"], 3), dressed_last=bool(m["dressed_last"]),
                    toi=num(m["toi_proj"], 1), toi_change=num(m["toi_change"], 1), sh_z=num(m["sh_z"]),
                    next_opp=m.get("next_opp") or "",
-                   proj_next=num(m["proj_fpg"] * m["avail"] * nxt.get(m["team"], 0)))
+                   proj_next=num(m["proj_fpg"] * m["avail_ros"] * nxt.get(m["team"], 0)))
         if mp is not None and int(m["playerId"]) in mp.index:
             a = mp.loc[int(m["playerId"])]
             row.update(ixg60=num(a["ixg60"]), g_minus_xg=num(a["g_minus_xg"], 1), pp_toi=num(a["pp_toi_gp"]),
@@ -227,6 +228,39 @@ def write_page(data: dict) -> None:
 
 
 ESPN_FIELDS = ("team", "pos", "slot", "injury", "espn_ppg", "espn_gp", "owned")
+
+
+def starts_view(mine: list[dict]) -> dict | None:
+    """Projected goalie starters and skater counts for this week and next; None if the NHL schedule is unreachable."""
+    try:
+        import starts
+        return starts.build(mine)
+    except Exception as e:  # noqa: BLE001
+        print("Goalie starts view unavailable:", e, file=sys.stderr)
+        return None
+
+
+def paper_team(day: str, mine: list[dict], fas: list[dict], sched: pd.DataFrame | None = None) -> None:
+    """Shadow mode for the add planner (shadow.py). Never shown on the page; a failure never stops a build."""
+    try:
+        import lineup as lu
+        import shadow
+        kept = shadow.STATE.parent / "sched.csv"
+        if sched is not None:
+            kept.parent.mkdir(exist_ok=True)
+            sched[sched["date"] >= pd.Timestamp(day)][["team", "date", "opp", "home"]].to_csv(kept, index=False)
+        elif not kept.exists():
+            return
+        errors: list[str] = []
+        games, starters = lu.live_sources(day, errors, [])
+        now = datetime.now(timezone.utc)
+        started = {t for g in games if g["start"] <= now for t in (g["home"], g["away"])}
+        taken = fresh.taken()
+        claimed = {r["name"] for r in fas if fresh.norm(r["name"]) in taken}
+        entry = shadow.run(mine, [r for r in fas if r["name"] not in claimed], pd.read_csv(kept, parse_dates=["date"]), day, starters, started, taken)
+        print(f"Paper team: {len(entry['moves'])} moves today, {entry['adds_used']} adds this week (shadow only)")
+    except Exception as e:  # noqa: BLE001
+        print("Paper team not updated:", e, file=sys.stderr)
 
 
 def lineup_only(a) -> None:
@@ -285,10 +319,13 @@ def lineup_only(a) -> None:
         data["lineup"] = lu.build(mine)
     except Exception as e:  # noqa: BLE001
         print("Lineup advice unavailable (kept the previous one):", e, file=sys.stderr)
+    data["starts"] = starts_view(mine) or data.get("starts")
     now = datetime.now(timezone.utc).isoformat(timespec="minutes")
     data["lineup_refreshed"] = now
     data["roster_pulled"] = data["fresh"]["pulled"]["roster"]
     write_page(data)
+    if data["fresh"]["adds_ok"]:
+        paper_team(a.date, mine, data["free_agents"])
     dropped = sorted(set(old) - names)
     print(f"Lineup refresh: {len(mine)} rostered ({len(new)} new: {', '.join(r['name'] for r in new) or 'none'}; "
           f"gone: {', '.join(old[k]['name'] for k in dropped) or 'none'}); matchup {'updated' if m else 'kept'}; "
@@ -333,7 +370,6 @@ def main(argv=None):
     ap.add_argument("--refresh", action="store_true", help="re-download this season's NHL games first")
     ap.add_argument("--no-pages", action="store_true", help="skip pushing the page to GitHub Pages")
     ap.add_argument("--pages-only", action="store_true", help="only push the existing site/index.html to GitHub Pages")
-    ap.add_argument("--trade-core", nargs="*", default=["Colton Parayko"], help="players to build trade offers around")
     ap.add_argument("--lineup-only", action="store_true",
                     help="fast intraday refresh: fresh espn/roster.json (+ matchup) and live lineup sources on top of the last full build's data.json")
     a = ap.parse_args(argv)
@@ -407,20 +443,13 @@ def main(argv=None):
         print("This week block unavailable:", e, file=sys.stderr)
         week_data = None
 
-    trade_offers = []
-    if teams:
-        mine_names = {r["name"] for r in mine}
-        for core in [c for c in a.trade_core if c in mine_names]:  # skip trade cores no longer rostered
-            df = tr.search(teams, core=core)
-            ok = df[(df.me_ros > 0) & (df.them_ros >= 0)].sort_values("me_ros", ascending=False)
-            ok = ok.drop_duplicates(subset=["team", "get"]).head(8)
-            idx = {pl["name"]: pl for r in teams.values() for pl in r}
-            for _, o in ok.iterrows():
-                trade_offers.append(dict(core=core, team=o.team, give=o.give, get=[o["get"]],
-                    me_ros=round(o.me_ros, 1), them_ros=round(o.them_ros, 1), me_next=round(o.me_next, 1),
-                    them_next=round(o.them_next, 1), me_week=round(o.me_week, 1),
-                    players={n: {k: idx[n].get(k) for k in ("team", "pos", "kind", "espn_ppg", "espn_gp", "rate", "proj_fp_start", "proj_ros", "start_share")}
-                             for n in list(o.give) + [o["get"]]}))
+    try:  # breakout watch: whose role is changing, and why
+        from fmodel import breakout
+        radar = breakout.view(breakout.watch(table, as_of), mine, fas)
+    except Exception as e:  # noqa: BLE001
+        print("Breakout watch unavailable:", e, file=sys.stderr)
+        radar = None
+
     data = dict(
         built=datetime.now(timezone.utc).isoformat(timespec="minutes"),
         as_of=str(as_of.date()),
@@ -431,11 +460,19 @@ def main(argv=None):
         xg_source="MoneyPuck season summary" if mp is not None else None,
         matchup=load_matchup(),
         scoring=dict(skaters=SK_W, goalies=G_W),
-        mine=mine, free_agents=fas, trades=trade_offers, lineup=day_plan, scout=scout_data, search=search_data,
-        week=week_data,
+        mine=mine, free_agents=fas, trades=(search_data or {}).pop("offers", []), lineup=day_plan, scout=scout_data, search=search_data, radar=radar,
+        starts=starts_view(mine), week=week_data,
     )
     data["lineup_refreshed"] = data["built"]
     write_page(data)
+    if fresh_check["adds_ok"]:
+        paper_team(a.date, mine, fas, ctx["sched"])
+        try:
+            import lineup as lu
+            import snapshot
+            snapshot.save(a.date, mine, fas, teams, scout_data, lu.gd.safe(lu.gd.espn_injury_news))
+        except Exception as e:  # noqa: BLE001
+            print("Daily snapshot not saved:", e, file=sys.stderr)
     unmatched = [r["name"] for r in mine + fas if not r.get("model")]
     print(f"Built dashboard: {len(mine)} rostered, {len(fas)} free agents; no model data for: {', '.join(unmatched) or 'none'}")
     if not a.no_pages:
