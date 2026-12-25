@@ -229,26 +229,38 @@ def build(mine: list[dict], fas: list[dict], league: dict[str, list[dict]], tabl
         """The other manager cuts his least valuable player (lowest rest-of-season value) to make room."""
         return min(idx, key=lambda j: sim.V[j].sum())
 
+    planned = [a for a, _, _ in plan]
+
     def offer_eval(t, give, get):
+        """None when either roster would break the goalie limits. A player the plan drops can be offered too:
+        he is already gone from `post`, so the deal brings back more than cutting him, and his planned add may go."""
         me_new = [j for j in post if j not in give] + list(get)
         th = them_active[t]
         th_new = [j for j in th if j not in get] + list(give)
-        if len(give) > len(get):  # 2-for-1: they cut someone, I fill the open spot with a free agent
+        if len(give) > len(get):  # 2-for-1: they cut someone
             th_new.remove(their_drop(th_new))
+        skip = None
+        if len(me_new) < len(post):  # I fill the open spot with a free agent
             fills = [me_new + [f] for f in open_fill if f not in me_new] or [me_new]
             me_new = max(fills, key=lambda x: sim.score(x)["ros"])
+        elif len(me_new) > len(post):  # no room for every planned add: leave out the one that matters least
+            skip = max((a for a in planned if a in me_new), key=lambda a: sim.score([j for j in me_new if j != a])["ros"])
+            me_new.remove(skip)
+        if not LINEUP["G"] <= _n_goalies(sim, me_new) <= GOALIE_MAX or _n_goalies(sim, th_new) > max(GOALIE_MAX, _n_goalies(sim, th)):
+            return None
         me = sim.delta(me_new, post)
         me_p = paper.delta(me_new, post)
         them = sim.delta(th_new, th)
         them_p = paper.delta(th_new, th)
         fill = [rows[j]["name"] for j in me_new if j in fa_set]
         fill = [f for f in fill if f not in plan_adds]
-        return me, me_p, them, them_p, fill
+        return me, me_p, them, them_p, fill, rows[skip]["name"] if skip is not None else None
 
     fa_set = set(fa_idx)
     plan_adds = {rows[a]["name"] for a, _, _ in plan}
     offers_for = {}   # target -> best offer
     near_for = {}     # target -> best offer that failed a fairness test (for the explanation)
+    all_offers = []   # every offer that passes, for the trade list
     free_gain = {}
     give_value = {}   # my player -> best 1-for-1 he brings back
     for t, th in them_active.items():
@@ -257,14 +269,18 @@ def build(mine: list[dict], fas: list[dict], league: dict[str, list[dict]], tabl
                 continue
             fg = sim.delta(post + [x], post)["ros"]
             free_gain[x] = fg
-            mine_ok = [g for g in post if rows[g].get("model") and g < n_mine]
+            # hurt players are left out (nobody pays for them); players the plan drops are in: offer them before cutting them
+            mine_ok = [g for g in active if rows[g].get("model") and not _hurt(rows[g])]
             singles = [(g,) for g in mine_ok]
             pairs = list(itertools.combinations(mine_ok, 2)) if fg >= TRADE_MIN else []
             for give in singles + pairs:
                 if len(give) > 1 and not _headliner(rows, give, rows[x]):
                     continue
-                me, me_p, them, them_p, fill = offer_eval(t, give, (x,))
-                rec = dict(team=t, give=[rows[g]["name"] for g in give], get=rows[x]["name"], fill=fill,
+                ev = offer_eval(t, give, (x,))
+                if ev is None:
+                    continue
+                me, me_p, them, them_p, fill, skip = ev
+                rec = dict(team=t, give=[rows[g]["name"] for g in give], get=rows[x]["name"], fill=fill, skip=skip,
                            me=me, me_paper=me_p["ros"], them=them["ros"], them_paper=them_p["ros"])
                 fair = them["ros"] >= 0 and them_p["ros"] >= 0
                 if len(give) == 1 and fair and me["ros"] >= 0 and me_p["ros"] >= 0:
@@ -274,6 +290,7 @@ def build(mine: list[dict], fas: list[dict], league: dict[str, list[dict]], tabl
                 if me["ros"] < TRADE_MIN:
                     continue
                 if fair and me_p["ros"] >= 0:
+                    all_offers.append(rec)
                     cur = offers_for.get(x)
                     better = cur is None or me["ros"] > cur["me"]["ros"] + (2 if len(give) > len(cur["give"]) else 0)
                     if better:
@@ -365,7 +382,15 @@ def build(mine: list[dict], fas: list[dict], league: dict[str, list[dict]], tabl
                         plan_adds=len(plan))
     except Exception as e:  # noqa: BLE001
         meta_out = dict(error=str(e))
-    return dict(recs=recs, plan=plan_out, league=league_rows, unlisted=unl, pulled=pulled or {}, meta=meta_out,
+    from trades import shortlist
+    offers = []
+    cut = {rows[d]["name"] for _, d, _ in plan}
+    for o in shortlist(all_offers):
+        people = {n: next(q for q in rows if q["name"] == n) for n in [*o["give"], o["get"], *o["fill"][:1]]}
+        offers.append(_trade_out(o) | dict(
+            planned_drops=[g for g in o["give"] if g in cut],
+            players={n: {k: q.get(k) for k in ("team", "pos", "kind", "espn_ppg", "espn_gp", "rate", "proj_fp_start", "injury")} for n, q in people.items()}))
+    return dict(recs=recs, offers=offers, offers_found=len(all_offers), plan=plan_out, league=league_rows, unlisted=unl, pulled=pulled or {}, meta=meta_out,
                 base={h: round(v, 1) for h, v in base.items()},
                 rules=dict(ros_upgrade=ROS_UPGRADE, stream_week=STREAM_WEEK, stream_ros_floor=STREAM_ROS_FLOOR,
                            trade_min=TRADE_MIN, stash_rate=STASH_RATE))
@@ -530,7 +555,7 @@ def _alt(a, dd):
 
 
 def _trade_out(t):
-    return dict(team=t["team"], give=t["give"], get=t["get"], fill=t.get("fill") or [], me=_g(t["me"]),
+    return dict(team=t["team"], give=t["give"], get=t["get"], fill=t.get("fill") or [], skip=t.get("skip"), me=_g(t["me"]),
                 me_paper=round(t.get("me_paper", 0), 1), them=round(t["them"], 1), them_paper=round(t["them_paper"], 1))
 
 
@@ -679,6 +704,8 @@ def _rec_other(x, r, team, P, offer, near, free_gain) -> dict:
         out.update(verdict="Trade for", tone="good", trade=_trade_out(offer), gains=_g(offer["me"]),
                    vs=offer["give"][0], conf="lean" if r["kind"] == "G" else ("strong" if offer["me"]["ros"] >= 30 else "lean"),
                    headline=f"Offer {give} to {team} for {n}{fill}: {_s(offer['me']['ros'])} fantasy points for you over the rest of the season.")
+        if offer.get("skip"):
+            why.append(f"He takes the roster spot today's plan gives {offer['skip']}, so make the trade instead of that pickup.")
         for g in offer["give"]:
             gr = next(q for q in rows if q["name"] == g)
             why.append(f"You give {g} ({gr['team']} {gr['pos']}): {_season(gr)}, model {_f(_model(gr))} {_unit(gr)}.")
