@@ -1,0 +1,7 @@
+{
+  "half_life_days": 365.0,
+  "reg_scale": 2.0,
+  "toi_half_life_days": 90.0,
+  "opp_weight": 0.5,
+  "opp_reg_games": 40.0
+}
