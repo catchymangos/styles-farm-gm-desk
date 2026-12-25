@@ -455,7 +455,7 @@ thead th, .wk td, .wk tbody th small, table.nights thead th { font-size: 13px; }
 
 /* Folded sweaters: one per pickup */
 .fold-sw { position: relative; margin: 0 -4px; } .fold-sw + .card { margin-top: 0; margin-bottom: 20px; }
-.fold-sw .txt { position: absolute; left: 24px; top: 37%; width: 52%; line-height: 1.25; font-size: 15px; color: inherit; text-decoration: none; }
+.fold-sw .txt { position: absolute; left: 6.6%; top: 35.5%; width: 50%; text-wrap: balance; line-height: 1.25; font-size: 15px; color: inherit; text-decoration: none; }
 .fold-sw .txt b { display: block; font-size: 18px; line-height: 1.2; margin-bottom: 3px; } .fold-sw .txt em { display: block; font-style: normal; font-weight: 700; margin-top: 3px; }
 
 .planrow { display: flex; gap: 12px; align-items: flex-start; padding: 13px 0; border-top: 2px solid #131313; }
@@ -1387,11 +1387,22 @@ const GL = {
   Y: [54, "M0 0L27 48L54 0M27 48V100"], Z: [50, "M0 0H50L0 100H50"],
 };
 const plate = s => String(s).normalize("NFD").replace(/[^\x20-\x7e−]/g, "").replace(/ø|Ø/g, "O").toUpperCase();
-function twill(txt, x, y, h, layers, gap, maxw, anchor) {
-  let at = 0, d = "";
-  for (const ch of txt) { const g = GL[ch]; if (!g) continue; d += `<path transform="translate(${at} 0)" d="${g[1]}"/>`; at += g[0] + gap; }
-  const W = Math.max(1, at - gap), k = h / 100, kx = Math.min(k, maxw / W), X = anchor === "l" ? x : anchor === "r" ? x - W * kx : x - W * kx / 2;
-  return layers.map(([c, w]) => `<g transform="translate(${X.toFixed(1)} ${y}) scale(${kx.toFixed(3)} ${k})" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="square" stroke-miterlimit="2.2">${d}</g>`).join("");
+// Pairs whose shapes leave a hole at the normal gap, in the same units as GL.
+const KERN = {};
+for (const [by, pairs] of [[-20, "LT LV LY 7."], [-14, "AV VA AY YA AT TA LW FA PA KV .7 74"], [-9, "TO OT TS ST TC RT RV RY VO OV YO OY KO KS KY AW WA VS EV LO LU 24 47 77 97"], [6, "HI IH IN NI IL LI HN NH MI IM II 11"]])
+  for (const p of pairs.split(" ")) KERN[p] = by;
+// gap is centre line to centre line. A long word narrows only to `least` of its natural width, then it
+// gets smaller all over, so a long name keeps its letter shapes. A 1 counts as a full digit for the
+// height, so 1.71 and 2.25 stand equally tall side by side. y and h are the box it sits in the middle of.
+function twill(txt, x, y, h, layers, gap, maxw, anchor, least = .82) {
+  let at = 0, d = "", prev = "", ones = 0;
+  for (const ch of txt) {
+    const g = GL[ch]; if (!g) continue;
+    if (prev) at += gap + (KERN[prev + ch] || 0) - (prev === "." || ch === "." ? 8 : 0);
+    d += `<path transform="translate(${at} 0)" d="${g[1]}"/>`; at += g[0]; prev = ch; if (ch === "1") ones += 24;
+  }
+  const W = Math.max(1, at), kx = Math.min(h / 100, maxw / W), k = Math.min(h / 100, maxw / (W + ones) / least), Y = y + (h - k * 100) / 2, X = anchor === "l" ? x : anchor === "r" ? x - W * kx : x - W * kx / 2;
+  return layers.map(([c, w]) => `<g transform="translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${kx.toFixed(3)} ${k.toFixed(3)})" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="square" stroke-miterlimit="2.2">${d}</g>`).join("");
 }
 let swN = 0;
 function svgNode(html) { const t = document.createElement("template"); t.innerHTML = html; return t.content.firstChild; }
@@ -1407,7 +1418,7 @@ function sweater(team, name, num, label, wide) {
     + `<path d="M30 398C140 410 250 410 360 398V412C250 424 140 424 30 412Z" fill="${s1}"/><path d="M30 412C140 424 250 424 360 412V436C250 448 140 448 30 436Z" fill="${s2}"/><rect width="390" height="470" fill="url(#${id}m)"/>`
     + `<path d="M44 206C70 260 66 380 60 470H30V200ZM346 206C318 270 326 380 334 470H370V200Z" opacity=".22"/><path d="M96 330C104 380 98 420 92 470H112C116 420 114 370 96 330Z" opacity=".16"/></g>`
     + `<path d="M136 18C156 44 234 44 254 18L244 12C228 28 162 28 146 12Z" fill="${s1}"/><path d="M146 12C162 28 228 28 244 12C226 4 164 4 146 12Z" opacity=".55"/>`
-    + (nm ? twill(nm, 195, 108, 34, [[no, 34], [nc, 19]], 44, 250) + twill(plate(num), 195, 198, 168, [[no, 33], [nc, 21]], 48, 206) : twill(plate(num), 195, 140, 206, [[no, 33], [nc, 21]], 44, 228)) + `</svg>`);
+    + (nm ? twill(nm, 195, 113, 34, [[no, 32], [nc, 18]], 52, 262) + twill(plate(num), 195, 198, 168, [[no, 33], [nc, 21]], 50, 214, "", .6) : twill(plate(num), 195, 140, 206, [[no, 33], [nc, 21]], 46, 232, "", .56)) + `</svg>`);
   if (label) s.setAttribute("aria-label", label); else { s.removeAttribute("role"); s.setAttribute("aria-hidden", "true"); }
   return s;
 }
@@ -1418,7 +1429,7 @@ function miniSweater(team) {
 function foldedSweater(team, name, num, big, label) {
   const [body, yoke, s1, s2, nc, no] = kit(team), id = "fs" + (++swN), W = 366, h = big ? 222 : 196;
   const s = svgNode(`<svg class="sw" viewBox="0 0 ${W} ${h + 8}" role="img"><defs><clipPath id="${id}c"><rect width="${W}" height="${h}" rx="20"/></clipPath><pattern id="${id}m" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r=".7" opacity=".28"/></pattern></defs><rect x="3" y="7" width="${W - 6}" height="${h}" rx="20" fill="#8F6E00"/><g clip-path="url(#${id}c)"><rect width="${W}" height="${h}" fill="${body}"/><rect width="${W}" height="15" fill="${yoke}"/><rect y="${h - 32}" width="${W}" height="8" fill="${s1}"/><rect y="${h - 24}" width="${W}" height="12" fill="${s2}"/><rect width="${W}" height="${h}" fill="url(#${id}m)"/><path d="M0 0H14C6 ${h * .3} 6 ${h * .7} 14 ${h}H0ZM${W} 0H${W - 14}C${W - 6} ${h * .3} ${W - 6} ${h * .7} ${W - 14} ${h}H${W}Z" opacity=".3"/></g>`
-    + twill(plate(name), 30, 36, big ? 30 : 26, [[no, 34], [nc, 19]], 44, 164, "l") + twill(plate(num), W - 28, 38, big ? 112 : 88, [[no, 33], [nc, 21]], 48, 104, "r") + `</svg>`);
+    + twill(plate(name), 30, 36, big ? 30 : 26, [[no, 32], [nc, 18]], 52, 156, "l", .74) + twill(plate(num), W - 28, 38, big ? 112 : 88, [[no, 33], [nc, 21]], 50, 108, "r", .62) + `</svg>`);
   s.setAttribute("aria-label", label);
   return s;
 }
@@ -1793,7 +1804,7 @@ function moveCard(m, i, n, taken) {
   const hero = i === 0;
   const wrap = el("div"), art = el("article", { class: "card" }), nTxt = fmt(m.gain, 0), pg = p => `${fmt(p.espn_ppg).replace("-", "−")} ${p.kind === "G" ? "a start" : "a game"}`;
   wrap.append(el("div", { class: "fold-sw", style: `color:${kit(m.add.team)[4]}` }, foldedSweater(m.add.team, last(m.add.name), nTxt, hero, `${m.add.name}, ${nTxt} points gained`),
-    el("a", { class: "txt plink", href: playerHref(m.drop.name) }, el("b", { text: `for ${m.drop.name}` }), (m.add.espn_ppg ?? 0) > (m.drop.espn_ppg ?? 0) ? `${pg(m.add)}, against ${pg(m.drop)}` : `Forecast ${fmt(modelRate(m.add))} ${m.add.kind === "G" ? "a start" : "a game"}, against ${fmt(modelRate(m.drop))}`, c ? el("em", { text: (CONF[c.label] || [c.label])[0] }) : null)), art);
+    el("a", { class: "txt plink", href: playerHref(m.drop.name) }, el("b", { text: `for ${m.drop.name}` }), (m.add.espn_ppg ?? 0) > (m.drop.espn_ppg ?? 0) ? `${pg(m.add)}, against ${pg(m.drop)}` : `Forecast ${fmt(modelRate(m.add))} ${m.add.kind === "G" ? "a\u00a0start" : "a\u00a0game"}, against ${fmt(modelRate(m.drop))}`, c ? el("em", { text: (CONF[c.label] || [c.label])[0] }) : null)), art);
   const top = el("div", { class: "move" + (hero ? "" : " compact"), style: "padding-bottom:6px" },
     el("p", { style: "margin:0;font-weight:700;font-size:18px" }, "Add ", plink(m.add.name), ", drop ", plink(m.drop.name)));
   if (m.gains) top.append(el("p", { class: "muted small", style: "margin:2px 0 0", text: `${sgn(m.gains.week, 1)} this week, ${sgn(m.gains.next, 1)} next week` }));
