@@ -256,6 +256,16 @@ table.full tr.weak td:first-child { box-shadow: inset 3px 0 0 var(--warn); paddi
 .sig-player:last-child { border-bottom: 0; }
 .sig-player > a { font-weight: 600; text-decoration: none; color: var(--text); }
 .sig-player > a small { color: var(--muted); font-weight: 500; }
+.offers, .ppl { list-style: none; margin: 0; padding: 0; }
+.offer { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; padding: 18px 0; border-top: 1px solid var(--line); }
+.offer:first-child { border-top: 0; padding-top: 4px; }
+.offer .sw { width: 100%; height: auto; }
+.offer h3 { margin: 0; font-size: 19px; line-height: 1.25; }
+.offer p { margin: 0 0 6px; }
+.offer .ppl { margin: 6px 0 10px; }
+.offer .ppl li { padding: 2px 0; }
+.offer .ppl .h { font-size: 13px; font-weight: 700; color: var(--muted); padding-top: 8px; }
+.offer .ppl span { display: block; font-size: 14px; color: var(--muted); }
 .alert-list { list-style: none; margin: 0; padding: 0; }
 .alert-list li { padding: 12px 0; border-top: 1px solid var(--line); }
 .alert-list li:first-child { border-top: 0; padding-top: 2px; }
@@ -1273,7 +1283,7 @@ function etTime(iso) {
 //   Starts   - which goalie to start each day, this week and next.
 //   Pickups  - the add/drop plan, one card per move, reasons for and against.
 //   My team  - injuries that need action, the roster, form and trends.
-//   Players  - search anyone, browse free agents, trades, full stats tables.
+//   Players  - search anyone, browse free agents, full stats tables. Trade offers are on Pickups.
 // Every player row is a link to that player's page (#player/Name).
 // =====================================================================================
 const $ = id => document.getElementById(id);
@@ -1851,6 +1861,7 @@ function renderPickups() {
     if (all.held && all.held.length) side.append(el("section", { class: "card" }, foldBox("Moves left out", { small: plural(all.held.length, "move"), sub: "The model liked these, but the numbers behind them don't hold up" },
       ...all.held.map(m => el("p", {}, el("b", { text: `Add ${m.add.name} for ${m.drop.name}. ` }), `${cap(m.why)}.`)))));
   }
+  main.append(tradesCard());
   side.append(card("Before you claim", null, el("p", { class: "small", text: "Check ESPN's undroppable list and how many of your 7 adds per matchup are left." })));
   const radar = radarParts();
   if (radar) side.append(el("section", { class: "card" }, cardH("Breakout watch"), el("div", { class: "card-b radar" }, ...radar)));
@@ -2008,16 +2019,31 @@ function renderPlayers() {
   fa.append(el("div", { id: "fa-list" }));
   box.append(fa);
   renderFAList();
-  box.append(tradesCard(), tablesCard(), aboutCard());
+  box.append(tablesCard(), aboutCard());
 }
+// Trades that pass the rule in dashboard/search.py, picked by dashboard/trades.py. Each opens on the player you'd get.
 function tradesCard() {
   const list = DATA.trades || [];
-  if (!list.length) return card("Trades", null, el("p", { class: "small", text: "No trade offers in this build. For a trade idea on any player, look him up above: players on other teams come with an offer, or the reason there isn't one." }));
-  const desc = (n, pl) => { const p = pl[n] || {}; return `${n} (${p.team} ${p.pos}): ${fmt(p.espn_ppg)} ${p.kind === "G" ? "pts/start" : "pts/game"} this season in ${p.espn_gp ?? 0}, forecast ${fmt(p.kind === "G" ? p.proj_fp_start : p.rate)}`; };
-  return card("Trades", "Deals that help your lineup without hurting theirs", el("ul", { class: "alert-list" }, ...list.map(t => el("li", {},
-    el("b", { text: `Give ${t.give.join(" + ")} to ${t.team} for ${t.get.join(" + ")}` }),
-    ...[...t.give, ...t.get].map(n => el("span", { text: desc(n, t.players) })),
-    el("span", { text: `Your gain: ${sgn(t.me_ros, 0)} points over the rest of the season. Theirs: ${sgn(t.them_ros, 1)}.` })))));
+  if (!list.length) return card("Trades to offer", null, el("p", { class: "small", text: "No deal today gains you 10+ points without hurting the other team. Look up any player on another team to see why." }));
+  const per = p => p.kind === "G" ? "a start" : "a game", num = x => fmt(x).replace("-", "−");
+  const stat = p => `${num(p.espn_ppg)} ${per(p)} in ${p.espn_gp}, forecast ${num(p.kind === "G" ? p.proj_fp_start : p.rate)}`;
+  const line = (n, p) => el("li", {}, plink(n), el("span", { text: `${p.team} ${p.pos}. ${stat(p)}` }));
+  const offer = t => {
+    const q = t.players[t.get], gain = fmt(t.me.ros, 0), notes = [], cut = t.planned_drops || [];
+    if (cut.length) notes.push(`Today's pickup plan drops ${cut.map(last).join(" and ")}. Offer this first, so you get something back.`);
+    if (t.skip) notes.push(`He takes the roster spot the plan gives ${t.skip}, so skip that pickup if they accept.`);
+    if (t.me.week <= -0.5) notes.push(`It costs you ${fmt(-t.me.week, 1)} points this week.`);
+    const them = t.them >= 1 && t.them_paper >= 1
+      ? `Why they might accept: their best lineup gains about ${fmt(Math.min(t.them, t.them_paper), 0)} to ${fmt(Math.max(t.them, t.them_paper), 0)} points too.`.replace(/about (\d+) to \1 /, "about $1 ")
+      : "It's close to even for them, so expect some haggling.";
+    return el("li", { class: "offer" }, sweater(q.team, "", gain, `${last(t.get)}, ${gain} points gained`), el("div", {},
+      el("h3", {}, "Get ", plink(t.get)), el("p", { class: "muted small", text: `From ${t.team}. ${stat(q)}` }),
+      el("ul", { class: "ppl" }, el("li", { class: "h", text: "You give" }), ...t.give.map(n => line(n, t.players[n])),
+        ...(t.fill.length ? [el("li", { class: "h", text: "Then pick up" }), line(t.fill[0], t.players[t.fill[0]])] : [])),
+      el("p", { text: them }), ...notes.map(x => el("p", { class: "muted small", text: x }))));
+  };
+  return card("Trades to offer", "The number is points gained over the rest of the season, on top of the pickups above", el("ul", { class: "offers" }, ...list.map(offer)),
+    el("p", { class: "note", text: "These are separate ideas, so once one is accepted, wait for the next update. The gains count only if the other manager says yes. ESPN's trade deadline is Feb 26." }));
 }
 // Full stats tables: the dense view, kept for anyone who wants every column.
 function tablesCard() {
@@ -2181,7 +2207,7 @@ function renderPlayer(name) {
   if (rec && rec.trade) {
     const t = rec.trade;
     more.append(foldBox(p.status === "mine" ? "What he could bring back" : "The trade offer", { open: true },
-      el("p", {}, `Give ${t.give.join(" + ")} to ${t.team}, get ${t.get}` + (t.fill.length && t.give.length > 1 ? `, then add ${t.fill[0]} with the open spot.` : ".")),
+      el("p", {}, `Give ${t.give.join(" + ")} to ${t.team}, get ${t.get}` + (t.fill.length && t.give.length > 1 ? `, then add ${t.fill[0]} with the open spot.` : ".") + (t.skip ? ` He takes the roster spot today's plan gives ${t.skip}, so skip that pickup.` : "")),
       el("p", { text: `Your best lineup, in fantasy points: ${sgn(t.me.ros, 0)} over the rest of the season by the model (${sgn(t.me_paper, 1)} at this season's scoring rates), ${sgn(t.me.week, 1)} this week, ${sgn(t.me.next, 1)} next week.` }),
       el("p", { text: `${t.team}'s best lineup over the rest of the season: ${sgn(t.them, 1)} by the model, ${sgn(t.them_paper, 1)} at this season's scoring rates. An offer only appears when neither number is negative, so it should look fair to them.` })));
   }

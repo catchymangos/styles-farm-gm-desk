@@ -370,7 +370,6 @@ def main(argv=None):
     ap.add_argument("--refresh", action="store_true", help="re-download this season's NHL games first")
     ap.add_argument("--no-pages", action="store_true", help="skip pushing the page to GitHub Pages")
     ap.add_argument("--pages-only", action="store_true", help="only push the existing site/index.html to GitHub Pages")
-    ap.add_argument("--trade-core", nargs="*", default=["Colton Parayko"], help="players to build trade offers around")
     ap.add_argument("--lineup-only", action="store_true",
                     help="fast intraday refresh: fresh espn/roster.json (+ matchup) and live lineup sources on top of the last full build's data.json")
     a = ap.parse_args(argv)
@@ -451,20 +450,6 @@ def main(argv=None):
         print("Breakout watch unavailable:", e, file=sys.stderr)
         radar = None
 
-    trade_offers = []
-    if teams:
-        mine_names = {r["name"] for r in mine}
-        for core in [c for c in a.trade_core if c in mine_names]:  # skip trade cores no longer rostered
-            df = tr.search(teams, core=core)
-            ok = df[(df.me_ros > 0) & (df.them_ros >= 0)].sort_values("me_ros", ascending=False)
-            ok = ok.drop_duplicates(subset=["team", "get"]).head(8)
-            idx = {pl["name"]: pl for r in teams.values() for pl in r}
-            for _, o in ok.iterrows():
-                trade_offers.append(dict(core=core, team=o.team, give=o.give, get=[o["get"]],
-                    me_ros=round(o.me_ros, 1), them_ros=round(o.them_ros, 1), me_next=round(o.me_next, 1),
-                    them_next=round(o.them_next, 1), me_week=round(o.me_week, 1),
-                    players={n: {k: idx[n].get(k) for k in ("team", "pos", "kind", "espn_ppg", "espn_gp", "rate", "proj_fp_start", "proj_ros", "start_share")}
-                             for n in list(o.give) + [o["get"]]}))
     data = dict(
         built=datetime.now(timezone.utc).isoformat(timespec="minutes"),
         as_of=str(as_of.date()),
@@ -475,7 +460,7 @@ def main(argv=None):
         xg_source="MoneyPuck season summary" if mp is not None else None,
         matchup=load_matchup(),
         scoring=dict(skaters=SK_W, goalies=G_W),
-        mine=mine, free_agents=fas, trades=trade_offers, lineup=day_plan, scout=scout_data, search=search_data, radar=radar,
+        mine=mine, free_agents=fas, trades=(search_data or {}).pop("offers", []), lineup=day_plan, scout=scout_data, search=search_data, radar=radar,
         starts=starts_view(mine), week=week_data,
     )
     data["lineup_refreshed"] = data["built"]
