@@ -1,5 +1,7 @@
 <title>Styles Farm GM Desk</title>
+<meta name="claude:search" content="Fantasy hockey dashboard drawn as hockey sweaters: who to start tonight, the weekly matchup, goalie starts, pickups, roster and a page for every player. Yellow ground, team-coloured sweaters with the key number on the back.">
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@700;800&family=Saira+Semi+Condensed:wght@400;500;600;700&display=swap">
 <style>
 /* GM Desk layout
    Phone: one column, bottom tab bar, every row a full-width tap target.
@@ -15,12 +17,6 @@
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --tabbar-h: 64px;
   color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #111317; --surface: #1a1d23; --surface-2: #22262e; --line: #2c313a; --line-2: #3a404b;
-    --text: #eef0f3; --muted: #a3a9b4; --faint: #7d8490; --accent: #7ea3ff; --accent-soft: #1f2a44;
-    --good: #5bd09a; --good-soft: #15291f; --bad: #ff8a7d; --bad-soft: #33191a; --warn: #f2b45a; --warn-soft: #2f2414;
-    --shadow: none; color-scheme: dark; }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -386,6 +382,96 @@ table.nights thead th { font-size: 12px; } table.nights td:last-child, table.nig
 @media (max-width: 899px) { .tabbar button { min-width: 0; font-size: 11px; } .tabbar button span { white-space: nowrap; } }
 @media (max-width: 639px) { .wk th:first-child { width: 25%; } .wk td, .wk td b, .wk tbody th small { font-size: 11px; } .wk td b { font-size: 12px; }
   .wk td { padding: 8px 0; overflow-wrap: normal; } .wk tbody th { font-size: 13px; } }
+
+/* ================= The sweater look (2026-12-25) =================
+   Kickplate yellow ground, white boards, black bar, one sweater per decision in that player's team colours.
+   The number on a sweater is always explained in words right beside it. */
+:root {
+  --bg: #F8C617; --surface: #ffffff; --surface-2: #F3F2ED; --line: #D9D7CE; --line-2: #8C897D;
+  --text: #131313; --muted: #55534B; --faint: #66645B; --on-yellow: #37331F;
+  --accent: #131313; --accent-soft: #FCE58A;
+  --good: #0B6638; --good-soft: #DDF0E4; --bad: #AE1E29; --bad-soft: #F9E3E3; --warn: #7A4A00; --warn-soft: #FCEBC5;
+  --radius: 6px; --shadow: none; color-scheme: light;
+  --font: "Saira Semi Condensed", "Arial Narrow", Arial, sans-serif; --disp: "Saira Condensed", "Arial Narrow", Arial, sans-serif;
+}
+body, .app { font-size: 17px; }
+h1, .card-h h2, .mu-row b, .odds b, .live-big b, .tile b, .prow .val b, .verdict .vword, .gain, .pp-head h1 { font-family: var(--disp); font-weight: 800; letter-spacing: 0; }
+.appbar { background: #131313; border: 0; color: #fff; }
+.brand b { font-family: var(--disp); font-weight: 800; font-size: 21px; } .brand small { color: #D6D3C6; }
+.tabbar { background: #131313; border: 0; }
+.tabbar button { color: #E8E6DC; } .tabbar button[aria-current="page"] { color: var(--bg); box-shadow: inset 0 4px 0 var(--bg); }
+.tabbar .badge { background: #fff; color: #131313; font-style: normal; }
+.page-title { margin: 6px 0 14px; } .page-title h1, .hero h1, .hero h2 { font-size: clamp(38px, 10.4vw, 56px); line-height: 1; text-wrap: balance; margin: 0; }
+.page-title p { color: var(--on-yellow); font-size: 17px; margin-top: 8px; font-weight: 500; }
+.move-intro, .move-intro .note, .cap { color: var(--on-yellow); font-weight: 500; }
+.card { border: 0; border-radius: 0; margin: 0 -16px 16px; }
+.card-h { padding: 18px 16px 4px; } .card-h h2 { font-size: 25px; line-height: 1.1; } .card-h p { font-size: 15px; }
+.seg { background: #131313; border-radius: 6px; } .seg button { color: #F3F2ED; border-radius: 4px; } .seg button[aria-pressed="true"] { background: var(--bg); color: #131313; box-shadow: none; }
+.tag { border-radius: 3px; font-size: 13px; }
+.verb { border-radius: 3px; font-size: 14px; } .group-h { font-size: 15px; }
+.banner { background: #fff; }
+.prow { gap: 10px; } .prow .val b { font-size: 24px; line-height: 1.05; } .prow .val small, .cols-h { font-size: 13px; }
+.prow .sub { font-size: 15px; } .prow .nm { font-size: 17px; font-weight: 700; }
+.prow.out { opacity: 1; } .prow.out .nm { font-weight: 500; }
+.prow.changed::before, .prow.weak::before { content: none; }
+.icon-sw { flex: none; width: 40px; height: 40px; display: block; }
+.sw { display: block; width: 100%; height: auto; }
+.mu-row b { font-size: 34px; line-height: 1.1; } .mu-row span { font-size: 17px; } .mu-top { font-size: 15px; }
+.mu-bar { border-radius: 0; height: 12px; }
+.more-btn { color: #131313; text-decoration: underline; text-underline-offset: 3px; }
+.tile, .fa-col { border-radius: 4px; } .tile b { font-size: 30px; line-height: 1.1; } .tile span { font-size: 14px; }
+.tabbar button { font-size: 13px; }
+.back { color: #131313; }
+.search input, .search ul { border-radius: 4px; }
+thead th, .wk td, .wk tbody th small, table.nights thead th { font-size: 13px; }
+.wk thead th.now, .wk thead th.now b { color: #131313; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 3px; }
+.wk-day.now::before { background: #131313; }
+.grid2.lead { grid-template-areas: "main" "top" "side"; }
+
+/* Hero: the one decision */
+.hero { margin: 0 0 20px; }
+.hero .big { width: calc(100% + 32px); margin: 0 -16px; max-height: none; }
+.hero .cap { text-align: center; margin: 6px 0 14px; font-weight: 600; color: #131313; }
+.hero .then { font-family: var(--disp); font-weight: 700; font-size: 30px; line-height: 1.1; margin: 4px 0 0; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+.pair b { display: block; font-family: var(--disp); font-weight: 800; font-size: 36px; line-height: 1; } .pair span { font-size: 16px; }
+.btn { display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 8px 18px; background: #131313; color: #fff; text-decoration: none; font-weight: 700; border-radius: 4px; }
+.btn:hover { background: #333; }
+.duel { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 -14px; }
+.duel figcaption, .duel figure { margin: 0; text-align: center; font-weight: 600; line-height: 1.25; }
+
+/* Dressing room: a sweater per player */
+.room { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 8px; margin: 0; padding: 0; list-style: none; }
+.room.few { grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); }
+.room a { display: block; color: #131313; text-decoration: none; text-align: center; line-height: 1.2; }
+.room a:hover b { text-decoration: underline; }
+.room b { display: block; font-size: 17px; font-weight: 700; margin-top: 4px; overflow-wrap: anywhere; } .room span { display: block; font-size: 14px; color: var(--on-yellow); font-weight: 500; }
+.room span.st { font-weight: 700; color: #131313; }
+.stall { border-top: 10px solid #131313; padding: 12px 0 4px; margin-bottom: 22px; }
+.stall h2 { font-family: var(--disp); font-weight: 800; font-size: 25px; line-height: 1; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.stall h2 small { font-family: var(--font); font-size: 15px; font-weight: 500; }
+.stall .open { margin: 12px 0 0; font-weight: 500; }
+.outs { margin: 14px 0 0; font-size: 18px; } .outs b { font-weight: 700; }
+
+/* Folded sweaters: one per pickup */
+.fold-sw { position: relative; margin: 0 -4px; } .fold-sw + .card { margin-top: 0; margin-bottom: 20px; }
+.fold-sw .txt { position: absolute; left: 6.6%; top: 35.5%; width: 50%; text-wrap: balance; line-height: 1.25; font-size: 15px; color: inherit; text-decoration: none; }
+.fold-sw .txt b { display: block; font-size: 18px; line-height: 1.2; margin-bottom: 3px; } .fold-sw .txt em { display: block; font-style: normal; font-weight: 700; margin-top: 3px; }
+
+.planrow { display: flex; gap: 12px; align-items: flex-start; padding: 13px 0; border-top: 2px solid #131313; }
+.planrow:first-child { border-top: 0; } .planrow .t { flex: 1; min-width: 0; } .planrow .t > b { display: block; font-size: 18px; } .planrow .t span { display: block; font-size: 15px; color: var(--muted); }
+.planrow .t span.or { color: #131313; font-weight: 600; margin-top: 4px; }
+.planrow .gain { font-size: 32px; line-height: 1; white-space: nowrap; text-align: right; } .planrow.done { opacity: .7; }
+.side-sw { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 14px; align-items: center; } .side-sw h1, .side-sw h2 { font-size: 32px; margin: 0; line-height: 1.03; font-family: var(--disp); font-weight: 800; } .side-sw p { margin: 6px 0 0; }
+@media (min-width: 640px) { .room { grid-template-columns: repeat(5, minmax(0, 1fr)); } .hero .big { width: 460px; margin: 0 auto; } .fold-sw { max-width: 560px; margin: 0; } .duel { max-width: 560px; margin: 0; } .side-sw { grid-template-columns: 190px minmax(0, 1fr); } .side-sw h1 { font-size: 44px; } }
+@media (min-width: 900px) { .card { margin: 0 0 16px; } .grid2.lead { grid-template-areas: "main top" "main side"; }
+  .tabbar button:hover { background: #333; color: #fff; } .tabbar button[aria-current="page"] { background: var(--bg); color: #131313; box-shadow: none; } .tabbar button { border-radius: 4px; font-size: 16px; } }
+.duo { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; } @media (min-width: 640px) { .duo { grid-template-columns: 1fr 2fr; max-width: 60%; } }
+@media (min-width: 640px) { .hero .room.few { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); } .hero .room.few li { max-width: 230px; } }
+.card-b.solo:empty { display: none; }
+.pp-head p { color: var(--on-yellow); }
+@media (min-width: 640px) { .duel + .cap { max-width: 560px; } #pickups .a-main > div:has(.fold-sw) { max-width: 560px; } }
+@media (min-width: 900px) { .grid2.lead { grid-template-rows: auto 1fr; } }
 </style>
 <div class="app" id="wrap">
   <header class="appbar">
@@ -417,7 +503,7 @@ table.nights thead th { font-size: 12px; } table.nights td:last-child, table.nig
   <main>
     <div class="view" data-view="tonight">
       <div class="page-title"><h1>Tonight</h1><p id="tonight-sub">Who to start, and what to change in ESPN.</p></div>
-      <div class="grid2">
+      <div class="grid2 lead">
         <div class="a-top" id="matchup"></div>
         <div class="a-main">
           <div class="seg" id="day-switch" role="group" aria-label="Day"></div>
@@ -434,8 +520,9 @@ table.nights thead th { font-size: 12px; } table.nights td:last-child, table.nig
     </div>
 
     <div class="view" data-view="week" hidden>
-      <div class="page-title"><h1>This week</h1><p>How to win this matchup with the adds you have left.</p></div>
-      <div class="grid2">
+      <div class="page-title"><h1>This week</h1></div>
+      <div class="hero"><div class="duel" id="week-duel"></div><p class="cap">Projected final scores with the lineup you have</p></div>
+      <div class="grid2 lead">
         <div class="a-top" id="week-top"></div>
         <div class="a-main" id="week-main"></div>
         <div class="a-side" id="week-side"></div>
@@ -449,12 +536,12 @@ table.nights thead th { font-size: 12px; } table.nights td:last-child, table.nig
     </div>
 
     <div class="view" data-view="pickups" hidden>
-      <div class="page-title"><h1>Pickups</h1><p>Free agents worth adding, and who to drop for them.</p></div>
+      <div class="page-title"><h1>Pickups</h1><p id="pickups-sub"></p></div>
       <div id="pickups"></div>
     </div>
 
     <div class="view" data-view="team" hidden>
-      <div class="page-title"><h1>My team</h1><p>Your roster, injuries and who is playing well.</p></div>
+      <div class="page-title"><h1 class="sr">My team</h1></div>
       <div class="grid2">
         <div class="a-top" id="team-alerts"></div>
         <div class="a-main" id="team-roster"></div>
@@ -463,7 +550,7 @@ table.nights thead th { font-size: 12px; } table.nights td:last-child, table.nig
     </div>
 
     <div class="view" data-view="players" hidden>
-      <div class="page-title"><h1>Players</h1><p>Look up anyone in the league, or browse free agents.</p></div>
+      <div class="page-title"><h1>Find a player</h1></div>
       <div class="card"><div class="card-b" style="padding-top:16px">
         <div class="search" role="search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
@@ -491,7 +578,7 @@ const H = { ros: { key: "proj_ros", unit: "pts rest of season", d: 0, min: 2 },
             rate: { key: "rate", unit: "pts/gm", d: 2, min: 0.05 } };
 const OUT = /^(IR|Out|O|Suspension|SSPD)$/i;
 const ACTIVE_SLOTS = new Set(["F", "D", "G", "UTIL", "C", "LW", "RW"]);
-const fmt = (v, d = 2) => (v === null || v === undefined || Number.isNaN(v)) ? "–" : Number(v).toFixed(d);
+const fmt = (v, d = 2) => (v === null || v === undefined || Number.isNaN(v)) ? "–" : Number(v).toFixed(d).replace("-", "−");
 const sgn = (v, d) => { const x = +Number(v).toFixed(d); return (x > 0 ? "+" : x < 0 ? "−" : "±") + Math.abs(x).toFixed(d); };
 const val = (p, h = S.h) => { const v = p[H[h].key]; return v === null || v === undefined ? null : v; };
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag);
@@ -1229,6 +1316,7 @@ const trendTags = p => formSignals(p).filter(c => c.kind === "hot" || c.kind ===
 function prow(p, o) {
   o = o || {};
   const a = el("a", { class: "prow plink" + (o.cls ? " " + o.cls : ""), href: "#player/" + encodeURIComponent(p.name) });
+  if (p.team) a.append(miniSweater(p.team));
   a.append(el("span", { class: "who" }, el("span", { class: "nm" }, el("span", { text: p.name }), ...(o.tags || []).filter(Boolean)), o.sub ? el("span", { class: "sub", text: o.sub }) : null));
   for (const [v, l] of o.extra || []) a.append(el("span", { class: "val extra" }, el("b", { text: v }), el("small", { text: l })));
   if (o.value !== undefined && o.value !== null) a.append(el("span", { class: "val" }, el("b", { text: o.value }), o.unit ? el("small", { text: o.unit }) : null));
@@ -1261,6 +1349,109 @@ function forAgainst(a, b, title) {
   return sec;
 }
 
+// ---------- Sweaters ----------
+// Drawn in code: team colours only, no logos. Lettering is a stroke alphabet, so any name or number works.
+// Colours: body, shoulders, stripe 1, stripe 2, number, number outline.
+const KIT = {
+  ANA: ["#CF4520", "#131313", "#fff", "#131313", "#fff", "#131313"], BOS: ["#17181A", "#FFB81C", "#FFB81C", "#fff", "#FFB81C", "#fff"],
+  BUF: ["#0A2F87", "#FFB81C", "#FFB81C", "#fff", "#fff", "#D89A00"], CGY: ["#C8102E", "#F1BE48", "#F1BE48", "#fff", "#fff", "#8E0A1F"],
+  CAR: ["#C8102E", "#17181A", "#fff", "#17181A", "#fff", "#17181A"], CHI: ["#C8102E", "#C8102E", "#fff", "#17181A", "#fff", "#17181A"],
+  COL: ["#6F263D", "#236192", "#A2AAAD", "#236192", "#fff", "#236192"], CBJ: ["#0A2350", "#CE1126", "#fff", "#CE1126", "#fff", "#CE1126"],
+  DAL: ["#00664B", "#17181A", "#C4CACC", "#17181A", "#fff", "#17181A"], DET: ["#C8102E", "#C8102E", "#fff", "#fff", "#fff", "#8E0A1F"],
+  EDM: ["#0A2350", "#FC4C02", "#FC4C02", "#fff", "#fff", "#FC4C02"], FLA: ["#B9152F", "#0A2350", "#C8A15A", "#0A2350", "#fff", "#0A2350"],
+  LAK: ["#1B1C1E", "#B9C0C4", "#fff", "#B9C0C4", "#fff", "#7D868C"], MIN: ["#154734", "#A6192E", "#EAAA00", "#A6192E", "#fff", "#A6192E"],
+  MTL: ["#AF1E2D", "#192168", "#fff", "#192168", "#fff", "#192168"], NSH: ["#FFB81C", "#0A2350", "#0A2350", "#fff", "#0A2350", "#fff"],
+  NJD: ["#C8102E", "#17181A", "#fff", "#17181A", "#fff", "#17181A"], NYI: ["#0A4C9A", "#0A4C9A", "#F47D30", "#fff", "#fff", "#F47D30"],
+  NYR: ["#0B3A9E", "#C4122F", "#fff", "#C4122F", "#fff", "#C4122F"], OTT: ["#17181A", "#C8102E", "#C8102E", "#fff", "#fff", "#C8102E"],
+  PHI: ["#E0450A", "#fff", "#fff", "#17181A", "#fff", "#17181A"], PIT: ["#17181A", "#FFB81C", "#FFB81C", "#fff", "#fff", "#D89A00"],
+  SJS: ["#00667A", "#17181A", "#E57200", "#17181A", "#fff", "#17181A"], SEA: ["#0A2A40", "#99D9D9", "#99D9D9", "#68A2B9", "#fff", "#4C98A8"],
+  STL: ["#0A3A8C", "#0A2350", "#FFB81C", "#0A2350", "#fff", "#D89A00"], TBL: ["#0A3278", "#0A3278", "#fff", "#17181A", "#fff", "#17181A"],
+  TOR: ["#0A2F72", "#0A2F72", "#fff", "#fff", "#fff", "#5B7FC0"], UTA: ["#17181A", "#6CACE4", "#6CACE4", "#fff", "#fff", "#4B8CC6"],
+  VAN: ["#0A3A7A", "#00843D", "#00843D", "#fff", "#fff", "#00843D"], VGK: ["#4A5156", "#17181A", "#B4975A", "#17181A", "#fff", "#17181A"],
+  WPG: ["#0A2350", "#7B99C4", "#7B99C4", "#fff", "#fff", "#5E80B4"], WSH: ["#B5122B", "#0A2350", "#fff", "#0A2350", "#fff", "#0A2350"],
+  FARM: ["#A51C24", "#fff", "#fff", "#0A2350", "#fff", "#0A2350"], AWAY: ["#F4F3EF", "#1F6F5C", "#1F6F5C", "#131313", "#131313", "#C9C9C4"],
+};
+const kit = t => KIT[t] || ["#5A5E63", "#2A2C2F", "#fff", "#2A2C2F", "#fff", "#2A2C2F"];
+const GL = {
+  0: [50, "M13 0H37L50 13V87L37 100H13L0 87V13Z"], 1: [26, "M0 20L20 0V100"], 2: [50, "M0 20V13L13 0H37L50 13V38L0 82V100H50"],
+  3: [50, "M0 18V13L13 0H37L50 13V37L38 49L50 61V87L37 100H13L0 87V82M16 49H38"], 4: [50, "M36 100V0L0 62V72H52"], 5: [50, "M48 0H0V43H37L50 56V87L37 100H13L0 87V82"],
+  6: [50, "M50 18V13L37 0H13L0 13V87L13 100H37L50 87V58L37 45H0"], 7: [50, "M0 0H50V14L20 100"],
+  8: [50, "M13 0H37L50 13V37L38 49L50 61V87L37 100H13L0 87V61L12 49L0 37V13ZM12 49H38"], 9: [50, "M50 55H13L0 42V13L13 0H37L50 13V87L37 100H13L0 87V82"],
+  ".": [0, "M0 96V100"], "−": [30, "M0 52H30"], "-": [24, "M0 52H24"], "'": [0, "M0 0V16"], "+": [40, "M0 52H40M20 32V72"], " ": [10, ""],
+  A: [50, "M0 100V26L18 0H32L50 26V100M0 62H50"], B: [50, "M0 0H37L50 13V37L38 49L50 61V87L37 100H0ZM0 49H38"], C: [50, "M50 24V13L37 0H13L0 13V87L13 100H37L50 87V76"],
+  D: [50, "M0 0H34L50 16V84L34 100H0Z"], E: [44, "M44 0H0V100H44M0 50H34"], F: [44, "M44 0H0V100M0 50H34"], G: [50, "M50 24V13L37 0H13L0 13V87L13 100H37L50 87V54H28"],
+  H: [50, "M0 0V100M50 0V100M0 50H50"], I: [0, "M0 0V100"], J: [46, "M46 0V87L33 100H13L0 87V74"], K: [50, "M0 0V100M50 0L4 52M16 42L50 100"], L: [42, "M0 0V100H42"],
+  M: [64, "M0 100V0L32 52L64 0V100"], N: [52, "M0 100V0L52 100V0"], O: [50, "M13 0H37L50 13V87L37 100H13L0 87V13Z"], P: [48, "M0 100V0H35L48 13V43L35 56H0"],
+  Q: [50, "M13 0H37L50 13V87L37 100H13L0 87V13ZM30 76L54 104"], R: [50, "M0 100V0H37L50 13V41L37 54H0M26 54L50 100"], S: [50, "M50 20V13L37 0H13L0 13V37L13 50H37L50 63V87L37 100H13L0 87V80"],
+  T: [52, "M0 0H52M26 0V100"], U: [50, "M0 0V87L13 100H37L50 87V0"], V: [52, "M0 0L26 100L52 0"], W: [72, "M0 0L16 100L36 40L56 100L72 0"], X: [50, "M0 0L50 100M50 0L0 100"],
+  Y: [54, "M0 0L27 48L54 0M27 48V100"], Z: [50, "M0 0H50L0 100H50"],
+};
+const plate = s => String(s).normalize("NFD").replace(/[^\x20-\x7e−]/g, "").replace(/ø|Ø/g, "O").toUpperCase();
+// Pairs whose shapes leave a hole at the normal gap, in the same units as GL.
+const KERN = {};
+for (const [by, pairs] of [[-20, "LT LV LY 7."], [-14, "AV VA AY YA AT TA LW FA PA KV .7 74"], [-9, "TO OT TS ST TC RT RV RY VO OV YO OY KO KS KY AW WA VS EV LO LU 24 47 77 97"], [6, "HI IH IN NI IL LI HN NH MI IM II 11"]])
+  for (const p of pairs.split(" ")) KERN[p] = by;
+// gap is centre line to centre line. A long word narrows only to `least` of its natural width, then it
+// gets smaller all over, so a long name keeps its letter shapes. A 1 counts as a full digit for the
+// height, so 1.71 and 2.25 stand equally tall side by side. y and h are the box it sits in the middle of.
+function twill(txt, x, y, h, layers, gap, maxw, anchor, least = .82) {
+  let at = 0, d = "", prev = "", ones = 0;
+  for (const ch of txt) {
+    const g = GL[ch]; if (!g) continue;
+    if (prev) at += gap + (KERN[prev + ch] || 0) - (prev === "." || ch === "." ? 8 : 0);
+    d += `<path transform="translate(${at} 0)" d="${g[1]}"/>`; at += g[0]; prev = ch; if (ch === "1") ones += 24;
+  }
+  const W = Math.max(1, at), kx = Math.min(h / 100, maxw / W), k = Math.min(h / 100, maxw / (W + ones) / least), Y = y + (h - k * 100) / 2, X = anchor === "l" ? x : anchor === "r" ? x - W * kx : x - W * kx / 2;
+  return layers.map(([c, w]) => `<g transform="translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${kx.toFixed(3)} ${k.toFixed(3)})" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="square" stroke-miterlimit="2.2">${d}</g>`).join("");
+}
+let swN = 0;
+function svgNode(html) { const t = document.createElement("template"); t.innerHTML = html; return t.content.firstChild; }
+// team: KIT key. name "" leaves the nameplate off (small sizes). label: what a screen reader hears.
+function sweater(team, name, num, label, wide) {
+  const [body, yoke, s1, s2, nc, no] = kit(team), id = "sw" + (++swN), nm = plate(name || "");
+  const B = "M142 20C160 36 230 36 248 20L352 66L346 206C340 300 342 380 346 452C250 462 140 462 44 452C48 380 50 300 44 206L38 66Z";
+  const SL = "M38 66C10 80 -20 110 -40 150V452H-10L46 214Z", SR = "M352 66C380 80 410 110 430 150V452H400L344 214Z";
+  const cuff = (r, cx, x) => `<g transform="rotate(${r} ${cx} 300)"><rect x="${x}" y="286" width="190" height="16" fill="${s1}"/><rect x="${x}" y="302" width="190" height="26" fill="${s2}"/><rect x="${x}" y="328" width="190" height="16" fill="${s1}"/></g>`;
+  const s = svgNode(`<svg class="sw" viewBox="${wide ? "0 8 390 456" : "-40 8 470 456"}" role="img"><defs><clipPath id="${id}b"><path d="${B}"/></clipPath><clipPath id="${id}s"><path d="${SL}"/><path d="${SR}"/></clipPath><pattern id="${id}m" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r=".7" opacity=".28"/><circle cx="3.7" cy="3.7" r=".7" fill="#fff" opacity=".1"/></pattern></defs>`
+    + `<g fill="${body}"><path d="${SL}"/><path d="${SR}"/></g><g clip-path="url(#${id}s)">${cuff(14, 0, -90)}${cuff(-14, 390, 290)}<rect x="-60" width="520" height="470" fill="url(#${id}m)"/><rect x="-60" width="520" height="470" opacity="${team === "AWAY" ? .08 : .16}"/></g>`
+    + `<path d="${B}" fill="${body}"/><g clip-path="url(#${id}b)"><path d="M0 0H390V70C300 98 90 98 0 70Z" fill="${yoke}"/><path d="M0 70C90 98 300 98 390 70" fill="none" stroke="${s1}" stroke-width="5"/>`
+    + `<path d="M30 398C140 410 250 410 360 398V412C250 424 140 424 30 412Z" fill="${s1}"/><path d="M30 412C140 424 250 424 360 412V436C250 448 140 448 30 436Z" fill="${s2}"/><rect width="390" height="470" fill="url(#${id}m)"/>`
+    + `<path d="M44 206C70 260 66 380 60 470H30V200ZM346 206C318 270 326 380 334 470H370V200Z" opacity=".22"/><path d="M96 330C104 380 98 420 92 470H112C116 420 114 370 96 330Z" opacity=".16"/></g>`
+    + `<path d="M136 18C156 44 234 44 254 18L244 12C228 28 162 28 146 12Z" fill="${s1}"/><path d="M146 12C162 28 228 28 244 12C226 4 164 4 146 12Z" opacity=".55"/>`
+    + (nm ? twill(nm, 195, 113, 34, [[no, 32], [nc, 18]], 52, 262) + twill(plate(num), 195, 198, 168, [[no, 33], [nc, 21]], 50, 214, "", .6) : twill(plate(num), 195, 140, 206, [[no, 33], [nc, 21]], 46, 232, "", .56)) + `</svg>`);
+  if (label) s.setAttribute("aria-label", label); else { s.removeAttribute("role"); s.setAttribute("aria-hidden", "true"); }
+  return s;
+}
+function miniSweater(team) {
+  const [b, y, s1, s2] = kit(team);
+  return svgNode(`<svg class="icon-sw" viewBox="0 0 46 46" aria-hidden="true"><path d="M16 4C19 8 27 8 30 4L39 8L46 27L38 30L36 24V43H10V24L8 30L0 27L7 8Z" fill="${b}"/><path d="M16 4C19 8 27 8 30 4L39 8L41 13C30 17 16 17 5 13L7 8Z" fill="${y}"/><path d="M10 31H36V34H10Z" fill="${s1}"/><path d="M10 34H36V39H10Z" fill="${s2}"/></svg>`);
+}
+function foldedSweater(team, name, num, big, label) {
+  const [body, yoke, s1, s2, nc, no] = kit(team), id = "fs" + (++swN), W = 366, h = big ? 222 : 196;
+  const s = svgNode(`<svg class="sw" viewBox="0 0 ${W} ${h + 8}" role="img"><defs><clipPath id="${id}c"><rect width="${W}" height="${h}" rx="20"/></clipPath><pattern id="${id}m" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r=".7" opacity=".28"/></pattern></defs><rect x="3" y="7" width="${W - 6}" height="${h}" rx="20" fill="#8F6E00"/><g clip-path="url(#${id}c)"><rect width="${W}" height="${h}" fill="${body}"/><rect width="${W}" height="15" fill="${yoke}"/><rect y="${h - 32}" width="${W}" height="8" fill="${s1}"/><rect y="${h - 24}" width="${W}" height="12" fill="${s2}"/><rect width="${W}" height="${h}" fill="url(#${id}m)"/><path d="M0 0H14C6 ${h * .3} 6 ${h * .7} 14 ${h}H0ZM${W} 0H${W - 14}C${W - 6} ${h * .3} ${W - 6} ${h * .7} ${W - 14} ${h}H${W}Z" opacity=".3"/></g>`
+    + twill(plate(name), 30, 36, big ? 30 : 26, [[no, 32], [nc, 18]], 52, 156, "l", .74) + twill(plate(num), W - 28, 38, big ? 112 : 88, [[no, 33], [nc, 21]], 50, 108, "r", .62) + `</svg>`);
+  s.setAttribute("aria-label", label);
+  return s;
+}
+const COUNT = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const word = n => COUNT[n] || String(n);
+const h1Of = v => document.querySelector(`[data-view="${v}"] .page-title h1`);
+const playerHref = n => "#player/" + encodeURIComponent(n);
+function roomItem(q, num, label, ...lines) {
+  return el("li", {}, el("a", { class: "plink", href: playerHref(q.name) }, sweater(q.team, "", num, label), el("b", { text: last(q.name) }), ...lines.filter(Boolean)));
+}
+// The best season move as the lead when there is nothing to set tonight.
+function moveHero() {
+  const list = ADDS_OK ? (planMoves() || bestMoves("ros")) : [], m = list[0];
+  if (!m) return null;
+  const n = fmt(m.gain, 0), per = p => p.kind === "G" ? "a start" : "a game";
+  return el("section", { class: "hero" }, Object.assign(sweater(m.add.team, last(m.add.name), n, `${m.add.team} sweater: ${last(m.add.name)}, ${n}`, true)),
+    el("p", { class: "cap", text: `${n} points gained over the rest of the season` }),
+    el("h2", { class: "disp", text: `Add ${m.add.name}` }), el("p", { class: "then", text: `Drop ${m.drop.name}` }),
+    el("div", { class: "pair" }, ...[m.add, m.drop].map(p => el("div", {}, el("b", { text: fmt(p.espn_ppg).replace("-", "−") }), el("span", { text: `${last(p.name)}, points ${per(p)}` })))),
+    el("a", { class: "btn", href: "#pickups", text: list.length > 1 ? "See why, and the other moves" : "See why" }));
+}
+
 // ---------- Top bar ----------
 function renderStamp() {
   const when = DATA.lineup_refreshed || DATA.espn_pulled;
@@ -1277,7 +1468,7 @@ function renderMatchup() {
   const diff = m.me - m.opp_pts, end = m.ends || DATA.week_end;
   const L = DATA.lineup, today = (L && L.days && L.days[0] && L.days[0].date) || DATA.as_of;
   const daysLeft = Math.max(0, Math.round((new Date(end) - new Date(today)) / 864e5) + 1);
-  const share = m.me + m.opp_pts > 0 ? m.me / (m.me + m.opp_pts) : 0.5;
+  const share = m.me + m.opp_pts > 0 ? Math.min(1, Math.max(0, m.me / (m.me + m.opp_pts))) : 0.5;
   const c = el("section", { class: "card mu", "aria-label": "This week's matchup" },
     el("div", { class: "mu-top" }, el("span", { text: `Week ${m.week} matchup` }), el("span", { text: `Ends ${dayName(end)}` })),
     el("div", { class: "mu-row me" }, el("span", { text: "Styles Farm" }), el("b", { text: fmt(m.me, 1) })),
@@ -1325,12 +1516,12 @@ function renderTonight() {
   }
   seg.hidden = L.days.length < 2;
   const d = L.days.find(x => x.date === LU.day) || L.days[0];
-  h1.textContent = d.label === "Today" ? "Tonight" : d.label;
   const nGames = d.games.length, left = d.games.filter(g => !g.locked);
   $("tonight-sub").textContent = !nGames ? `${d.day}: no NHL games.`
     : `${d.day}: ${plural(nGames, "NHL game")}` + (left.length ? (left.length < nGames ? `, ${left.length} still to start` : `, first at ${left[0].start}`) : ", all started") +
       `. ${d.playing} of your players have a game.`;
-  if (!nGames) { main.append(card(null, null, el("p", { class: "empty", text: `No NHL games on ${d.day}, so there's nothing to set.` }))); sideFor(null, side); return; }
+  h1.textContent = tonightHead(d);
+  if (!nGames) { const mh = moveHero(); if (mh) main.append(mh); sideFor(null, side); return; }
   if (d.live) main.append(liveCard(d));
   if (d.live && !left.length) {
     const inner = el("div", {}, ...adviceCards(d));
@@ -1338,8 +1529,30 @@ function renderTonight() {
   } else main.append(...adviceCards(d));
   sideFor(d, side);
 }
+function tonightHead(d) {
+  if (!d.games.length) return d.label === "Today" ? "No games tonight" : "No games " + nightWord(d);
+  if (d.live) return d.live.games_left || d.live.games_live ? "Games are on" : "Final";
+  const n = openChanges(d).filter(c => c.action === "start").length, all = openChanges(d).length;
+  return n ? `Start ${n === 1 ? "this one" : `these ${word(n)}`} ${nightWord(d)}` : all ? `Make ${plural(all, "change")}` : `You're set ${nightWord(d)}`;
+}
+function openChanges(d) {
+  const locked = new Set([...Object.values(d.lineup).flat(), ...d.sits, ...d.idle, ...d.hurt].filter(q => q.locked).map(q => q.name));
+  return d.changes.filter(c => c.action !== "note" && !locked.has(c.name));
+}
 function adviceCards(d) {
-  return [changesCard(d), lineupCard(d), benchCard(d)].filter(Boolean);
+  return [startsHero(d), lineupCard(d), changesCard(d), benchCard(d)].filter(Boolean);
+}
+// The players to put in, as sweaters, and who comes out.
+function startsHero(d) {
+  const ch = openChanges(d), all = Object.values(d.lineup).flat();
+  const ins = ch.filter(c => c.action === "start").map(c => all.find(q => q.name === c.name)).filter(Boolean), outs = ch.filter(c => c.action === "bench");
+  if (!ins.length) return null;
+  const cols = ins.length === 1 ? 1 : ins.length === 3 || ins.length > 4 ? 3 : 2;
+  return el("section", { class: "hero" }, el("ul", { class: "room few", style: `--n:${cols}` + (cols === 1 ? ";max-width:280px;margin:0 auto" : "") }, ...ins.map(q => el("li", {}, el("a", { class: "plink", href: playerHref(q.name) },
+      sweater(q.team, last(q.name), fmt(q.value, 1), `${q.name}, ${fmt(q.value, 1)} points expected`), el("b", { text: q.name }), el("span", { text: `${q.vs}, ${q.start}` }),
+      q.kind === "G" && q.tier && TIER[q.tier] ? el("span", { class: "st", text: TIER[q.tier][0] }) : q.dtd ? el("span", { class: "st", text: injWord(q.injury) }) : null)))),
+    el("p", { class: "cap", text: "The number is the points each is expected to score" }),
+    outs.length ? el("p", { class: "outs" }, el("b", { text: "Bench " }), andList(outs.map(c => last(c.name))) + ".") : null);
 }
 function changesCard(d) {
   const lockedNames = new Set([...Object.values(d.lineup).flat(), ...d.sits, ...d.idle, ...d.hurt].filter(q => q.locked).map(q => q.name));
@@ -1349,16 +1562,15 @@ function changesCard(d) {
     c.append(el("div", { class: "card-b solo" }, el("div", { class: "allset" }, svg("check"),
       el("div", {}, el("b", { text: "Your lineup is set" }), el("div", { class: "muted small", text: "Everyone healthy who plays is in an active slot. Nothing to change in ESPN." })))));
   } else {
-    c.append(cardH(`Make ${plural(moves.length, "change")} in ESPN`, d.label === "Today" ? "Before tonight's games" : `For ${d.label === "Tomorrow" ? "tomorrow, " : ""}${d.day}`));
     const V = { start: "Start", bench: "Bench", activate: "Activate" };
     const ul = el("ul", { class: "todo" });
     for (const m of moves) ul.append(el("li", {}, el("span", { class: "verb " + m.action, text: V[m.action] || cap(m.action) }), el("div", { class: "t" }, el("b", {}, plink(m.name)), el("span", { text: m.why }))));
-    c.append(el("div", { class: "card-b" }, ul));
+    c.append(foldBox(`The ${plural(moves.length, "change")} to make in ESPN`, { sub: "Each one, and why" }, ul));
   }
   if (notes.length) {
     const ul = el("ul", { class: "todo" });
     for (const m of notes) ul.append(el("li", {}, el("span", { class: "verb note", text: "Note" }), el("div", { class: "t" }, el("b", { text: m.name }), el("span", { text: m.why }))));
-    c.append(el("div", { class: "card-b", style: "padding-top:0" }, ul));
+    c.append(moves.length ? foldBox("Also worth knowing", { sub: notes.map(x => x.name).join(", ") }, ul) : el("div", { class: "card-b", style: "padding-top:0" }, ul));
   }
   return c;
 }
@@ -1373,16 +1585,17 @@ function luRow(q, changed) {
 }
 function lineupCard(d) {
   const moved = new Set(d.changes.filter(c => c.action === "start").map(c => c.name));
-  const c = el("section", { class: "card" }, cardH("Starting lineup", `Fantasy points each player is expected to score ${nightWord(d)}`));
+  const box = el("section", { "aria-label": "Starting lineup" }), duo = el("div", { class: "duo" });
   for (const k of ["F", "D", "UTIL", "G"]) {
     const [title, n] = SLOT_INFO[k], rows = d.lineup[k] || [];
-    c.append(el("div", { class: "group-h" }, el("span", { text: title }), el("span", { text: `${rows.length} of ${n} filled` })));
-    const box = el("div", { class: "rows" });
-    for (const q of rows) box.append(luRow(q, moved.has(q.name)));
-    if (d.open_slots[k] > 0) box.append(el("div", { class: "open-slot", text: `${plural(d.open_slots[k], "empty slot")}: ` + (k === "G" ? "no other goalie of yours is set to start." : "nobody else of yours has a game.") }));
-    c.append(box);
+    const st = el("div", { class: "stall" }, el("h2", {}, k === "UTIL" ? "Utility" : title, el("small", { text: `${rows.length} of ${n} filled` })));
+    if (rows.length) st.append(el("ul", { class: "room" + (k === "UTIL" ? " few" : k === "G" ? " few" : ""), style: k === "UTIL" ? "--n:1" : "" }, ...rows.map(q => roomItem(q, fmt(q.value, 1), `${q.name}, ${fmt(q.value, 1)} points expected`,
+      el("span", { text: q.plays ? `${q.vs}, ${q.locked ? "started" : String(q.start).replace(/ [AP]M$/, "")}` : "no game" }),
+      q.kind === "G" && q.tier ? el("span", { class: "st", text: (TIER[q.tier] || [q.tier])[0] }) : q.dtd ? el("span", { class: "st", text: injWord(q.injury) }) : moved.has(q.name) ? el("span", { class: "st", text: "Going in" }) : null))));
+    if (d.open_slots[k] > 0) st.append(el("p", { class: "open", text: `${plural(d.open_slots[k], "empty slot")}: ` + (k === "G" ? "no other goalie of yours is set to start." : "nobody else of yours has a game.") }));
+    if (k === "UTIL") { st.querySelector("small").textContent = ""; duo.append(st); } else if (k === "G") { duo.append(st); box.append(duo); } else box.append(st);
   }
-  return c;
+  return box;
 }
 function benchCard(d) {
   const items = [...d.sits.map(q => [q, "Has a game, but no room"]),
@@ -1513,6 +1726,11 @@ function renderStarts() {
   W.weeks.forEach((w, i) => { const b = el("button", { type: "button", "aria-pressed": String(i === WK.i), text: w.label });
     b.addEventListener("click", () => { WK.i = i; renderStarts(); }); seg.append(b); });
   const w = W.weeks[WK.i];
+  const nx = w.days.find(d => d.date >= wkToday() && d.goalies.some(g => g.use)), go = nx ? nx.goalies.filter(g => g.use) : [];
+  h1Of("starts").textContent = go.length ? `${nx.date === wkToday() ? "Tonight" : new Date(nx.date + "T12:00:00").toLocaleDateString("en-CA", { weekday: "long" })}: ${andList(go.map(g => last(g.name)))}` : "No goalie starts left";
+  if (go.length) box.append(el("section", { class: "hero" }, el("ul", { class: "room few", style: `--n:${Math.max(2, go.length)}` }, ...go.map(g => el("li", {}, el("a", { class: "plink", href: playerHref(g.name) },
+      sweater(g.team || (DATA.mine.find(p => p.name === g.name) || {}).team, last(g.name), String(Math.round(g.p * 100)), `${g.name}, ${Math.round(g.p * 100)}% to start`), el("b", { text: g.name }), el("span", { text: `${g.vs}, ${g.start}` }))))),
+    el("p", { class: "cap", text: "The number is each goalie's percent chance to start" })));
   box.append(card(null, null, wkGrid(w), el("p", { class: "note", text: "Green means put him in a G slot. A percentage is an estimate of his chance to start; teams usually name a goalie the day of the game. The number under each name is his season pts/start." })));
   const days = w.days.filter(d => d.date >= wkToday()), past = w.days.filter(d => d.date < wkToday());
   if (days.length) box.append(el("section", { class: "card" }, cardH("Day by day"), ...days.map(wkDay)));
@@ -1584,12 +1802,12 @@ function moveCard(m, i, n, taken) {
   const ra = SC(m.add.name), rd = SC(m.drop.name);
   const c = DATA.scout ? confidence(m, ra, rd) : null, t = DATA.scout ? scoutTake(m, ra, rd) : null;
   const hero = i === 0;
-  const art = el("article", { class: "card" });
-  const top = el("div", { class: "move" + (hero ? "" : " compact") },
-    el("div", { class: "move-top" }, el("span", { class: "step", text: n > 1 ? `Move ${i + 1} of ${n}` : "Best move" }), c ? confTag(c.label) : null),
-    swapEl(m.add, m.drop),
-    el("div", { class: "gainline" }, el("b", { text: sgn(m.gain, 0) }), el("span", { text: "fantasy points over the rest of the season" })));
-  if (m.gains) top.append(el("p", { class: "muted small", style: "margin:0", text: `${sgn(m.gains.week, 1)} this week, ${sgn(m.gains.next, 1)} next week` }));
+  const wrap = el("div"), art = el("article", { class: "card" }), nTxt = fmt(m.gain, 0), pg = p => `${fmt(p.espn_ppg).replace("-", "−")} ${p.kind === "G" ? "a start" : "a game"}`;
+  wrap.append(el("div", { class: "fold-sw", style: `color:${kit(m.add.team)[4]}` }, foldedSweater(m.add.team, last(m.add.name), nTxt, hero, `${m.add.name}, ${nTxt} points gained`),
+    el("a", { class: "txt plink", href: playerHref(m.drop.name) }, el("b", { text: `for ${m.drop.name}` }), (m.add.espn_ppg ?? 0) > (m.drop.espn_ppg ?? 0) ? `${pg(m.add)}, against ${pg(m.drop)}` : `Forecast ${fmt(modelRate(m.add))} ${m.add.kind === "G" ? "a\u00a0start" : "a\u00a0game"}, against ${fmt(modelRate(m.drop))}`, c ? el("em", { text: (CONF[c.label] || [c.label])[0] }) : null)), art);
+  const top = el("div", { class: "move" + (hero ? "" : " compact"), style: "padding-bottom:6px" },
+    el("p", { style: "margin:0;font-weight:700;font-size:18px" }, "Add ", plink(m.add.name), ", drop ", plink(m.drop.name)));
+  if (m.gains) top.append(el("p", { class: "muted small", style: "margin:2px 0 0", text: `${sgn(m.gains.week, 1)} this week, ${sgn(m.gains.next, 1)} next week` }));
   const takeEls = [];
   if (t) { takeEls.push(el("p", { class: "take", text: t.text.join(" ") })); if (t.catch) takeEls.push(el("p", { class: "take" }, el("b", { text: "The catch: " }), t.catch)); }
   const fa = forAgainst(m.add, m.drop, `Why ${last(m.add.name)} over ${last(m.drop.name)}`);
@@ -1608,15 +1826,14 @@ function moveCard(m, i, n, taken) {
   } else numbers.push(el("p", { class: "note", text: "Scouting details were not built this time." }));
   if (hero) {
     top.append(...takeEls);
-    if (fa) top.append(fa);
-    art.append(top, foldBox("See the numbers", { sub: "Side by side, last 5 games, full scouting report" }, ...numbers));
+    art.append(top, fa ? foldBox(`Why ${last(m.add.name)} over ${last(m.drop.name)}`, { sub: "Reasons for and against" }, fa) : "", foldBox("See the numbers", { sub: "Side by side, last 5 games, full scouting report" }, ...numbers));
   } else {
     art.append(top, foldBox("Why, and the numbers", {}, ...takeEls, fa, ...numbers));
   }
-  return art;
+  return wrap;
 }
 function renderPickups() {
-  const box = $("pickups"); box.textContent = "";
+  const box = $("pickups"); box.textContent = ""; h1Of("pickups").textContent = ADDS_OK ? "No pickup right now" : "Pickups are paused"; $("pickups-sub").textContent = "";
   box.append(...freshBanners());
   const grid = el("div", { class: "grid2" }), main = el("div", { class: "a-main" }), side = el("div", { class: "a-side" });
   grid.append(main, side); box.append(grid);
@@ -1624,11 +1841,10 @@ function renderPickups() {
     main.append(card(null, null, el("p", { class: "empty", text: "No pickups are suggested until fresh ESPN data comes in. " + FRESH_WHY.join(" ") })));
   } else {
     const all = planMoves() || bestMoves("ros"), list = all.slice(0, 3), taken = new Set(list.map(x => x.add.name));
-    if (!list.length) main.append(card("No pickup right now", null, el("p", { text: "No free agent is clearly better than anyone on your roster. Hold." })));
+    if (!list.length) main.append(card(null, null, el("p", { text: "No free agent is clearly better than anyone on your roster. Hold." })));
     else {
-      main.append(el("p", { class: "move-intro", text: (list.length > 1
-        ? `${list.length} moves, best first. Each one is counted after the one before it, so you can make all of them.`
-        : "One move is worth making.") + " You get 7 adds per matchup." }));
+      h1Of("pickups").textContent = list.length > 1 ? `${cap(word(list.length))} moves, best first` : "One move to make";
+      $("pickups-sub").textContent = "The number is points gained over the rest of the season." + (list.length > 1 ? " Each counts after the one before, so you can make them all." : "");
       list.forEach((m, i) => main.append(moveCard(m, i, list.length, taken)));
       const as = faAsOf(); if (as) main.append(el("div", { class: "move-intro" }, as));
     }
@@ -1686,14 +1902,16 @@ function injuryItems() {
 function renderTeam() {
   const items = injuryItems(), act = items.filter(x => x.act), info = items.filter(x => !x.act);
   const a = $("team-alerts"); a.textContent = "";
-  const c = el("section", { class: "card", id: "injuries" });
+  const f = act[0], c = el("section", { class: "card", id: "injuries" });
+  if (f) a.append(el("section", { class: "hero side-sw" }, sweater(f.p.team, last(f.p.name), fmt(f.p.espn_ppg).replace("-", "−"), `${f.p.name}, ${fmt(f.p.espn_ppg)} points ${f.p.kind === "G" ? "a start" : "a game"}`),
+    el("div", {}, el("h2", { text: f.title }), el("p", { text: `${f.detail} Averages ${fmt(f.p.espn_ppg).replace("-", "−")} ${f.p.kind === "G" ? "a start" : "a game"}.` }))));
   if (!act.length) c.append(el("div", { class: "card-b solo" }, el("div", { class: "allset" }, svg("check"),
     el("div", {}, el("b", { text: "No injury problems" }), el("div", { class: "muted small", text: "Nobody hurt is taking a spot that a healthy player needs." })))));
-  else c.append(cardH(`${plural(act.length, "injury needs", "injuries need")} action`, "Fix these in ESPN"),
-    el("div", { class: "card-b" }, el("ul", { class: "todo" }, ...act.map(x => el("li", {}, el("span", { class: "verb " + (x.verb === "Activate" ? "activate" : x.verb ? "ir" : "bench"), text: x.verb || "Check" }),
+  else if (act.length > 1) c.append(cardH("Also fix in ESPN"),
+    el("div", { class: "card-b" }, el("ul", { class: "todo" }, ...act.slice(1).map(x => el("li", {}, el("span", { class: "verb " + (x.verb === "Activate" ? "activate" : x.verb ? "ir" : "bench"), text: x.verb || "Check" }),
       el("div", { class: "t" }, el("b", { text: x.title }), el("span", { text: x.detail })))))));
-  if (info.length) c.append(el("div", { class: "card-b", style: act.length ? "padding-top:0" : "" }, el("ul", { class: "alert-list" }, ...info.map(x => el("li", {}, el("b", { text: x.title }), el("span", { text: x.detail }))))));
-  a.append(c);
+  if (info.length) c.append(el("div", { class: "card-b", style: act.length > 1 ? "padding-top:0" : "padding-top:16px" }, el("ul", { class: "alert-list" }, ...info.map(x => el("li", {}, el("b", { text: x.title }), el("span", { text: x.detail }))))));
+  if (c.childNodes.length) a.append(c);
   renderRosterList(); renderForm();
 }
 function renderRosterList() {
@@ -1893,8 +2111,10 @@ function renderPlayer(name) {
   const rec = REC(p.name), r = SC(p.name);
 
   // Who
-  box.append(el("header", { class: "pp-head" }, el("h1", { text: p.name }),
-    el("p", {}, el("span", { text: `${p.team} ${p.pos}` }), ptag(statusText(p), p.status === "mine" ? "info" : ""), injTag(p), ...trendTags(p))));
+  const sv = p.espn_ppg ?? p.nhl_season, per1 = p.kind === "G" ? "a start" : "a game";
+  box.append(el("header", { class: "pp-head hero side-sw" }, sweater(p.team, last(p.name), sv === null || sv === undefined ? "" : fmt(sv).replace("-", "−"), `${p.name}'s sweater`),
+    el("div", {}, el("h1", { text: p.name }), sv === null || sv === undefined ? null : el("p", { text: `${fmt(sv).replace("-", "−")} points ${per1} this season` }),
+      el("p", {}, el("span", { text: `${p.team} ${p.pos}` }), ptag(statusText(p), ""), injTag(p), ...trendTags(p)))));
 
   // The call
   const vb = el("section", { class: "card verdict", "aria-label": "Recommendation" });
@@ -2020,15 +2240,15 @@ function renderWeek() {
   if (!st) { main.append(card(null, null, el("p", { class: "empty", text: "The weekly plan wasn't built this morning. The Pickups screen still has the season plan." }))); return; }
   const { W, isDone, firstDone, used, left } = st, P = W.proj, WP = W.with_plan;
 
+  // The decision: how many adds, and what they buy
+  const todo = (W.plan || []).filter(m => !isDone(m)).length + (firstDone ? 0 : (W.first || []).length);
+  h1Of("week").textContent = `${pct(P.win)} to win.` + (W.adds_ok && WP && todo && WP.win > P.win ? ` ${cap(word(todo))} ${todo === 1 ? "move makes" : "moves make"} it ${pct(WP.win)}.` : "");
+  $("week-duel").textContent = "";
+  $("week-duel").append(...[["FARM", "Styles", "Styles Farm", P.me_final, W.score.me], ["AWAY", String(W.opp).split(" ").pop(), W.opp, P.opp_final, W.score.opp]].map(([k, short, full, proj, now]) =>
+    el("figure", {}, sweater(k, short, fmt(proj, 0).replace("-", "−"), `${full}: ${fmt(proj, 0)} projected`), el("figcaption", { text: `${fmt(now, 1).replace("-", "−")} now` }))));
   // Score now and where it's heading
-  const c = el("section", { class: "card mu", "aria-label": "Projected result" },
-    el("div", { class: "mu-top" }, el("span", { text: `Week ${W.week}: score now → projected` }), el("span", { text: `Ends ${dayName(W.ends)}` })),
-    el("div", { class: "mu-row me" }, el("span", { text: "Styles Farm" }), el("b", { text: `${fmt(W.score.me, 1)} → ${fmt(P.me_final, 0)}` })),
-    el("div", { class: "mu-row" }, el("span", { text: W.opp }), el("b", { text: `${fmt(W.score.opp, 1)} → ${fmt(P.opp_final, 0)}` })));
-  const odds = el("div", { class: "odds" }, el("div", {}, el("b", { text: pct(P.win) }), el("span", { text: "Chance to win with the lineup you have" })));
-  if (WP) odds.append(el("div", { class: WP.win > P.win ? "up" : "" }, el("b", { text: pct(WP.win) }), el("span", { text: `With the plan below, about ${fmt(WP.me_final, 0)} points` })));
-  c.append(odds);
-  c.append(el("p", { class: "note", text: `Adds used this week: ${used} of ${W.adds.cap}${W.adds.known ? "" : " (count not confirmed)"}. Built ${etTime(DATA.espn_pulled || DATA.as_of)}; odds are a rough guide, since a single night swings a lot.` }));
+  const c = el("section", { class: "card" }, cardH(`${plural(left, "add")} left this week`));
+  c.append(el("p", { class: "card-b small", style: "margin:0", text: `You have used ${used} of ${W.adds.cap}${W.adds.known ? "" : " (count not confirmed)"}. Built ${etTime(DATA.espn_pulled || DATA.as_of)}; odds are a rough guide, since a single night swings a lot.` }));
   top.append(c);
 
   // First step and the plan
@@ -2041,21 +2261,24 @@ function renderWeek() {
   }
   for (const m of W.plan || []) {
     const done = isDone(m);
-    const sub = [`${dayName(m.date)}`, m.add_games ? `${m.add} plays ${m.add_games}` : null,
-      `about ${sgn(m.week, 1)} this week`, `${sgn(m.ros, 0)} rest of season`, m.drop_call === "Streamer" ? `${m.drop} was a stream` : null].filter(Boolean).join(" · ");
-    items.push(el("li", { class: done ? "done" : "" }, el("span", { class: "verb " + (done ? "done" : "add"), text: done ? "Done" : "Add" }),
-      el("span", { class: "t" }, el("b", {}, plink(m.add), ` (${m.add_team} ${m.add_pos}) for `, plink(m.drop)), el("span", { text: sub }))));
+    const sub = [`Add ${dayName(m.date)}`, m.add_games ? `plays ${m.add_games}` : null, `${sgn(m.ros, 0)} rest of season`, m.drop_call === "Streamer" ? `${m.drop} was a stream` : null].filter(Boolean).join(" · ");
+    // The season plan on Pickups can want the same roster spot for someone else: say so, since only one can have it.
+    const other = !done && ADDS_OK ? (planMoves() || []).slice(0, 3).find(x => x.drop.name === m.drop && x.add.name !== m.add) : null;
+    items.push(el("li", { class: "planrow" + (done ? " done" : "") }, miniSweater(m.add_team),
+      el("div", { class: "t" }, el("b", {}, plink(m.add)), el("span", {}, "for ", plink(m.drop)), el("span", { text: sub }),
+        other ? el("span", { class: "or", text: `Or use this spot for ${other.add.name}: ${sgn(other.gain, 0)} over the season, ${sgn(other.gains ? other.gains.week : 0, 1)} this week.` }) : null),
+      el("span", { class: "gain", text: done ? "Done" : sgn(m.week, 1) })));
   }
   let planCard;
   if (!W.adds_ok) planCard = card("The plan", null, el("p", { class: "empty", text: "The free-agent list was too old this morning to plan adds. Refresh the lineup, or check Pickups after the next build." }));
   else if (!items.length) planCard = card("The plan", null, el("p", { class: "empty", text: left ? "No add gains enough this week without costing you later in the season. Keep the lineup as it is." : "No adds left this week." }));
-  else planCard = card("The plan", `In order. Each add only drops a player the desk already says to replace, or an earlier stream.`, el("ul", { class: "todo" }, ...items));
+  else planCard = card("Make these moves, in order", "The number is points gained this week", el("ul", { class: "todo" }, ...items));
   main.append(planCard);
   const offPlan = st.newNames.filter(n => !(W.plan || []).some(m => m.add === n));
   if (offPlan.length) main.append(card(null, null, el("p", { class: "note", style: "margin:0", text: `New on the roster since this plan was built: ${andList(offPlan)}. The plan above doesn't account for them yet.` })));
-  main.append(foldBox("How the plan is made", {},
+  main.append(el("section", { class: "card" }, foldBox("How the plan is made", {},
     el("p", { class: "note", text: `The model plays out each remaining night with your best legal lineup, and does the same for ${W.opp}. A move is listed when it adds at least ${fmt(W.rules.week_min, 1)} points this week and the whole plan costs no more than ${fmt(-W.rules.ros_floor, 0)} points over the rest of the season. Players the desk says to keep are never dropped.` }),
-    el("p", { class: "note", text: "Free agents come from this morning's ESPN pull. Someone may have taken one since, so check ESPN before you add." })));
+    el("p", { class: "note", text: "Free agents come from this morning's ESPN pull. Someone may have taken one since, so check ESPN before you add." }))));
 
   // Nights
   const rows = (W.nights || []).map(n => el("tr", {}, el("th", { scope: "row", text: dayName(n.date) }),
@@ -2131,7 +2354,7 @@ else {
   renderStamp(); renderMatchup(); renderTonight(); renderWeek(); renderStarts(); renderPickups(); renderTeam(); renderPlayers(); renderTables(); updateBadges();
   setupRefresh();
   $("tabbar").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showView(b.dataset.view, true); });
-  window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
+  window.addEventListener("hashchange", () => { showView(location.hash.slice(1)); window.scrollTo({ top: 0 }); });
   window.addEventListener("popstate", () => showView(location.hash.slice(1)));
   attachSearch($("ps-q"), $("ps-list"), p => openPlayer(p.name));
   document.addEventListener("click", e => { const a = e.target.closest("a.plink"); if (!a) return; e.preventDefault(); openPlayer(decodeURIComponent(a.getAttribute("href").slice(8))); });
