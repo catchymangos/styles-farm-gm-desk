@@ -66,13 +66,34 @@ def _restack(ps: pd.DataFrame, sk: pd.DataFrame, as_of: pd.Timestamp) -> pd.Data
     return ps
 
 
+def _pickup(ps: pd.DataFrame, sk: pd.DataFrame, as_of: pd.Timestamp, params: Params) -> pd.DataFrame:
+    """Learned pts/gm and games-played forecast (fmodel/pickup.py) for everyone who has played this season.
+    Adds avail_week and avail_ros; `avail` stays the plain share of recent games dressed. Players without a
+    game this season keep the older projection."""
+    from . import pickup
+    coefs = pickup.load_coefs()
+    ps = ps.copy()
+    ps["avail_week"] = ps["avail_ros"] = ps["avail"]
+    ps["dressed_last"] = False
+    if not coefs:
+        return ps
+    d = pickup.features(sk, as_of, params, proj=ps)
+    p = pickup.predict(d, coefs)
+    who = ps["playerId"]
+    ps["proj_fpg"] = who.map(p["rate"]).fillna(ps["proj_fpg"])
+    for c in ("avail_week", "avail_ros"):
+        ps[c] = who.map(p[c]).fillna(ps[c])
+    ps["dressed_last"] = who.map(d["a1"]).fillna(0) > 0
+    return ps
+
+
 def build_table(as_of: pd.Timestamp, refresh: bool = False) -> tuple[pd.DataFrame, dict]:
     """One row per player: model projections + this-week and rest-of-season games."""
     t = load_seasons(HISTORY, refresh_current=refresh)
     sk, gk, tm = t["skaters"], t["goalies"], t["teams"]
     params = load_params()
     ps = skater_flags(project_skaters(sk, as_of, params), sk, as_of)
-    ps = _restack(ps, sk, as_of)
+    ps = _pickup(_restack(ps, sk, as_of), sk, as_of, params)
     pg = goalie_flags(project_goalies(gk, tm, as_of, params))
     # only players who have played this season or last are relevant
     teams = sorted(set(tm.loc[tm["season"] == CURRENT_SEASON, "team"]))
@@ -93,8 +114,8 @@ def build_table(as_of: pd.Timestamp, refresh: bool = False) -> tuple[pd.DataFram
     ps["opp_mult"] = [opponent_multiplier(oi, opps.get(t, []), g, params.opp_weight)
                       for t, g in zip(ps["team"], ps["grp"])]
     ps["next_opp"] = ps["team"].map(lambda t: (("" if nxt.loc[t, "home"] else "@") + nxt.loc[t, "opp"]) if t in nxt.index else "")
-    ps["proj_week"] = ps["proj_fpg"] * ps["opp_mult"] * ps["games_week"] * ps["avail"]
-    ps["proj_ros"] = ps["proj_fpg"] * ps["games_ros"] * ps["avail"]
+    ps["proj_week"] = ps["proj_fpg"] * ps["opp_mult"] * ps["games_week"] * ps["avail_week"]
+    ps["proj_ros"] = ps["proj_fpg"] * ps["games_ros"] * ps["avail_ros"]
     ps["value"] = ps["proj_fpg"]
     pg["kind"] = "G"
     pg["pos"] = "G"
@@ -106,7 +127,7 @@ def build_table(as_of: pd.Timestamp, refresh: bool = False) -> tuple[pd.DataFram
     pg["value"] = pg["proj_fp_start"] * pg["start_share"]  # pts per team game
     cols = ["playerId", "name", "team", "pos", "kind", "last_date", "gp", "games_week", "games_ros",
             "proj_week", "proj_ros", "value", "flag"]
-    sk_cols = cols + ["fpg_season", "proj_fpg", "avail", "toi_cur", "toi_proj", "goals_cur", "shots_cur",
+    sk_cols = cols + ["fpg_season", "proj_fpg", "avail", "avail_week", "avail_ros", "dressed_last", "toi_cur", "toi_proj", "goals_cur", "shots_cur",
                       "sh_pct_proj", "sh_z", "toi_change", "opp_mult", "next_opp"]
     g_cols = cols + ["gs", "fp_per_start_season", "proj_fp_start", "start_share", "sv_cur_pct", "sv_proj", "sv_z"]
     table = pd.concat([ps[sk_cols], pg[g_cols]], ignore_index=True)
@@ -123,7 +144,7 @@ def _fmt_player(r: pd.Series) -> dict:
                 "SV% now / true": f"{_f(r['sv_cur_pct'], 3)} / {_f(r['sv_proj'], 3)}", "Flag": r["flag"] or ""}
     return {"Player": r["name"], "Tm": r["team"], "Pos": r["pos"], "GP": int(r["gp"] or 0),
             "Season pts/gm": _f(r["fpg_season"]), "Model pts/gm": _f(r["proj_fpg"]),
-            "Avail": f"{r['avail']:.0%}", "TOI": _f(r["toi_proj"], 1), "Gms wk": int(r["games_week"]),
+            "Avail": f"{r['avail_ros']:.0%}", "TOI": _f(r["toi_proj"], 1), "Gms wk": int(r["games_week"]),
             "Next": r.get("next_opp", "") or "", "Opp adj": (f"{r['opp_mult'] - 1:+.0%}" if pd.notna(r.get("opp_mult")) and int(r["games_week"]) else ""),
             "Proj wk": _f(r["proj_week"]), "Proj ROS": _f(r["proj_ros"], 0), "Flag": r["flag"] or ""}
 
