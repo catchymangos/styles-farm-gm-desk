@@ -1243,13 +1243,13 @@ function planMoves() {
 const SK_BASIC = [["espn_gp", "Games", 0], ["espn_ppg", "Season pts/gm", 2], ["rate", "Model pts/gm", 2], ["games_today", "Plays today", 0], ["games_week", "Games left this wk", 0], ["proj_ros", "Proj. rest of season", 0]];
 const SK_ADV = [["toi", "TOI", 1], ["toi_change", "TOI vs last yr", 1], ["pp_toi", "PP TOI", 2], ["ixg60", "xG / 60", 2], ["g_minus_xg", "Goals − xG", 1], ["xgf_pct", "On-ice xG%", 1], ["avail", "Dressed", 0], ["proj_week", "Proj. this wk", 1], ["games_next", "Games next wk", 0], ["proj_next", "Proj. next wk", 1]];
 const G_BASIC = [["espn_gp", "Starts", 0], ["espn_ppg", "Season pts/start", 2], ["proj_fp_start", "Model pts/start", 2], ["games_today", "Team plays today", 0], ["games_week", "Games left this wk", 0], ["proj_ros", "Proj. rest of season", 0]];
-const G_ADV = [["start_share", "Start share", 0], ["sv_now", "SV% now", 3], ["sv_true", "SV% true", 3], ["proj_week", "Proj. this wk", 1], ["games_next", "Games next wk", 0], ["proj_next", "Proj. next wk", 1]];
+const G_ADV = [["share_ros", "Start share ahead", 0], ["sv_now", "SV% now", 3], ["sv_true", "SV% true", 3], ["proj_week", "Proj. this wk", 1], ["games_next", "Games next wk", 0], ["proj_next", "Proj. next wk", 1]];
 const colsFor = kind => kind === "G" ? (S.adv ? [...G_BASIC, ...G_ADV] : G_BASIC) : (S.adv ? [...SK_BASIC, ...SK_ADV] : SK_BASIC);
 function cell(p, key, d) {
   const v = p[key];
   if (v === undefined || v === null) return el("td", { class: "na", text: "–" });
   if (key === "games_today") return el("td", { text: v > 0 ? "Yes" : "–", class: v > 0 ? "" : "na" });
-  if (key === "avail" || key === "start_share") return el("td", { text: Math.round(v * 100) + "%" });
+  if (key === "avail" || key === "share_ros") return el("td", { text: Math.round(v * 100) + "%" });
   if (key === "toi_change" || key === "g_minus_xg") return el("td", { class: v > 0.05 ? "pos-txt" : v < -0.05 ? "neg-txt" : "", text: sgn(v, d) });
   return el("td", { text: fmt(v, d) });
 }

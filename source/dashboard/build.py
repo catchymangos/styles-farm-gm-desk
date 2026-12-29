@@ -185,10 +185,11 @@ def player_row(rec: dict, table: pd.DataFrame, mp: pd.DataFrame | None, nxt: pd.
         games_ros=int(m["games_ros"]), proj_week=num(m["proj_week"]), proj_ros=num(m["proj_ros"], 1), flag=m["flag"] or "",
     )
     if k == "G":
-        row.update(rate=num(m["proj_fp_start"] * m["start_share"]), proj_fp_start=num(m["proj_fp_start"]),
+        row.update(rate=num(m["proj_fp_start"] * m["share_ros"], 3), proj_fp_start=num(m["proj_fp_start"]),
                    season_fp_start=num(m["fp_per_start_season"]), start_share=num(m["start_share"]),
+                   share_week=num(m["share_week"], 3), share_ros=num(m["share_ros"], 3),
                    sv_now=num(m["sv_cur_pct"], 3), sv_true=num(m["sv_proj"], 3),
-                   proj_next=num(m["proj_fp_start"] * m["start_share"] * nxt.get(m["team"], 0)))
+                   proj_next=num(m["proj_fp_start"] * m["share_ros"] * nxt.get(m["team"], 0)))
     else:
         row.update(rate=num(m["proj_fpg"]), season_fpg=num(m["fpg_season"]), avail=num(m["avail"]),
                    avail_week=num(m["avail_week"], 3), avail_ros=num(m["avail_ros"], 3), dressed_last=bool(m["dressed_last"]),

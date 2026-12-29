@@ -111,6 +111,14 @@ def _dress_chance(r: dict, days: pd.DatetimeIndex, out: bool):
     return np.where(days < days[0] + pd.Timedelta(days=7), r["avail_week"], r["avail_ros"])
 
 
+def start_chance(r: dict, days: pd.DatetimeIndex) -> np.ndarray:
+    """Chance a goalie starts each of his team's games: the learned forecast (fmodel/goalies.py), this week's for the
+    first 7 days and the rest-of-season one after. Rows without it use the share of his team's last 10 starts."""
+    recent = r.get("start_share") or 0.0
+    wk, ros = (recent if r.get(k) is None else r[k] for k in ("share_week", "share_ros"))
+    return np.where(days < days[0] + pd.Timedelta(days=7), wk, ros)
+
+
 def value_matrix(rows: list[dict], sched: pd.DataFrame, days: pd.DatetimeIndex, out_days: int,
                  overrides: dict[str, int] | None = None) -> np.ndarray:
     """V[i, d] = expected fantasy points player i adds on day d if in the lineup."""
@@ -124,7 +132,9 @@ def value_matrix(rows: list[dict], sched: pd.DataFrame, days: pd.DatetimeIndex, 
         mask = np.array([d in tdays for d in days])
         miss = overrides.get(norm(r["name"]), out_days if r.get("injury") in OUT else 0)
         if r["kind"] == "G":
-            per = r["rate"] or 0.0  # pts/start x start share = pts per team game
+            per = r["rate"] or 0.0  # pts/start x rest-of-season start share = pts per team game
+            if r.get("share_ros"):
+                per = per / r["share_ros"] * start_chance(r, days)
         else:
             per = (r["rate"] or 0.0) * _dress_chance(r, days, bool(miss))
         V[i] = mask * per
@@ -137,6 +147,7 @@ def goalie_points_confirmed(V: np.ndarray, share: np.ndarray, teams: list[str]) 
     """Expected daily points from the 2 goalie slots when you set goalies AFTER starters are confirmed.
 
     V[i, d] is goalie i's expected points per team game (pts/start x start share), so pts/start = V / share.
+    share is one number per goalie, or one per goalie and day.
     Each night a goalie starts with probability share (two goalies from one NHL team never both start);
     you then play the best two who actually start. Averaging over every start/no-start combination gives
     more than "top two by expected value" whenever you hold 3+ goalies: the extra goalies fill the nights
@@ -145,9 +156,10 @@ def goalie_points_confirmed(V: np.ndarray, share: np.ndarray, teams: list[str]) 
     n, days = V.shape
     if n == 0:
         return np.zeros(days)
-    sh = np.clip(np.asarray(share, float), 0.01, 1.0)
-    per_start = V / sh[:, None]
-    p = np.where(V > 0, sh[:, None], 0.0)
+    sh = np.asarray(share, float)
+    sh = np.clip(sh[:, None] if sh.ndim == 1 else sh, 0.01, 1.0)
+    per_start = V / sh
+    p = np.where(V > 0, sh, 0.0)
     groups: dict[str, list[int]] = {}
     for i, t in enumerate(teams):
         groups.setdefault(t, []).append(i)
@@ -328,7 +340,7 @@ def _stats(r: dict) -> str:
     g = "GS" if r["kind"] == "G" else "GP"
     m = r.get("proj_fp_start") if r["kind"] == "G" else r.get("rate")
     unit = "/start" if r["kind"] == "G" else "/gm"
-    extra = f", start share {r['start_share']:.0%}" if r["kind"] == "G" and r.get("start_share") is not None else ""
+    extra = f", start share ahead {r['share_ros']:.0%}" if r["kind"] == "G" and r.get("share_ros") is not None else ""
     return f"ESPN {_f(r.get('espn_ppg'))}{unit} in {r.get('espn_gp') or 0} {g}, model {_f(m)}{unit}{extra}"
 
 

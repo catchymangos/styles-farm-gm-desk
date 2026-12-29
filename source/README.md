@@ -31,8 +31,12 @@ not change projections or add/drop calls. Refit each season: `python -m fmodel.b
 
 **Goalies.** Points per start = 4 P(win) + 1 P(OTL) - 2 GA + 0.2 saves + 3 P(SO),
 using the team's regressed shots against and win rate, and the goalie's save %
-regressed heavily toward league average (save % is noisy). Expected starts =
-the goalie's share of the team's last 10 starts.
+regressed heavily toward league average (save % is noisy).
+
+**Goalie starts (2026-12-29, `fmodel/goalies.py`).** The share of team games a goalie will start is learned from every season since
+2013-14: `share_week` for the next 7 days, `share_ros` for the rest of the season. `start_share` is still the plain share of the last
+10. Weights are in `reports/goalie_params.json`; refit after each season with `python -m fmodel.goalies --fit` (needs scikit-learn).
+Without the weights file the plain share is used. Test: `reports/goalie-starts-2026-12-29.md`.
 
 **Flags.** SELL-HIGH / BUY-LOW when goals are 2.5+ above/below what his shots and
 true shooting % predict (z >= 1.5); ROLE UP / DOWN when TOI moved 2+ minutes

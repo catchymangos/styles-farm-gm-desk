@@ -97,7 +97,7 @@ def usage(sim, rows, idx_by_team: dict[str, list[int]], kinds_slots=(("F", 9), (
         V, k = sim.V[ix], sim.kinds[ix]
         fill = {p: float(np.minimum((V[k == p] > 0).sum(0), n).mean()) for p, n in kinds_slots}
         gi = [i for i in ix if sim.kinds[i] == "G"]
-        gstarts = goalie_points_confirmed((sim.V[gi] > 0).astype(float) * sim.share[gi][:, None], sim.share[gi],
+        gstarts = goalie_points_confirmed((sim.V[gi] > 0).astype(float) * sim.share[gi], sim.share[gi],
                                           [sim.team[j] for j in gi]) if gi else np.zeros(len(sim.days))
         gpts = sim.goalies(tuple(sorted(gi)))
         gpts = gpts.sum() if gpts is not None else 0.0
