@@ -15,7 +15,7 @@ from pathlib import Path
 from shadow import STORE
 
 DAILY = STORE / "data" / "daily"
-PLAYER = ("name", "team", "pos", "pid", "slot", "injury", "owned", "state", "espn_ppg", "espn_gp", "rate", "proj_fp_start", "start_share",
+PLAYER = ("name", "team", "pos", "pid", "slot", "injury", "owned", "state", "espn_ppg", "espn_gp", "rate", "proj_fp_start", "start_share", "share_week", "share_ros",
           "avail_week", "avail_ros", "toi", "pp_toi")
 ROLE = ("updated", "source", "line", "mates", "pp", "pk", "ir")
 

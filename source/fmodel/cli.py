@@ -87,6 +87,22 @@ def _pickup(ps: pd.DataFrame, sk: pd.DataFrame, as_of: pd.Timestamp, params: Par
     return ps
 
 
+def _goalie_shares(pg: pd.DataFrame, gk: pd.DataFrame, tm: pd.DataFrame, as_of: pd.Timestamp, params: Params) -> pd.DataFrame:
+    """Learned share of team games each goalie will start (fmodel/goalies.py): share_week for the next 7 days, share_ros
+    for the rest of the season. `start_share` stays the plain share of the last 10. Goalies who have not played this
+    season, or a missing weights file, keep the plain share."""
+    from . import goalies
+    coefs = goalies.load_coefs()
+    pg = pg.copy()
+    pg["share_week"] = pg["share_ros"] = pg["start_share"]
+    if not coefs:
+        return pg
+    p = goalies.predict(goalies.features(gk, tm, as_of, params, proj=pg), coefs)
+    for c in ("share_week", "share_ros"):
+        pg[c] = pg["playerId"].map(p[c]).fillna(pg[c])
+    return pg
+
+
 def build_table(as_of: pd.Timestamp, refresh: bool = False) -> tuple[pd.DataFrame, dict]:
     """One row per player: model projections + this-week and rest-of-season games."""
     t = load_seasons(HISTORY, refresh_current=refresh)
@@ -94,7 +110,7 @@ def build_table(as_of: pd.Timestamp, refresh: bool = False) -> tuple[pd.DataFram
     params = load_params()
     ps = skater_flags(project_skaters(sk, as_of, params), sk, as_of)
     ps = _pickup(_restack(ps, sk, as_of), sk, as_of, params)
-    pg = goalie_flags(project_goalies(gk, tm, as_of, params))
+    pg = _goalie_shares(goalie_flags(project_goalies(gk, tm, as_of, params)), gk, tm, as_of, params)
     # only players who have played this season or last are relevant
     teams = sorted(set(tm.loc[tm["season"] == CURRENT_SEASON, "team"]))
     sched = team_schedule(teams, CURRENT_SEASON)
@@ -121,15 +137,15 @@ def build_table(as_of: pd.Timestamp, refresh: bool = False) -> tuple[pd.DataFram
     pg["pos"] = "G"
     pg["games_week"] = pg["team"].map(wk).fillna(0).astype(int)
     pg["games_ros"] = pg["team"].map(ros).fillna(0).astype(int)
-    pg["exp_starts_week"] = pg["games_week"] * pg["start_share"]
+    pg["exp_starts_week"] = pg["games_week"] * pg["share_week"]
     pg["proj_week"] = pg["proj_fp_start"] * pg["exp_starts_week"]
-    pg["proj_ros"] = pg["proj_fp_start"] * pg["games_ros"] * pg["start_share"]
-    pg["value"] = pg["proj_fp_start"] * pg["start_share"]  # pts per team game
+    pg["proj_ros"] = pg["proj_fp_start"] * pg["games_ros"] * pg["share_ros"]
+    pg["value"] = pg["proj_fp_start"] * pg["share_ros"]  # pts per team game
     cols = ["playerId", "name", "team", "pos", "kind", "last_date", "gp", "games_week", "games_ros",
             "proj_week", "proj_ros", "value", "flag"]
     sk_cols = cols + ["fpg_season", "proj_fpg", "avail", "avail_week", "avail_ros", "dressed_last", "toi_cur", "toi_proj", "goals_cur", "shots_cur",
                       "sh_pct_proj", "sh_z", "toi_change", "opp_mult", "next_opp"]
-    g_cols = cols + ["gs", "fp_per_start_season", "proj_fp_start", "start_share", "sv_cur_pct", "sv_proj", "sv_z"]
+    g_cols = cols + ["gs", "fp_per_start_season", "proj_fp_start", "start_share", "share_week", "share_ros", "sv_cur_pct", "sv_proj", "sv_z"]
     table = pd.concat([ps[sk_cols], pg[g_cols]], ignore_index=True)
     recent = table["last_date"] >= as_of - pd.Timedelta(days=400)
     return table[recent].reset_index(drop=True), {"week_end": week_end, "sched": sched}
@@ -139,7 +155,7 @@ def _fmt_player(r: pd.Series) -> dict:
     if r["kind"] == "G":
         return {"Player": r["name"], "Tm": r["team"], "Pos": "G", "GS": int(r["gs"] or 0),
                 "Season pts/start": _f(r["fp_per_start_season"]), "Model pts/start": _f(r["proj_fp_start"]),
-                "Start share": f"{r['start_share']:.0%}", "Gms wk": int(r["games_week"]),
+                "Start share ahead": f"{r['share_ros']:.0%}", "Gms wk": int(r["games_week"]),
                 "Proj wk": _f(r["proj_week"]), "Proj ROS": _f(r["proj_ros"], 0),
                 "SV% now / true": f"{_f(r['sv_cur_pct'], 3)} / {_f(r['sv_proj'], 3)}", "Flag": r["flag"] or ""}
     return {"Player": r["name"], "Tm": r["team"], "Pos": r["pos"], "GP": int(r["gp"] or 0),

@@ -88,3 +88,9 @@ The Pickups screen lists up to five offers under the moves. `search.py` already 
 - **Players the plan drops can be offered**, so they bring something back; the page says to offer them first, and names the pickup the trade replaces, if any.
 - **Season numbers of other teams' players** come from the NHL game data (`trades.season_now`), because ESPN's all-teams pull has no stats and the saved ones went stale.
 - Test: `research/trade_finder_test.py`, `reports/trade-finder-2026-12-25.md`. Undo: copy `backup/2026-12-25-before-trade-finder/dashboard/` back and rebuild.
+
+## Goalie start share (added 2026-12-29)
+Add/drop, trades, This week and projected points now use a learned share of starts (`share_week` for 7 days, then `share_ros`, from
+`fmodel/goalies.py`) in place of the share of the last 10 starts. Tonight's calls, the Starts tab and the paper team still use their own
+numbers. Report: `reports/goalie-starts-2026-12-29.md`. Tests: `tests/test_goalies.py`. Undo: delete `reports/goalie_params.json`
+(the old share takes over), or copy `backup/2026-12-29-before-goalie-starts/` back.

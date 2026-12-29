@@ -34,7 +34,7 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
 from adddrop import (OUT, ROS_UPGRADE, STREAM_ROS_FLOOR, STREAM_WEEK, blockers, cautions,  # noqa: E402
-                     goalie_points_confirmed, lineup_points, value_matrix)
+                     goalie_points_confirmed, lineup_points, start_chance, value_matrix)
 from fmodel.config import LINEUP  # noqa: E402
 from fmodel.players import norm  # noqa: E402
 
@@ -115,11 +115,11 @@ class Sim:
             for r in rows:
                 q = dict(r)
                 if r.get("model") and r.get("espn_ppg") is not None:
-                    q["rate"] = r["espn_ppg"] * (r.get("start_share") or 0) if r["kind"] == "G" else r["espn_ppg"]
+                    q["rate"] = r["espn_ppg"] * (r.get("share_ros") or r.get("start_share") or 0) if r["kind"] == "G" else r["espn_ppg"]
                 src.append(q)
         self.V = value_matrix(src, sched, self.days, OUT_DAYS)
         self.kinds = np.array([r["kind"] for r in rows])
-        self.share = np.array([(r.get("start_share") or 0.0) if r["kind"] == "G" else 1.0 for r in rows])
+        self.share = np.array([start_chance(r, self.days) if r["kind"] == "G" else np.ones(len(self.days)) for r in rows])
         self.team = [r.get("model_team") or r.get("team") or "" for r in rows]
         self._g: dict = {}
         self.masks = {"week": np.asarray(self.days < week_end),
@@ -568,7 +568,7 @@ def _goalie_depth(sim, roster, d, a, rows) -> str:
     """What a 3rd/4th goalie does for the roster, against the skater who'd take his spot (both in fantasy points)."""
     g = [j for j in roster if sim.kinds[j] == "G"]
     rest = [j for j in g if j != d]
-    ones = lambda ix: goalie_points_confirmed((sim.V[ix] > 0).astype(float) * sim.share[ix][:, None], sim.share[ix],
+    ones = lambda ix: goalie_points_confirmed((sim.V[ix] > 0).astype(float) * sim.share[ix], sim.share[ix],
                                               [sim.team[j] for j in ix]).sum() if ix else 0.0
     starts = ones(g) - ones(rest)
     without = [j for j in roster if j != d]
