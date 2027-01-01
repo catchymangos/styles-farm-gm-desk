@@ -104,10 +104,45 @@ def fa_files() -> list[Path]:
 TAKEN_OUT: list[str] = []  # free agents dropped by the availability cross-check in this build
 
 
-def load_free_agents() -> list[dict]:
+def load_trans() -> list[dict]:
+    tx = ESPN / "transactions.json"
+    return json.loads(tx.read_text()).get("rows") or [] if tx.exists() else []
+
+
+def pending_swaps(roster: list[dict]) -> list[tuple[str, str]]:
+    """(add, drop) for your moves ESPN has accepted but not shown yet: an add made after the day's first game joins the
+    team the next day, and until then get_roster still lists the player he replaces (Will Smith, 2027-01-01)."""
+    have, out = {norm(r["name"]) for r in roster}, []
+    since = (datetime.now(timezone.utc) - pd.Timedelta(days=3)).isoformat()
+    for t in load_trans():
+        if t["team"].strip() == "Styles Farm" and t["ts"] >= since and len(t["add"]) == len(t["drop"]) == 1:
+            if norm(t["add"][0]) not in have and norm(t["drop"][0]) in have:
+                out.append((t["add"][0], t["drop"][0]))
+    return out
+
+
+def weekly_plan(mine, fas, league, sched, old: dict | None) -> dict | None:
+    """The weekly GM plan (gm_plan.py). If it can't be made, the last one stays, marked old."""
+    try:
+        import gm_plan
+        import week
+        m = load_matchup() or {}
+        now = datetime.now(gm_plan.TZ)
+        monday = pd.Timestamp(now.date()) - pd.Timedelta(days=now.weekday())
+        return gm_plan.page(mine, fas, league, sched, m, load_trans(), week._adds_used(load_trans(), monday) or 0, now)
+    except Exception as e:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        print("Weekly plan not updated:", e, file=sys.stderr)
+        return old and dict(old, stale=True)
+
+
+def load_free_agents(only: set[str] | None = None) -> list[dict]:
+    """ESPN's free agents. only: these names instead, even if they are taken (players on their way to your team)."""
     seen, out = set(), []
-    taken = fresh.taken()
-    TAKEN_OUT.clear()
+    taken = {} if only else fresh.taken()
+    if only is None:
+        TAKEN_OUT.clear()
     for f in fa_files():
         d = json.loads(f.read_text())
         rows = d["data"]["freeAgents"] if isinstance(d, dict) else d
@@ -124,7 +159,7 @@ def load_free_agents() -> list[dict]:
                            injury=p.get("injuryStatus") or "", espn_ppg=ppg if ppg is not None else p.get("pointsPerGame"),
                            espn_gp=gp, owned=p.get("percentOwned"), state=p.get("acquisitionState") or "")
             key = norm(rec["name"])
-            if key in seen:
+            if key in seen or only and key not in only:
                 continue
             if fresh.norm(rec["name"]) in taken:  # claimed after the free-agent pull (league rosters / transactions say so)
                 seen.add(key)
@@ -264,6 +299,11 @@ def paper_team(day: str, mine: list[dict], fas: list[dict], sched: pd.DataFrame 
         print("Paper team not updated:", e, file=sys.stderr)
 
 
+def ROOT_STORE() -> Path:
+    import shadow
+    return shadow.STORE
+
+
 def lineup_only(a) -> None:
     """Intraday refresh (game-day checks and the page's Refresh button). Keeps the last full build's model
     numbers and free-agent pull; swaps in the fresh ESPN roster (slots, injuries, adds/drops), the matchup
@@ -271,7 +311,7 @@ def lineup_only(a) -> None:
     roster since that build needs the NHL model table (slower, ~3 min cold)."""
     print("New ESPN pulls stamped:", ", ".join(fresh.autostamp()) or "none")
     data = json.loads((HERE / "data.json").read_text())
-    old = {norm(r["name"]): r for r in data["mine"]}
+    old = {norm(r["name"]): r for r in data["mine"] + (data.get("incoming") or [])}
     espn_roster = load_roster()
     new = [r for r in espn_roster if norm(r["name"]) not in old]
     rows = {}
@@ -306,11 +346,33 @@ def lineup_only(a) -> None:
         if n.get("add"):
             offered.add(fn(n["add"]))
     offered |= {fn(m.get("add") or "") for m in (data.get("week") or {}).get("plan") or []}
+    mine_names = {fn(r["name"]) for r in mine}
+    plan, sched_file = data.get("plan"), ROOT_STORE() / "shadow" / "sched.csv"
+    offered |= {fn(m["add"]) for m in (plan or {}).get("moves") or []} - mine_names
     gone = sorted(k for k in offered if k and k in taken)
     if gone:
         print(f"Availability changed since the free-agent pull ({', '.join(gone)}): running the full build.")
         return True
     data["fresh"] = fresh.check()
+    if plan and data["fresh"]["adds_ok"] and sched_file.exists():
+        # Mark what he has done and move what is overdue. New or different moves need the full build, so every screen agrees.
+        have = {norm(r["name"]) for r in mine}
+        coming = [r for r in data.get("incoming") or [] if norm(r["name"]) not in have and norm(r.get("replaces")) in have]
+        swaps = pending_swaps(mine)
+        if {norm(a) for a, _ in swaps} != {norm(r["name"]) for r in coming}:
+            print("A new add joins tomorrow: running the full build.")
+            return True
+        out = {norm(r["replaces"]) for r in coming}
+        league = {}
+        for r in S.get("league") or []:
+            league.setdefault(r["owner"], []).append(r)
+        new_plan = weekly_plan([r for r in mine if norm(r["name"]) not in out] + coming, data["free_agents"], league,
+                               pd.read_csv(sched_file, parse_dates=["date"]), plan)
+        pair = lambda p: {(m["add"], m["drop"]) for m in p["moves"]}
+        if pair(new_plan) - pair(plan):
+            print("The weekly plan changed: running the full build.")
+            return True
+        data["plan"], data["incoming"] = new_plan, coming
     data["mine"] = mine
     m = load_matchup()
     if m:
@@ -396,6 +458,17 @@ def main(argv=None):
     my_names = {norm(r["name"]) for r in mine}
     fresh_check = fresh.check()
     fas = [player_row(r, table, mp, nxt, today) for r in load_free_agents() if norm(r["name"]) not in my_names]
+    # Players already added who join tomorrow: every plan is made with the roster as it will be.
+    swaps = pending_swaps(mine)
+    incoming = []
+    for r in load_free_agents({norm(a) for a, _ in swaps}) if swaps else []:
+        d = next(d for a, d in swaps if norm(a) == norm(r["name"]))
+        slot = next(x["slot"] for x in mine if norm(x["name"]) == norm(d))
+        incoming.append(player_row(r, table, mp, nxt, today) | dict(slot=slot, replaces=d))
+    gone = {norm(r["replaces"]) for r in incoming}
+    mine_next = [r for r in mine if norm(r["name"]) not in gone] + incoming
+    if incoming:
+        print("Joining tomorrow:", "; ".join(f"{r['name']} for {r['replaces']}" for r in incoming))
     if TAKEN_OUT:
         print("Left out, no longer available:", "; ".join(TAKEN_OUT))
     if not fresh_check["adds_ok"]:  # hard gate: no Add call from a stale list (Sameer, 12-09: never > 24 h)
@@ -412,19 +485,25 @@ def main(argv=None):
     teams = {}
     if (ESPN / "league" / "others.json").exists():
         import trades as tr
-        teams = tr.load_league(table, mp, nxt, mine)
+        teams = tr.load_league(table, mp, nxt, mine_next)
 
     try:  # scouting evidence for the Moves tab and the player search (last games, role, luck, scoring mix)
         import scout
-        everyone = [r for r in mine + fas + [p for t, rs in teams.items() if t != "Styles Farm" for p in rs] if r.get("model")]
+        everyone = [r for r in mine + incoming + fas + [p for t, rs in teams.items() if t != "Styles Farm" for p in rs] if r.get("model")]
         scout_data = scout.build(mine, fas, table, ctx, as_of, only=everyone)
     except Exception as e:  # noqa: BLE001
         print("Scout reports unavailable:", e, file=sys.stderr)
         scout_data = None
 
+    last = json.loads((HERE / "data.json").read_text()).get("plan") if (HERE / "data.json").exists() else None
+    plan = weekly_plan(mine_next, fas, teams, ctx["sched"], last) if fresh_check["adds_ok"] else last and dict(last, stale=True)
+
     try:  # player search: a recommendation for every player in today's ESPN pull
         import search
-        search_data = search.build(mine, fas, teams, table, ctx, as_of, pulled=pull_dates())
+        search_data = search.build(mine_next, fas, teams, table, ctx, as_of, pulled=pull_dates(), weekly=(plan or {}).get("moves"))
+        for r in incoming:
+            search_data["recs"][r["replaces"]] = dict(verdict="Leaving", tone="info", headline=f"{r['name']} takes his spot when ESPN updates your roster tomorrow.",
+                                                      why=[], extra=[], side="mine")
     except Exception as e:  # noqa: BLE001
         import traceback
         traceback.print_exc()
@@ -433,11 +512,16 @@ def main(argv=None):
 
     try:  # "This week": matchup projection, adds left and a stream plan for the nights left (week.py)
         import week
-        tx = ESPN / "transactions.json"
-        week_data = week.build(mine, fas, teams, ctx["sched"], week_end, as_of, load_matchup(),
-                               json.loads(tx.read_text()).get("rows") if tx.exists() else None,
-                               adds_ok=fresh_check["adds_ok"],
-                               verdicts={n: r.get("verdict") or "" for n, r in ((search_data or {}).get("recs") or {}).items()})
+        # The projection only: the moves come from the weekly plan, so the screens can't disagree.
+        week_data = week.build(mine_next, fas, teams, ctx["sched"], week_end, as_of, load_matchup(), load_trans() or None, adds_ok=False)
+        if week_data:
+            week_data["adds_ok"] = fresh_check["adds_ok"]
+            week_data["roster"] = [r["name"] for r in mine + incoming]
+            if plan and plan["this"]["gain"]:
+                P = week_data["proj"]
+                left = P["me_left"] + plan["this"]["gain"]
+                now_ = week_data["score"]
+                week_data["with_plan"] = dict(me_left=round(left, 1), me_final=round(now_["me"] + left, 1), win=round(week._win(now_["me"], now_["opp"], left, P["opp_left"]), 3))
     except Exception as e:  # noqa: BLE001
         import traceback
         traceback.print_exc()
@@ -462,7 +546,7 @@ def main(argv=None):
         matchup=load_matchup(),
         scoring=dict(skaters=SK_W, goalies=G_W),
         mine=mine, free_agents=fas, trades=(search_data or {}).pop("offers", []), lineup=day_plan, scout=scout_data, search=search_data, radar=radar,
-        starts=starts_view(mine), week=week_data,
+        starts=starts_view(mine), week=week_data, plan=plan, incoming=incoming,
     )
     data["lineup_refreshed"] = data["built"]
     write_page(data)

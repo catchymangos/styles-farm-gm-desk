@@ -24,6 +24,9 @@ Work end to end without asking questions. He makes the moves himself in ESPN; ne
      Do not add advice the script did not produce unless you checked it against real stats.
      Pickup deadline: an add only plays today if it is made before the day's FIRST NHL game, whatever time his own game
      starts. Give that time as the deadline. After it, never suggest an add for tonight.
+     One plan: the only adds an alert may name are the weekly plan's (the script reads gm_plan/state.json and puts the
+     ones due today under "Weekly plan", once a day). Don't add a pickup of your own, and don't offer a different add for
+     a player the plan drops. A confirmed free-agent goalie outside the plan stays a note.
      Rename the thread to "Lineup alert <Day Mon D> <time>". Then do step 5, then resolve the thread.
    - **no**: post nothing to Sameer. Do step 5, then call no_reply_needed and resolve the thread.
 4. If a step fails outright (Flaim sign-in expired, or the script exits with an ERROR line because no

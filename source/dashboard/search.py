@@ -153,7 +153,7 @@ def _n_goalies(sim, idx):
 
 
 def build(mine: list[dict], fas: list[dict], league: dict[str, list[dict]], table: pd.DataFrame, ctx: dict,
-          as_of, pulled: dict | None = None) -> dict:
+          as_of, pulled: dict | None = None, weekly: list[dict] | None = None) -> dict:
     """{"recs": {name: rec}, "league": [rows on other teams], "unlisted": [...], "ranks": ..., "notes": ...}"""
     as_of = pd.Timestamp(as_of)
     sched, week_end = ctx["sched"], ctx["week_end"]
@@ -203,12 +203,26 @@ def build(mine: list[dict], fas: list[dict], league: dict[str, list[dict]], tabl
         s = sim.score([j for j in active if j != i])
         marg[i] = {h: base[h] - s[h] for h in base}
 
+    # weekly: the moves of the weekly GM plan (gm_plan.py), in order. When given they ARE the plan, and no call
+    # on the page offers another add: a player who would help but isn't in it gets "Not this week".
     # ---- the plan: best unblocked rest-of-season move, re-scored after each (as adddrop.py) ----
     # Every other call is made on top of it, so two players never claim the same roster spot
     # (with four goalies on the roster, almost any free agent "beats" the fourth goalie).
     plan, plan_alts, post, left = [], [], list(active), list(healthy_fa)
     pre_roster = []
-    for _ in range(PLAN_STEPS):
+    ids = {r["name"]: j for j, r in reversed(list(enumerate(rows)))}
+    for m in [m for m in weekly or [] if not m.get("small")]:   # optional swaps are not counted on
+        a, d = ids.get(m["add"]), ids.get(m["drop"])
+        if a is None or d not in post:
+            continue
+        new = [j for j in post if j != d] + [a]
+        plan.append((a, d, sim.delta(new, post)))
+        pre_roster.append(list(post))
+        plan_alts.append([])
+        post = new
+        if a in left:
+            left.remove(a)
+    for _ in range(PLAN_STEPS if weekly is None else 0):
         m = [o for o in all_moves(post, left) if not o[3] and o[2]["ros"] >= ROS_UPGRADE]
         if not m:
             break
@@ -351,6 +365,9 @@ def build(mine: list[dict], fas: list[dict], league: dict[str, list[dict]], tabl
             r = rows[x]
             recs[r["name"]] = _rec_other(x, r, t, P, offers_for.get(x), near_for.get(x), free_gain.get(x)) | {"rank": rank_of(r), "side": "team"}
 
+    if weekly is not None:
+        _weekly_calls(recs, weekly)
+
     # ---- players the model rates who are on no ESPN list in today's pull ----
     listed = {norm(r["name"]) for r in rows}
     cur = table[(table["gp"].fillna(0) >= 1) & ~table["name"].map(norm).isin(listed)]
@@ -394,6 +411,33 @@ def build(mine: list[dict], fas: list[dict], league: dict[str, list[dict]], tabl
                 base={h: round(v, 1) for h, v in base.items()},
                 rules=dict(ros_upgrade=ROS_UPGRADE, stream_week=STREAM_WEEK, stream_ros_floor=STREAM_ROS_FLOOR,
                            trade_min=TRADE_MIN, stash_rate=STASH_RATE))
+
+
+def _weekly_calls(recs, weekly) -> None:
+    """Rewrite the calls around the weekly plan: its moves are the only adds the page suggests."""
+    by_add, by_drop = {m["add"]: m for m in weekly}, {m["drop"]: m for m in weekly}
+    for name, r in recs.items():
+        n, v, extra = _last(name), r.get("verdict"), r.get("extra") or []
+        m = by_add.get(name) or by_drop.get(name)
+        if m and v not in ("No call",):
+            when = m.get("deadline") or m["day"]
+            hurt = f" {m['drop']} is out until about {pd.Timestamp(m['back']):%b %-d}, and the IR spot is taken." if m.get("hurt") and m.get("back") else ""
+            later = by_drop.get(name) if name in by_add else None
+            small = m.get("small")
+            r.update(verdict="Optional" if small else "Add" if name in by_add else "Replace", tone="info" if small else "good" if name in by_add else "bad", vs=m["drop"] if name in by_add else m["add"], conf=None,
+                     headline=f"Add {m['add']} for {m['drop']} before {when}. It's worth {_s(m.get('worth', m['gain']), 1)} fantasy points {m.get('span', 'by the next visit')}{', so you can skip it' if small else ''}.{hurt}"
+                              + (f" He gives way to {later['add']} at a later visit." if later else ""))
+        elif v in ("Add", "Stream") and r.get("side") == "fa":
+            r.update(verdict="Not this week", tone="info", conf=None,
+                     headline=f"He'd help, but this week's plan has better uses for your adds. In place of {r.get('vs')} he'd change your lineup by "
+                              f"{_s((r.get('gains') or {}).get('ros', 0))} fantasy points over the rest of the season.")
+        elif v == "Replace" and r.get("side") == "mine":
+            r.update(verdict="Keep for now", tone="info", conf=None,
+                     headline=f"{r.get('vs')} projects {_fp((r.get('gains') or {}).get('ros', 0))} better over the rest of the season, but he isn't in this week's plan.")
+            r.pop("alts", None)
+        r["extra"] = [x for x in extra if not x.startswith("This week only: streaming")]
+        r["why"] = [x.replace("today's add/drop plan", "this week's plan") for x in r.get("why") or []]
+        r["headline"] = (r.get("headline") or "").replace("today's add/drop plan", "this week's plan")
 
 
 def _headliner(rows, give, target) -> bool:
