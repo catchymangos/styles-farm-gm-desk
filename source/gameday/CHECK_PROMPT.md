@@ -22,6 +22,8 @@ Work end to end without asking questions. He makes the moves himself in ESPN; ne
    - **yes**: post the alert text from the script to the thread with post_message, as written (you may trim
      wording, but keep every player's pts/gm and GP, and keep "not confirmed" wording where it appears).
      Do not add advice the script did not produce unless you checked it against real stats.
+     Pickup deadline: an add only plays today if it is made before the day's FIRST NHL game, whatever time his own game
+     starts. Give that time as the deadline. After it, never suggest an add for tonight.
      Rename the thread to "Lineup alert <Day Mon D> <time>". Then do step 5, then resolve the thread.
    - **no**: post nothing to Sameer. Do step 5, then call no_reply_needed and resolve the thread.
 4. If a step fails outright (Flaim sign-in expired, or the script exits with an ERROR line because no

@@ -390,6 +390,13 @@ def cmd_plan(a):
     print(json.dumps(res, indent=1))
 
 
+def pickup_deadline(games, now):
+    """(can a player added now play today?, the day's first puck drop). ESPN locks adds and drops at the first scheduled
+    game of the day; a later add only joins the team the next day (support.espn.com 360000088011; seen 2027-01-01)."""
+    first = min((g["start"] for g in games), default=None)
+    return first is None or now < first, first
+
+
 def cmd_check(a):
     date = a.date or today()
     now = dt.datetime.now(TZ)
@@ -503,6 +510,11 @@ def cmd_check(a):
         lasting = good and (my_worst is None or r["gs"] >= 0.7 * my_worst["gs"])
         fa_flags.append((r, s, good, lasting))
     fa_flags.sort(key=lambda x: -(x[0]["ppg"] or -99))
+    in_time, first_puck = pickup_deadline(games, now)
+    if not in_time and fa_flags:
+        notes.append(f"Pickups made now only count from tomorrow: today's first game started at {first_puck:%-I:%M %p}. Don't suggest an add for tonight.")
+        fa_flags = []
+    by = f" Add him before {first_puck:%-I:%M %p}, when the day's first game starts; after that he only counts from tomorrow." if first_puck else ""
     for r, s, good, lasting in fa_flags:
         when = start_of(r)
         if s["status"] != "Confirmed":
@@ -511,15 +523,15 @@ def cmd_check(a):
             continue
         if lasting and my_worst:
             actions.append(f"Free agent {fmt(r)} is **confirmed** to start at {when} and is a better goalie this season than your weakest, "
-                           f"{fmt(my_worst)}. Add {r['name']}, drop {my_worst['name']}.")
+                           f"{fmt(my_worst)}. Add {r['name']}, drop {my_worst['name']}.{by}")
         elif lasting:
-            actions.append(f"Free agent {fmt(r)} is **confirmed** to start at {when}. Worth adding.")
+            actions.append(f"Free agent {fmt(r)} is **confirmed** to start at {when}. Worth adding.{by}")
         elif open_slots and r["ppg"] is not None and r["ppg"] >= STREAM_MIN and r["gs"] >= 3:
             why = (f" He averages more per game than {my_worst['name']} ({my_worst['ppg']:.2f}) but has far fewer starts "
                    f"({r['gs']} vs {my_worst['gs']}), so treat it as a one-night stream, not a long-term swap." if good and my_worst
                    else " Treat it as a one-night stream.")
             actions.append(f"You have {open_slots} G slot{'s' if open_slots > 1 else ''} with no starter today. Free agent {fmt(r)} is "
-                           f"**confirmed** to start at {when}.{why} Only if you have an add to spare and a low-value bench spot to drop.")
+                           f"**confirmed** to start at {when}.{why} Only if you have an add to spare and a low-value bench spot to drop.{by}")
 
     # ---- injuries in active slots ----
     for r in roster:
