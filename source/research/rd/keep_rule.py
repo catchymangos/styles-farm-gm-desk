@@ -102,7 +102,7 @@ def compare(r, a, b, base="today"):
 
 GRID = [(X, K) for K in (3, 2) for X in (5, 10, 20, 30, 45, 60)]
 TUNE, EXAM = [20222023, 20232024, 20242025, 20252026, 20262027], [20192020, 20202021, 20212022]
-FROZEN = None   # set after tuning, before the exam: (X, K)
+FROZEN = (10, 2)   # frozen 2027-01-02 after tuning, before the exam (see LOG.md)
 
 if __name__ == "__main__":
     what = sys.argv[1]

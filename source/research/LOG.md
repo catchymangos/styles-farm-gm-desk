@@ -96,5 +96,29 @@ Exam: one run on the rebuilt 2019-20, 2020-21 and 2021-22, 16 seeds, three set v
 2. The whole 95% range (week-block bootstrap on 16-seed means) is above zero, and all four 4-seed groups are above zero.
 3. Up in at least 2 of the 3 seasons.
 4. Win chance against the same week's rivals on today's advice does not fall.
-5. At most 0.5 drops of a healthy top-9 skater per team-season.
+5. At most 0.5 drops of a healthy top-9 skater per team-season. (Amended below, before the exam: no more than the live GM plan.)
 If it passes, it runs on paper beside the live plan before anything is proposed. If it fails, it is reported as failed.
+
+### Tuning result (rebuilt 2022-23 to 2026-27, 8 seeds; gains over the GM plan, points a week)
+
+| Version | Gain | Win chance | Top-9 drops per team-season | Adds a week |
+|---|---|---|---|---|
+| GM plan (core of 15, 3 goalies locked) | | | 1.06 | 4.3 |
+| X=5, lock 3 goalies | +0.97 (0.4 to 1.6) | +1.7 | 0.68 | 4.2 |
+| X=10, lock 3 | +1.13 (0.6 to 1.7) | +1.9 | 0.78 | 4.3 |
+| X=20 to 60, lock 3 | +1.27 to +1.28 | +2.2 | 0.86 to 0.87 | 4.3 |
+| X=5, lock 2 goalies | +1.78 (1.1 to 2.4) | +3.5 | 0.68 | 5.0 |
+| **X=10, lock 2** | **+1.81 (1.2 to 2.5)** | **+3.3** | **0.83** | **5.1** |
+| X=20 to 60, lock 2 | +1.70 to +1.71 | +3.0 | 0.89 to 0.91 | 5.1 |
+
+Up in all five seasons for every version. Most of the gain is from locking 2 goalies instead of 3, so one more
+goalie spot streams. Above X=20 the threshold stops mattering: few healthy skaters are worth that much more than the
+free agents, and the plan's own rule already blocks swaps for a player with a lower season average or rate.
+
+Amendment, made before the exam and after seeing only tuning seasons: the pass mark's behaviour test (at most 0.5
+top-9 drops per team-season) was set on the belief that the fixed core makes that number zero. It doesn't: the live
+GM plan itself scores 1.06, because the core is named once a week and rankings move in between. No version could pass
+a limit the live plan fails, so the test becomes: no more top-9 drops than the live GM plan. Its purpose, not dropping
+stars more often than today, is unchanged. The selection rule then picks X=10, lock 2 goalies, frozen in the code.
+
+Expectation before the exam: tuning gain +1.8 is under the +2.0 bar, so a pass needs the exam seasons to run higher.
