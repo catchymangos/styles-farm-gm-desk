@@ -397,6 +397,19 @@ def pickup_deadline(games, now):
     return first is None or now < first, first
 
 
+PLAN_STATE = "/mnt/project-files/fantasy-model/gm_plan/state.json"
+
+
+def plan_moves(date, rostered, now, games, path=PLAN_STATE):
+    """The weekly GM plan's moves still to make: (due today and in time, everything open). ([], None) without a plan."""
+    try:
+        moves = [m for m in json.load(open(path))["moves"] if m["add"] not in rostered]
+    except (OSError, ValueError, KeyError):
+        return [], None
+    in_time, _ = pickup_deadline(games, now)
+    return [m for m in moves if m["day"] <= date and in_time and not (m.get("small") and m["day"] < date)], moves
+
+
 def cmd_check(a):
     date = a.date or today()
     now = dt.datetime.now(TZ)
@@ -515,6 +528,31 @@ def cmd_check(a):
         notes.append(f"Pickups made now only count from tomorrow: today's first game started at {first_puck:%-I:%M %p}. Don't suggest an add for tonight.")
         fa_flags = []
     by = f" Add him before {first_puck:%-I:%M %p}, when the day's first game starts; after that he only counts from tomorrow." if first_puck else ""
+    seen = set()
+    if a.state and os.path.exists(a.state):
+        try:
+            seen = set(json.load(open(a.state)).get("early_exit", []))
+        except (ValueError, OSError):
+            pass
+    new_seen = []
+    due, planned = plan_moves(date, {r["name"] for r in roster}, now, games, a.plan or PLAN_STATE)
+    main = [m for m in due if not m.get("small")]
+    keys = [f"plan|{date}|{m['add']}" for m in main]
+    if main and set(keys) <= seen:      # one reminder a day is enough
+        notes.append("Weekly plan moves still open: " + "; ".join(f"{m['add']} for {m['drop']}" for m in main) + " (already alerted).")
+    elif main:
+        new_seen += keys
+        actions.append(f"Weekly plan, before {first_puck:%-I:%M %p} (the day's first game): " if first_puck else "Weekly plan, today: ")
+        actions[-1] += "; ".join(f"add {m['add']}, drop {m['drop']} ({m['worth']:+.1f} points {m['span']})" for m in main) + "."
+        both = [m["drop"].split(" ", 1)[-1] for m in main if any(m["drop"] in x for x in actions[:-1])]
+        if both:
+            actions[-1] += f" Once that's done, ignore the other tip here about {' and '.join(both)}."
+    if planned is not None and fa_flags:
+        # One plan: an alert never offers an add that isn't in it. A confirmed starter it doesn't use is only a note.
+        sure = [r for r, s, good, _ in fa_flags if s["status"] == "Confirmed" and good and r["name"] not in {m["add"] for m in planned}]
+        if sure and open_slots:
+            notes.append("Confirmed free-agent goalies the weekly plan doesn't use: " + ", ".join(fmt(r) for r in sure[:3]) + ". No add needed.")
+        fa_flags = []
     for r, s, good, lasting in fa_flags:
         when = start_of(r)
         if s["status"] != "Confirmed":
@@ -617,12 +655,6 @@ def cmd_check(a):
             notes.append(f"{fmt(r)} is a possible scratch ({r['team']} at {start_of(r)}): {why}.")
 
     # ---- in-game: my players who left a game early (today's started games and yesterday's) ----
-    seen = set()
-    if a.state and os.path.exists(a.state):
-        try:
-            seen = set(json.load(open(a.state)).get("early_exit", []))
-        except ValueError:
-            pass
     mine_by = {(r["team"], norm(r["name"])): r for r in roster}
     mine_last = {}
     for r in roster:
@@ -631,7 +663,6 @@ def cmd_check(a):
     for d in (date, (dt.date.fromisoformat(date) - dt.timedelta(days=1)).isoformat()):
         started += safe(nhl_finished_or_live, d, errors=errors, label=f"NHL scores {d}") or []
     my_teams = {r["team"] for r in roster if r["slot"] != "IR"}
-    new_seen = []
     exits_checked = 0
     for g in started:
         if not ({g["away"], g["home"]} & my_teams):
@@ -721,6 +752,7 @@ def main():
     c.add_argument("--transcript"); c.add_argument("--out")
     c.add_argument("--state", help="JSON file remembering early-exit alerts already sent")
     c.add_argument("--all-games", action="store_true", help="include games already started")
+    c.add_argument("--plan", help="the weekly plan's state file (default: the shared folder's)")
     a = ap.parse_args()
     {"plan": cmd_plan, "check": cmd_check}[a.cmd](a)
 

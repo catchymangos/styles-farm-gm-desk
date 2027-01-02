@@ -1142,6 +1142,7 @@ function playerIndex() {
   const X = DATA.search || {}, out = [], seen = new Set();
   const add = (p, status, owner) => { if (seen.has(p.name)) return; seen.add(p.name); out.push(Object.assign({}, p, { status, owner: owner || null })); };
   for (const p of DATA.mine) add(p, "mine", "Styles Farm");
+  for (const p of DATA.incoming || []) add(p, "mine", "Styles Farm");
   for (const p of DATA.free_agents) add(p, p.state === "waivers" ? "waivers" : "fa");
   for (const p of X.league || []) add(p, "team", p.owner);
   for (const u of X.unlisted || []) add({ name: u.name, team: u.team, pos: ({ L: "LW", R: "RW" })[u.pos] || u.pos, kind: u.kind, model: true, espn_ppg: null, espn_gp: null,
@@ -1230,10 +1231,26 @@ function cardTape(p, q, r, rq) {
   const head = x => el("th", { scope: "col" }, el("span", { text: last(x.name) }), el("small", { text: `${x.team} ${x.pos} · ${statusText(x)}` }));
   return el("table", { class: "tape" }, el("thead", {}, el("tr", {}, el("th", {}), head(p), q ? head(q) : null)), tb);
 }
+// Moves still to make: not the ones already on the roster.
+function openMoves() {
+  const have = new Set(DATA.mine.map(p => p.name));
+  return ((DATA.plan && DATA.plan.moves) || []).filter(m => !have.has(m.add));
+}
+const mainMoves = () => openMoves().filter(m => !m.small);
+const isPast = m => m.deadline_at && Date.now() > new Date(m.deadline_at).getTime();
+const byWhen = m => m.deadline_at ? `before ${m.deadline}` : `on ${m.deadline}`;
+const nights = ds => (ds || []).map(d => dayName(d).split(" ")[0]).join(", ");
 function planMoves() {
   const X = DATA.search;
   if (!X || !X.plan) return null;
-  const row = n => DATA.mine.find(p => p.name === n) || DATA.free_agents.find(p => p.name === n);
+  const row = n => DATA.mine.find(p => p.name === n) || (DATA.incoming || []).find(p => p.name === n) || DATA.free_agents.find(p => p.name === n);
+  // The weekly plan (dashboard/gm_plan.py) is the only source of add suggestions; without one, the season plan stands in.
+  if (DATA.plan) {
+    const out = openMoves().map((m, i) => ({ add: row(m.add), drop: row(m.drop), gain: m.worth, plan: m, step: i + 1 }))
+      .filter(m => m.add && m.drop).map(m => Object.assign(m, { kind: m.add.kind, cross: m.add.kind !== m.drop.kind }));
+    out.held = [];
+    return out;
+  }
   const out = X.plan.map(m => ({ add: row(m.add), drop: row(m.drop), gain: m.gains.ros, gains: m.gains, step: m.step, alts: m.alts || [] }))
     .filter(m => m.add && m.drop).map(m => Object.assign(m, { kind: m.add.kind, cross: m.add.kind !== m.drop.kind }));
   out.held = Object.entries(X.recs || {}).filter(([, r]) => r.verdict === "Watch" && r.vs && r.side === "fa")
@@ -1454,9 +1471,9 @@ function roomItem(q, num, label, ...lines) {
 function moveHero() {
   const list = ADDS_OK ? (planMoves() || bestMoves("ros")) : [], m = list[0];
   if (!m) return null;
-  const n = fmt(m.gain, 0), per = p => p.kind === "G" ? "a start" : "a game";
+  const n = fmt(m.gain, m.plan ? 1 : 0), per = p => p.kind === "G" ? "a start" : "a game";
   return el("section", { class: "hero" }, Object.assign(sweater(m.add.team, last(m.add.name), n, `${m.add.team} sweater: ${last(m.add.name)}, ${n}`, true)),
-    el("p", { class: "cap", text: `${n} points gained over the rest of the season` }),
+    el("p", { class: "cap", text: m.plan ? `${n} points ${m.plan.span}. Add him ${byWhen(m.plan)}.` : `${n} points gained over the rest of the season` }),
     el("h2", { class: "disp", text: `Add ${m.add.name}` }), el("p", { class: "then", text: `Drop ${m.drop.name}` }),
     el("div", { class: "pair" }, ...[m.add, m.drop].map(p => el("div", {}, el("b", { text: fmt(p.espn_ppg).replace("-", "−") }), el("span", { text: `${last(p.name)}, points ${per(p)}` })))),
     el("a", { class: "btn", href: "#pickups", text: list.length > 1 ? "See why, and the other moves" : "See why" }));
@@ -1648,8 +1665,25 @@ function sideFor(d, side) {
   if (sp) side.append(sp);
   if (d) side.append(howLineupCard(d));
 }
+// Tonight shows only what the weekly plan wants made for this day, with the deadline.
+function dueCard(d) {
+  const due = openMoves().filter(m => m.day === d.date && !isPast(m));
+  if (!due.length) return null;
+  const c = el("section", { class: "card" }, cardH(`Pickups due ${byWhen(due[0])}`, "From the weekly plan. ESPN counts an add for the day only before the day's first NHL game."));
+  c.append(el("div", { class: "card-b" }, el("ul", { class: "todo" }, ...due.map(planRow)), el("a", { class: "more-btn", href: "#pickups", style: "display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:12px", text: "See why" })));
+  return c;
+}
+function planRow(m) {
+  const done = DATA.mine.some(p => p.name === m.add), past = !done && isPast(m);
+  const sub = [m.games && m.games.length ? `Plays ${nights(m.games)}` : null, m.hurt && m.back ? `${last(m.drop)} is out until about ${dayName(m.back)}` : null, m.small ? "Optional, small gain" : null].filter(Boolean).join(" · ");
+  return el("li", { class: "planrow" + (done ? " done" : "") }, miniSweater((m.add_row || {}).team || ""),
+    el("div", { class: "t" }, el("b", {}, plink(m.add)), el("span", {}, "for ", plink(m.drop)), sub ? el("span", { text: sub }) : null,
+      past ? el("span", { class: "or", text: "The deadline passed, so an add now counts from tomorrow." }) : null),
+    el("span", { class: "gain", text: done ? "Done" : sgn(m.worth, 1) }));
+}
 function streamCard(d) {
   if (!ADDS_OK) return null;
+  if (DATA.plan) return dueCard(d);
   const M = DATA.search && DATA.search.meta, N = M && M.nightly;
   const n = N && (N.nights || []).find(x => x.date === d.date);
   if (!n) return null;
@@ -1810,14 +1844,16 @@ function scoutReport(m, taken, c, t) {
 }
 function moveCard(m, i, n, taken) {
   const ra = SC(m.add.name), rd = SC(m.drop.name);
-  const c = DATA.scout ? confidence(m, ra, rd) : null, t = DATA.scout ? scoutTake(m, ra, rd) : null;
+  const c = DATA.scout && !m.plan ? confidence(m, ra, rd) : null, t = DATA.scout ? scoutTake(m, ra, rd) : null;
   const hero = i === 0;
-  const wrap = el("div"), art = el("article", { class: "card" }), nTxt = fmt(m.gain, 0), pg = p => `${fmt(p.espn_ppg).replace("-", "−")} ${p.kind === "G" ? "a start" : "a game"}`;
+  const wrap = el("div"), art = el("article", { class: "card" }), nTxt = fmt(m.gain, m.plan ? 1 : 0), pg = p => `${fmt(p.espn_ppg).replace("-", "−")} ${p.kind === "G" ? "a start" : "a game"}`;
   wrap.append(el("div", { class: "fold-sw", style: `color:${kit(m.add.team)[4]}` }, foldedSweater(m.add.team, last(m.add.name), nTxt, hero, `${m.add.name}, ${nTxt} points gained`),
     el("a", { class: "txt plink", href: playerHref(m.drop.name) }, el("b", { text: `for ${m.drop.name}` }), (m.add.espn_ppg ?? 0) > (m.drop.espn_ppg ?? 0) ? `${pg(m.add)}, against ${pg(m.drop)}` : `Forecast ${fmt(modelRate(m.add))} ${m.add.kind === "G" ? "a\u00a0start" : "a\u00a0game"}, against ${fmt(modelRate(m.drop))}`, c ? el("em", { text: (CONF[c.label] || [c.label])[0] }) : null)), art);
   const top = el("div", { class: "move" + (hero ? "" : " compact"), style: "padding-bottom:6px" },
     el("p", { style: "margin:0;font-weight:700;font-size:18px" }, "Add ", plink(m.add.name), ", drop ", plink(m.drop.name)));
-  if (m.gains) top.append(el("p", { class: "muted small", style: "margin:2px 0 0", text: `${sgn(m.gains.week, 1)} this week, ${sgn(m.gains.next, 1)} next week` }));
+  if (m.plan) top.append(el("p", { class: "muted small", style: "margin:2px 0 0", text: `${cap(byWhen(m.plan))}. ${sgn(m.plan.worth, 1)} points ${m.plan.span}.` + (m.plan.small ? " Small gain, so it's optional." : "")
+    + (m.plan.hurt && m.plan.back ? ` ESPN expects ${last(m.drop.name)} back about ${dayName(m.plan.back)}, and your IR spot is taken.` : "") }));
+  else if (m.gains) top.append(el("p", { class: "muted small", style: "margin:2px 0 0", text: `${sgn(m.gains.week, 1)} this week, ${sgn(m.gains.next, 1)} next week` }));
   const takeEls = [];
   if (t) { takeEls.push(el("p", { class: "take", text: t.text.join(" ") })); if (t.catch) takeEls.push(el("p", { class: "take" }, el("b", { text: "The catch: " }), t.catch)); }
   const fa = forAgainst(m.add, m.drop, `Why ${last(m.add.name)} over ${last(m.drop.name)}`);
@@ -1850,8 +1886,22 @@ function renderPickups() {
   if (!ADDS_OK) {
     main.append(card(null, null, el("p", { class: "empty", text: "No pickups are suggested until fresh ESPN data comes in. " + FRESH_WHY.join(" ") })));
   } else {
-    const all = planMoves() || bestMoves("ros"), list = all.slice(0, 3), taken = new Set(list.map(x => x.add.name));
-    if (!list.length) main.append(card(null, null, el("p", { text: "No free agent is clearly better than anyone on your roster. Hold." })));
+    const P = DATA.plan, all = planMoves() || bestMoves("ros"), list = P ? all.filter(m => !m.plan.small) : all.slice(0, 3), taken = new Set(list.map(x => x.add.name));
+    if (P && !all.length) main.append(card(null, null, el("p", { text: `Nothing to do. The next visit is ${(P.visits.find(v => v.day > P.start) || { deadline: "Monday" }).deadline}.` })));
+    else if (P) {
+      h1Of("pickups").textContent = list.length ? `${cap(word(list.length))} ${list.length === 1 ? "move" : "moves"}, in order` : "Only small moves left";
+      $("pickups-sub").textContent = `The weekly plan. It changes only for a claim, an injury or a clearly better move. You have ${plural(weekState() ? weekState().left : P.left, "add")} left this week.`;
+      let day = null, i = 0;
+      for (const m of list) {
+        if (m.plan.day !== day) { day = m.plan.day; main.append(el("h2", { class: "disp", style: "margin:18px 0 10px", text: cap(byWhen(m.plan)) })); }
+        main.append(moveCard(m, i++, list.length, taken));
+      }
+      const small = all.filter(m => m.plan.small);
+      if (small.length) main.append(el("section", { class: "card" }, foldBox("Optional small moves", { small: plural(small.length, "move"), sub: "About a point each. Skip them if you're busy" },
+        ...small.map(m => el("p", {}, el("b", { text: `${cap(byWhen(m.plan))}: ` }), "add ", plink(m.add.name), ", drop ", plink(m.drop.name), ` (${sgn(m.gain, 1)}).`)))));
+      const as = faAsOf(); if (as) main.append(el("div", { class: "move-intro" }, as));
+      if (P.log && P.log.length) side.append(card("What changed", null, ...P.log.slice().reverse().map(x => el("p", { class: "small", text: `${dayName(x.on)}: ${x.text}` }))));
+    } else if (!list.length) main.append(card(null, null, el("p", { text: "No free agent is clearly better than anyone on your roster. Hold." })));
     else {
       h1Of("pickups").textContent = list.length > 1 ? `${cap(word(list.length))} moves, best first` : "One move to make";
       $("pickups-sub").textContent = "The number is points gained over the rest of the season." + (list.length > 1 ? " Each counts after the one before, so you can make them all." : "");
@@ -1862,7 +1912,7 @@ function renderPickups() {
       ...all.held.map(m => el("p", {}, el("b", { text: `Add ${m.add.name} for ${m.drop.name}. ` }), `${cap(m.why)}.`)))));
   }
   main.append(tradesCard());
-  side.append(card("Before you claim", null, el("p", { class: "small", text: "Check ESPN's undroppable list and how many of your 7 adds per matchup are left." })));
+  side.append(card("Before you claim", null, el("p", { class: "small", text: "Make each add before the day's first NHL game, or it only counts from the next day. Check ESPN's undroppable list." })));
   const radar = radarParts();
   if (radar) side.append(el("section", { class: "card" }, cardH("Breakout watch"), el("div", { class: "card-b radar" }, ...radar)));
   const meta = metaCard(); if (meta) side.append(meta);
@@ -1878,7 +1928,7 @@ function metaCard() {
   const blk = H2.per_game.D, tot = Object.values(blk).reduce((a, b) => a + b, 0), blkPct = Math.round(100 * blk.Blocks / tot);
   const lines = [];
   if (light) lines.push(["Empty slots are the biggest leak", `On the ${light.nights} light nights left (1 to 4 NHL games) you fill ${fmt(light.F, 1)} of 9 forward slots and ${fmt(light.D, 1)} of 5 defence slots. Every team has this gap, so games played matter as much as points per game.`]);
-  if (st) lines.push(["A rotating roster spot uses it", `One roster spot that adds whoever plays that night earns about ${fmt(st.per_week, 0)} fantasy points a week, against ${fmt(st.hold_per_week, 0)} from ${last(st.holder)}, your weakest spot after the planned moves. The Tonight screen names each night's pick.`]);
+  if (st) lines.push(["A rotating roster spot uses it", `One roster spot that adds whoever plays that night earns about ${fmt(st.per_week, 0)} fantasy points a week, against ${fmt(st.hold_per_week, 0)} from ${last(st.holder)}, your weakest spot after the planned moves. The weekly plan does this with three skater spots and one goalie spot.`]);
   lines.push(["Starting goalies are the scarcest piece", `Over a replacement-level player, per team game: starting goalie +${fmt(over("G"), 1)}, starting forward +${fmt(over("F"), 1)}, starting defenceman +${fmt(over("D"), 1)} fantasy points.` +
     (gs.length > 2 ? ` Depth pays less: over the rest of the season each of your goalies adds ${gs.map(g => `${last(g.name)} ${g.ros}`).join(", ")}.` : "")]);
   lines.push(["Goalie numbers are mostly luck", `An average start is worth ${fmt(H2.avg_start, 1)} fantasy points and an elite one ${fmt(T.G.elite_per_game, 1)}, but one start swings by about ${fmt(H2.sd_game.G, 0)} either way. A goalie's season predicts the next only weakly (r = ${fmt(H2.year_to_year.G, 2)}, forwards ${fmt(H2.year_to_year.F, 2)}). Wins, which come from the team, are the steadiest part.`]);
@@ -2231,7 +2281,8 @@ function renderPlayer(name) {
     unlisted: "He isn't in today's ESPN pull (not on any roster or free-agent list it covers), so the page makes no add or trade call. Availability only ever comes from ESPN.",
   }[p.status === "waivers" ? "fa" : p.status];
   how.push(el("p", { text: rule }));
-  if ((X.plan || []).length && p.status !== "unlisted") how.push(el("p", { text: `Every call is made after today's add/drop plan, so two moves never claim the same roster spot: ${X.plan.map(m => `${m.step}. ${m.add} for ${m.drop} (${sgn(m.gains.ros, 0)} fantasy points)`).join("; ")}. You get 7 adds per matchup; check how many you have left in ESPN.` }));
+  if (DATA.plan && p.status !== "unlisted") how.push(el("p", { text: "Adds and drops come only from the weekly plan. \"Not this week\" means he'd help, but the plan has better uses for your adds; \"Keep for now\" means someone projects better, but not enough to change the plan." }));
+  else if ((X.plan || []).length && p.status !== "unlisted") how.push(el("p", { text: `Every call is made after today's add/drop plan, so two moves never claim the same roster spot: ${X.plan.map(m => `${m.step}. ${m.add} for ${m.drop} (${sgn(m.gains.ros, 0)} fantasy points)`).join("; ")}. You get 7 adds per matchup; check how many you have left in ESPN.` }));
   how.push(el("p", { text: "The forecast is this project's projection model, tested on past seasons. Season points per game apply your league's scoring to ESPN's own season totals. Goalie projections barely beat chance in those tests, so a goalie call is never rated above Worth considering." }));
   const P = X.pulled || {};
   how.push(el("p", { class: "note", text: `Data pulled from ESPN: your roster ${P.roster ? etTime(P.roster) : "(time unknown)"}, free agents ${P.free_agents ? etTime(P.free_agents) : "(time unknown)"}, other teams' rosters ${P.league_date ? dayName(P.league_date) : P.league ? etTime(P.league) : "(date unknown)"}. Calls built ${etTime(DATA.built)}.` }));
@@ -2267,8 +2318,9 @@ function renderWeek() {
   const { W, isDone, firstDone, used, left } = st, P = W.proj, WP = W.with_plan;
 
   // The decision: how many adds, and what they buy
-  const todo = (W.plan || []).filter(m => !isDone(m)).length + (firstDone ? 0 : (W.first || []).length);
-  h1Of("week").textContent = `${pct(P.win)} to win.` + (W.adds_ok && WP && todo && WP.win > P.win ? ` ${cap(word(todo))} ${todo === 1 ? "move makes" : "moves make"} it ${pct(WP.win)}.` : "");
+  const PL = DATA.plan, planned = PL ? [...PL.done, ...PL.moves].filter(m => (m.week || "this") === "this" || PL.done.includes(m)) : [];
+  const todo = (PL ? mainMoves().filter(m => m.week === "this") : (W.plan || []).filter(m => !isDone(m))).length + (firstDone ? 0 : (W.first || []).length);
+  h1Of("week").textContent = `${pct(P.win)} to win.` + (W.adds_ok && WP && todo && WP.win > P.win ? PL ? ` The plan makes it ${pct(WP.win)}.` : ` ${cap(word(todo))} ${todo === 1 ? "move makes" : "moves make"} it ${pct(WP.win)}.` : "");
   $("week-duel").textContent = "";
   $("week-duel").append(...[["FARM", "Styles", "Styles Farm", P.me_final, W.score.me], ["AWAY", String(W.opp).split(" ").pop(), W.opp, P.opp_final, W.score.opp]].map(([k, short, full, proj, now]) =>
     el("figure", {}, sweater(k, short, fmt(proj, 0).replace("-", "−"), `${full}: ${fmt(proj, 0)} projected`), el("figcaption", { text: `${fmt(now, 1).replace("-", "−")} now` }))));
@@ -2285,7 +2337,8 @@ function renderWeek() {
       el("span", { class: "t" }, el("b", {}, "Move ", plink(f.name), " out of IR", f.drop ? ", drop " : "", f.drop ? plink(f.drop) : ""),
         el("span", { text: f.why }))));
   }
-  for (const m of W.plan || []) {
+  for (const m of planned) items.push(planRow(m));
+  for (const m of PL ? [] : W.plan || []) {
     const done = isDone(m);
     const sub = [`Add ${dayName(m.date)}`, m.add_games ? `plays ${m.add_games}` : null, `${sgn(m.ros, 0)} rest of season`, m.drop_call === "Streamer" ? `${m.drop} was a stream` : null].filter(Boolean).join(" · ");
     // The season plan on Pickups can want the same roster spot for someone else: say so, since only one can have it.
@@ -2298,11 +2351,13 @@ function renderWeek() {
   let planCard;
   if (!W.adds_ok) planCard = card("The plan", null, el("p", { class: "empty", text: "The free-agent list was too old this morning to plan adds. Refresh the lineup, or check Pickups after the next build." }));
   else if (!items.length) planCard = card("The plan", null, el("p", { class: "empty", text: left ? "No add gains enough this week without costing you later in the season. Keep the lineup as it is." : "No adds left this week." }));
-  else planCard = card("Make these moves, in order", "The number is points gained this week", el("ul", { class: "todo" }, ...items));
+  else planCard = card("Make these moves, in order", PL ? [...new Set(planned.filter(m => m.week).map(byWhen))].map(t => cap(t)).join(". ") + ". After that an add only counts from the next day." : "The number is points gained this week", el("ul", { class: "todo" }, ...items));
   main.append(planCard);
-  const offPlan = st.newNames.filter(n => !(W.plan || []).some(m => m.add === n));
+  if (PL && PL.next) main.append(...nextWeek(PL.next));
+  const offPlan = st.newNames.filter(n => ![...(W.plan || []), ...planned].some(m => m.add === n));
   if (offPlan.length) main.append(card(null, null, el("p", { class: "note", style: "margin:0", text: `New on the roster since this plan was built: ${andList(offPlan)}. The plan above doesn't account for them yet.` })));
   main.append(el("section", { class: "card" }, foldBox("How the plan is made", {},
+    PL ? el("p", { class: "note", text: "There are three visits a week: Monday, Thursday and Sunday, each before the day's first game. A swap is scored on lineup points over the next 7 days plus a small share of the long-term difference. Your 15 best skaters and 3 best goalies are never streamed. In a replay of the 2025-26 and 2026-27 seasons this beat the page's old add advice, followed on the same number of days, by 5.2 points a week (95% range 3.1 to 7.3)." }) :
     el("p", { class: "note", text: `The model plays out each remaining night with your best legal lineup, and does the same for ${W.opp}. A move is listed when it adds at least ${fmt(W.rules.week_min, 1)} points this week and the whole plan costs no more than ${fmt(-W.rules.ros_floor, 0)} points over the rest of the season. Players the desk says to keep are never dropped.` }),
     el("p", { class: "note", text: "Free agents come from this morning's ESPN pull. Someone may have taken one since, so check ESPN before you add." }))));
 
@@ -2314,6 +2369,26 @@ function renderWeek() {
   side.append(card("Nights left", "Your lineup as it stands, before the plan", el("table", { class: "side nights" },
     el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "Night" }), el("th", { scope: "col", text: "Games" }), el("th", { scope: "col", text: "Your skaters" }), el("th", { scope: "col", text: "Empty" }), el("th", { scope: "col", text: "Points, you – them" }))),
     el("tbody", {}, ...rows))));
+}
+
+// Next week: who you play, where they are weak, and the moves pencilled in.
+function nextWeek(N) {
+  const s = N.scout, me = s.me, op = s.opp, moves = openMoves().filter(m => m.week === "next");
+  const weak = N.nights.map((n, i) => ({ n, gap: n.opp - n.me, mine: me.F[i] + me.D[i], his: op.F[i] + op.D[i] })).sort((a, b) => b.gap - a.gap)[0];
+  const lines = [
+    `${me.skaters >= op.skaters ? "Your skaters are ahead" : "Their skaters are ahead"}, ${fmt(Math.max(me.skaters, op.skaters), 0)} to ${fmt(Math.min(me.skaters, op.skaters), 0)}. ${me.goalies >= op.goalies ? "Your goalies are ahead" : "Their goalies are ahead"}, ${fmt(Math.max(me.goalies, op.goalies), 0)} to ${fmt(Math.min(me.goalies, op.goalies), 0)}.`,
+    weak && weak.gap > 0 ? `Worst night: ${dayName(weak.n.date)}. ${plural(weak.mine, "skater")} of yours ${weak.mine === 1 ? "plays" : "play"}, ${weak.his} of theirs.` : null,
+    s.goalies.length ? `Their goalies: ${andList(s.goalies.map(g => `${last(g.name)} (about ${fmt(g.starts, 1)} starts)`))}.` : null,
+    s.top.length ? `Watch: ${andList(s.top.slice(0, 3).map(t => `${last(t[1])} (${plural(t[2], "game")})`))}.` : null,
+    s.hurt.length ? `Out: ${andList(s.hurt.map(h => `${last(h.name)} (${injWord(h.status).toLowerCase()})`))}.` : null,
+    `They made ${plural(s.adds_28d, "add")} in the last four weeks.`].filter(Boolean);
+  const out = [card(`Next week: ${N.opp}`, `${pct(N.win.hold)} to win as you stand, ${pct(N.win.plan)} with the plan (${fmt(N.with_plan, 0)} to ${fmt(op.total, 0)})`, el("ul", { class: "why" }, ...lines.map(t => el("li", { text: t }))))];
+  if (moves.length) out.push(card("Pencilled in for next week", "These hold unless someone is claimed, hurt or clearly beaten", el("ul", { class: "todo" }, ...moves.flatMap((m, i) => [
+    !i || moves[i - 1].day !== m.day ? el("li", { class: "muted small", style: "display:block;padding-top:10px", text: cap(byWhen(m)) }) : null, planRow(m)]).filter(Boolean))));
+  out.push(el("section", { class: "card" }, foldBox("Next week, night by night", {}, el("table", { class: "side nights" },
+    el("thead", {}, el("tr", {}, ...["Night", "You now", "With the plan", "Them"].map(h => el("th", { scope: "col", text: h })))),
+    el("tbody", {}, ...N.nights.map(n => el("tr", {}, el("th", { scope: "row", text: dayName(n.date) }), ...[n.me, n.plan, n.opp].map(v => el("td", { text: fmt(v, 0) })))))))));
+  return out;
 }
 
 // ---------- Navigation ----------
@@ -2335,10 +2410,10 @@ function setBadge(id, n) { const b = $(id); if (!b) return; b.hidden = !n; b.tex
 function updateBadges() {
   const L = DATA.lineup, d = L && L.days && L.days.length ? (L.days.find(x => x.date === defaultDay(L)) || L.days[0]) : null;
   setBadge("badge-tonight", d ? d.changes.filter(c => c.action !== "note" && !c.locked).length : 0);
-  setBadge("badge-pickups", ADDS_OK ? Math.min(3, (planMoves() || bestMoves("ros")).length) : 0);
+  setBadge("badge-pickups", ADDS_OK ? (DATA.plan ? mainMoves().filter(m => m.week === "this").length : Math.min(3, (planMoves() || bestMoves("ros")).length)) : 0);
   setBadge("badge-team", injuryItems().filter(x => x.act).length);
   const ws = weekState();
-  setBadge("badge-week", ws && ws.W.adds_ok ? (ws.firstDone ? 0 : (ws.W.first || []).length) + (ws.W.plan || []).filter(m => !ws.isDone(m) && m.date <= (DATA.lineup && DATA.lineup.days && DATA.lineup.days[0] ? DATA.lineup.days[0].date : DATA.as_of)).length : 0);
+  setBadge("badge-week", ws && ws.W.adds_ok ? (ws.firstDone ? 0 : (ws.W.first || []).length) + (DATA.plan ? [] : ws.W.plan || []).filter(m => !ws.isDone(m) && m.date <= (DATA.lineup && DATA.lineup.days && DATA.lineup.days[0] ? DATA.lineup.days[0].date : DATA.as_of)).length : 0);
 }
 
 // Refresh button: only inside Claude (the artifact), where the page can start Sameer's on-demand

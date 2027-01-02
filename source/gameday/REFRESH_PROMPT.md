@@ -21,6 +21,10 @@ transactions, and if anyone the page offers as an Add has been claimed, build.py
    (pulled, skater_cols, goalie_cols, skaters, goalies rows; same columns) from the fresh get_roster, and set
    "matchup": {week, me, opp, opp_pts, ends} from get_matchups (Styles Farm's side is "me"; use each side's
    currentPoints; opp names: strip trailing spaces, straight apostrophes; ends = that week's Sunday).
+   Also keep "next": {week, opp} in "matchup" (next week's opponent, from get_matchups week N+1; copy it from the saved
+   file unless the week changed). The scout needs it.
+   Write exactly what get_roster shows. A player added after the day's first game joins tomorrow; build.py sees him in
+   transactions.json and plans with him already on the team.
    Raw Flaim get_roster JSON with a top-level "matchup" key also works.
    Also write dashboard/espn/league/others.json (every team but Styles Farm, compact format already in that file:
    name, team, pos, slot, injury + stat columns; keep stat rows for players already there, take a new player's
@@ -29,6 +33,7 @@ transactions, and if anyone the page offers as an Add has been claimed, build.py
 3. Run: `cd ~/work/fantasy-model && python dashboard/build.py --lineup-only`
    It prints "Lineup refresh: ..." and the GitHub Pages result. "Availability changed ... running the full
    build" means a free agent on the page was claimed; the full build then runs (~30 s, longer cold).
+   "The weekly plan changed" or "A new add joins tomorrow" also runs the full build, so every screen agrees.
    "ADDS BLOCKED" means the free-agent list is over 24 h old: say so in the run summary. A player new to the roster triggers a
    ~3 min NHL data download; that is expected.
 4. Copy back: `cp dashboard/data.json dashboard/index.html /mnt/project-files/fantasy-model/dashboard/ &&

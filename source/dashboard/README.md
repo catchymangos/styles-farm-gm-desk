@@ -4,7 +4,7 @@ Self-contained page: `index.html` (data embedded; opens offline in any browser).
 
 ## Refresh
 1. Pull fresh ESPN data into `espn/` with the Flaim ESPN connector (platform espn, sport hockey, league 707615099, season 2026). REQUIRED EVERY DAILY RUN, all in the same session (since 2026-12-09; the page blocks Add calls without them):
-   - `roster.json`: get_roster team_id 5, compact format, with `"matchup"` from get_matchups.
+   - `roster.json`: get_roster team_id 5, compact format, with `"matchup"` from get_matchups, including `"next": {"week", "opp"}` for next week's opponent (get_matchups with week N+1).
    - `free_agents_all.json`: get_free_agents count 100.
    - `scan/fa_C.json`, `fa_LW.json`, `fa_RW.json`, `fa_D.json` (get_free_agents position X, count 100) and `scan/fa_G.json` (position G, count 100). Raw Flaim JSON; when a result comes back inline rather than as a file, write the rows as `{"data": {"position": X, "freeAgents": [{name, position, proTeam, injuryStatus, stats, pointsPerGame, percentOwned, acquisitionState}]}}`. These replace the old `free_agents_extra.json` (delete it if present).
    - `league/others.json`: get_roster all_teams true (one call), compact format, every team but Styles Farm; team names without trailing spaces and with straight apostrophes.
@@ -64,6 +64,18 @@ Named starters come from Daily Faceoff and ESPN (3 days out). Every other game g
 
 ## Opponent and home ice in goalie numbers (added 2026-12-22)
 `opponent.py` (used by `starts.py` and `lineup.py`, no extra step) adjusts model pts/start for who the goalie faces, on every day without betting odds, which is every day after today. It uses the opponent's goals scored and allowed per game (recent games count more) and home ice, from the saved team tables. Over 11,589 starts from 2022-23 to 2026-27 it picks the better of two same-night starters 54.7% of the time against 53.7% without it (+1.0, 95% range 0.4 to 1.6). Add/drop and rest-of-season numbers are unchanged. Report: `reports/advanced-stats-2026-12-22.md`. Test: `research/advanced_goalie_test.py`. Tests: `tests/test_opponent.py`. Undo: copy the files in `backup/2026-12-22-before-opponent/dashboard/` back.
+
+## Weekly GM plan (live 2027-01-01, Sameer chose "Turn on both")
+`gm_plan.py` (called by build.py, no extra step) is the only source of add suggestions on the page. It replaced the season plan on Pickups, the stream plan on This week and the one-night pickup on Tonight.
+- **The plan.** Visits are Monday, Thursday and Sunday before the day's first NHL game, because ESPN counts a later add only from the next day. It covers the rest of this matchup and the next one. Rules and settings are at the top of the file; don't change them without re-running `research/gm_plan_replay.py`.
+- **It holds.** Booked moves are saved in `gm_plan/state.json` in the project folder (not in the throwaway copy; `GMDESK_STORE` overrides). A later build changes one only for a claim, an injury, a changed roster or a move at least 1.5 points better, and lists the reason under "What changed". A missed move rolls to the next day he can make it; a missed small one is dropped.
+- **Small moves** (under 1.5 points) are marked optional. Alerts, badges, trades and player calls ignore them.
+- **Player calls.** "Not this week" and "Keep for now" replace "Add", "Stream" and "Replace" for anyone outside the plan (`search._weekly_calls`).
+- **Adds on the way.** A move in transactions.json that get_roster doesn't show yet is planned as done (`build.pending_swaps`, `DATA.incoming`).
+- **Scout.** This week shows next week's opponent: skaters and goalies against yours, worst night, likely goalies, injuries, recent adds. It needs `matchup.next`.
+- **Intraday.** `--lineup-only` marks done moves and runs the full build if the plan changes.
+- **Daily summary.** Name the plan's non-optional moves due today and their deadline; don't suggest any other add.
+- Tests: `tests/test_gm_plan.py`. Report: `reports/gm-plan-2027-01-01.md`. Undo: copy `backup/2027-01-01-before-gm-plan/` back (dashboard files and gameday files) and rebuild.
 
 ## Paper team and daily log (added 2026-12-22)
 `planner.py` picks weekly adds, skaters and goalies sharing the seven. It missed its bar (+0.9 points a week over the current advice, -1.8 to 3.4), so it is not on the page. `shadow.py` (called by build.py on every refresh) plays it on paper with the real free agents; `python dashboard/shadow.py` scores the paper team against the real one. `snapshot.py` (every full build) saves injuries, lines, ownership and rosters to `data/daily/<date>.json.gz`. Both write straight to the project folder, so there is nothing to copy back; set `GMDESK_STORE` to another folder when testing. Report: `reports/planner-2026-12-22.md`. Tests: `tests/test_planner.py`.
