@@ -17,6 +17,9 @@ src=(RES/'gm_plan_replay.py').read_text()
 old="ko=max(0.,V[o]-rep[grp[o]])*G*(uu if HURT<0 or ok[o,t] else HURT)";assert old in src
 src=src.replace(old,"ko=max(0.,V[o]-rep[grp[o]])*G*(uu if HURT<0 or ok[o,t] else (HURT if ORC is None else ORCS*ORC[o,t]))")
 src=src.replace("import numpy as np,pandas as pd","import numpy as np,pandas as pd\nORC=None;ORCS=1.",1)
+import os
+if os.environ.get('RD_DATA'):   # replay inputs from another folder, e.g. data/replay_rd (rebuilt by replay_build.py)
+    src=src.replace("DATA=Path(__file__).resolve().parent.parent/'data'/'replay'","DATA=Path(os.environ['RD_DATA']).resolve()")
 g=types.ModuleType('gm_plan_replay_rd');g.__file__=str(RES/'gm_plan_replay.py');sys.modules['gm_plan_replay_rd']=g
 exec(compile(src,g.__file__,'exec'),g.__dict__)
 import numpy as np,pandas as pd

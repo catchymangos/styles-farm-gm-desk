@@ -64,3 +64,37 @@ What this says:
 - The room is in the decision rule. The fixed core costs 1 to 3 points, mostly from the last few spots and the three
   locked goalies (a core of 9 skaters still costs most of it). More visits and more moves a visit should never hurt a
   good policy, yet 5 moves a visit loses points and daily visits add only 1 to 2. The plan uses about 4.2 of 7 adds.
+
+---
+
+## 2027-01-02: step zero, rebuilt replay data
+
+- The NHL stats site is blocked from this computer, and the saved game tables (in the NHL project) have skater games
+  only from 2018-19. So the untouched exam is 2019-20, 2020-21 and 2021-22 (2018-19 is history only). Two of the
+  three were cut short by Covid.
+- `rd/replay_build.py` rebuilds the replay inputs from the game tables into `data/replay_rd/`. Checked against the old
+  2022-23 file: player list, points, dressed, team plays, season average, games, last season exact; healthy flag 99.97%;
+  rate and dress share correlate 0.994 (the model code changed after the old files were made). Goalies: actual points and
+  games exact, starts so far and start share 98 to 99%, model pts/start 0.96, value against that night's opponent 0.93.
+- Pickup weights for the rebuild are fitted on 2022-23 to 2025-26 only (numpy; they agree with the live weights to a
+  0.998 correlation), so the exam seasons are built with weights that never saw them. Every season uses the same builder.
+- Rebuilt 2025-26 and 2026-27 give the GM plan +4.2 over today's advice (16 seeds; old files +5.6). 2025-26 alone:
+  +3.8 against +4.3. The rebuilt 2026-27 runs to Dec 29 instead of Dec 21. Close enough to trust the builder.
+
+## 2027-01-02: idea 1, keep-by-value rule. Pass mark, written before any run
+
+Rule: instead of naming 15 skaters and 3 goalies each week who are never dropped while healthy, protect a healthy
+skater only while his rest-of-season value above the best free agents is at least X points, and lock the best K goalies.
+Everything else is the frozen GM plan. Code: `rd/keep_rule.py`.
+
+Tuning: X in {5, 10, 20, 30, 45, 60}, K in {2, 3}, on the rebuilt 2022-23 to 2026-27, 8 seeds. Choice: the highest mean
+gain over the GM plan among versions with at most 0.5 healthy top-9 skater drops per team-season. Frozen in the code
+before the exam.
+
+Exam: one run on the rebuilt 2019-20, 2020-21 and 2021-22, 16 seeds, three set visits a week. It passes only if all hold:
+1. Beats the current GM plan by 2.0+ points a week, pooled over the three seasons.
+2. The whole 95% range (week-block bootstrap on 16-seed means) is above zero, and all four 4-seed groups are above zero.
+3. Up in at least 2 of the 3 seasons.
+4. Win chance against the same week's rivals on today's advice does not fall.
+5. At most 0.5 drops of a healthy top-9 skater per team-season.
+If it passes, it runs on paper beside the live plan before anything is proposed. If it fails, it is reported as failed.
