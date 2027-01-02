@@ -93,7 +93,7 @@ def run(mode,P,rate,seas,av,gp,grp,pts,dr,plays,ok,wd,dow,gv,gpt,gb,gs,gn,gh_,gl
         fa=np.where((own==0)&ok[:,t]&(gp[:,k]>=10))[0]
         rep=np.zeros(2)
         for g in range(2):
-            x=np.sort(V[fa[grp[fa]==g]])[::-1];rep[g]=x[2]
+            x=np.sort(V[fa[grp[fa]==g]])[::-1];rep[g]=x[2] if len(x)>2 else 0.   # early weeks can have fewer than 3 free agents with 10+ games
         glv=np.empty(NG)
         for i in range(NG):glv[i]=max(gb[i,t],0.)*gh_[i,t]
         moves=0;gm=0;ira=0
