@@ -6,8 +6,8 @@ Nothing goes live without Sameer's OK.
 
 ## Step zero (before any exam)
 Not an idea with points of its own; every test below depends on it.
-1. Rebuild the replay-data script and extend the replay to older seasons (2015-16 to 2021-22, leaving out 2019-20 and
-   2020-21, which were cut short). Lock them as the untouched exam. Tune only on 2022-23 to 2026-27.
+1. Done 2027-01-02: `rd/replay_build.py` rebuilds the replay data. Only 2019-20 to 2021-22 could be built (no older
+   skater tables, NHL site blocked here), and they have now been used for one exam.
 2. Pool 16+ seeds per version and put seed spread into the range.
 3. Calibrate rival claims (now one every 1.5 days) from the league's real transactions, read-only.
 4. Record every live decision and its outcome each week, so paper weeks start from a clean log.
@@ -15,7 +15,9 @@ Not an idea with points of its own; every test below depends on it.
 ## Ranked
 
 ### 1. A value-based keep rule instead of the fixed core of 15 skaters and 3 goalies
-- Expected: +1.5 (0.5 to 2.7).
+- Tested 2027-01-02: FAILED. +1.25 a week on the untouched seasons (0.43 to 2.08), under the +2 bar, and it drops top-9
+  skaters more often than the live plan. Follow-up lead: keep the skater core, lock 2 goalies instead of 3.
+- Expected before the test: +1.5 (0.5 to 2.7).
 - Why: dropping the core entirely gains +1.2 (2022-25) and +2.7 (2025-27). The core was added so the plan would stop
   dropping players like Nylander for one-game gains. A rule that protects a player only while his rest-of-season value
   above replacement clears a threshold, and locks two goalies instead of three, should keep that protection and recover

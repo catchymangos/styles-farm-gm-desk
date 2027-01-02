@@ -122,3 +122,27 @@ a limit the live plan fails, so the test becomes: no more top-9 drops than the l
 stars more often than today, is unchanged. The selection rule then picks X=10, lock 2 goalies, frozen in the code.
 
 Expectation before the exam: tuning gain +1.8 is under the +2.0 bar, so a pass needs the exam seasons to run higher.
+
+### Exam result (one run, rebuilt 2019-20, 2020-21, 2021-22, 16 seeds): FAILED
+
+| Test | Result | Pass? |
+|---|---|---|
+| 1. Gain over the GM plan 2.0+ | +1.25 a week (95% range 0.43 to 2.08) | No |
+| 2. Whole range above zero, all four seed groups above zero | 0.43 to 2.08; groups +1.24, +1.18, +1.81, +0.77 | Yes |
+| 3. Up in 2 of 3 seasons | +1.26, +1.71, +0.95 | Yes |
+| 4. Win chance does not fall | +1.9 points | Yes |
+| 5. Top-9 drops no more than the GM plan | 0.90 against 0.10 per team-season | No |
+
+The gain is real but small, and it comes from letting a third goalie spot stream (goalie points +1.2 a week, skaters
+flat). It also drops top-9 skaters about once a season where the live plan almost never does in these seasons.
+Not promoted. Idea 1 counts as tried and failed.
+
+Side result worth more than the idea: on these untouched seasons the live GM plan beats today's advice by +6.5 a week
+(5.2 to 7.9), up in all three seasons (+6.5, +8.0, +5.6), win chance +10 points. That is the first clean check of the
+plan on seasons it was never tuned or looked at on, though with the rebuilt data, not the old files.
+
+Cost: the three untouched seasons have now been used for one exam. Each further exam on them is logged, so the count
+of ideas tested on them stays visible.
+
+Leads from this run, not yet tested: lock 2 goalies but keep the 15-skater core (most of the gain came from the goalie
+spot, and the drops from the skaters).
